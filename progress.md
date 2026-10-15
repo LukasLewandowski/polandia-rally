@@ -14,4 +14,13 @@ Context: user previously requested a more realistic game inspired by https://www
 ## Optional next iterations
 
 - Add a professionally modeled car and higher resolution terrain assets for a more photorealistic look.
-- Add sound, a co-driver, additional stages, and tuning presets once the core driving feel is approved.
+- Sound, co-driver and additional stages were delivered in the expanded request below. Optional future work: tuning presets and authored high-detail assets.
+
+## Expanded request — 2026-10-15
+User requests an ambitious Three.js rally game inspired by Colin McRae and Rally Legends, four stages/surfaces (gravel, tarmac, snow, mud), surface-dependent car dirt, per-wheel grip, browser testing and fixes, then GitHub push. No questions. Extend the existing game and its teal/orange motorsport identity. Reference surface module was fetched and inspected; implementation stays original.
+- Added four distinct stage geometries and palettes, shared surface definitions, per-wheel grip telemetry and three dirt deposits. Dirt shader, tire tracks, surface-colored particles, snow/rain, synthetic engine/rolling sound, optional system speech co-driver, stage selection, route map, countdown, recovery penalty and local records.
+- All four routes completed by physics test driver; split asphalt/grass contact test confirms independent grip. Corrected reverse engagement during countdown and preserved held input across countdown completion. Reworked deterministic time advance to simulate all fixed steps before rendering once, avoiding GPU queue buildup in browser tests.
+
+- Final verification: `npm test`, `npm run build`, keyboard/gamepad/touch browser flow, and four-stage browser suite pass. No browser page/console errors. Production preview smoke passes at 58.8 km/h; development-only test hooks are absent. Standard develop-web-game client rerun successfully for final menu state/screenshot; actual driving verified with browser and production tests. All four surface screenshots and final production driving screenshot were opened and visually inspected.
+- Independent finish review: ship; no blocking usability findings. Optional follow-up: stronger backing behind desktop audio/fullscreen labels over bright sky. Documentation records the existing visual system and honest indie/simcade scope; this is not an AAA asset production.
+- Local servers: development on 5173, production preview on 4174. Test screenshots are ignored in test-artifacts/.

@@ -2,35 +2,164 @@
 <html lang="pl">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0a1118" />
-    <title>Rally One — Prototype</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#142329" />
+    <meta
+      name="description"
+      content="Rally One: cztery odcinki, cztery nawierzchnie i samochód AWD. Autorska gra rajdowa w Three.js."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23142329'/%3E%3Cpath d='M17 49V15h19q14 0 14 12 0 9-9 12l11 10H38L27 37v12m0-24v6h9q5 0 5-3t-5-3z' fill='%23f57446'/%3E%3C/svg%3E"
+    />
+    <title>Rally One — Cztery oblicza rajdu</title>
   </head>
   <body>
     <div id="app">
-      <div id="viewport"></div>
+      <div
+        id="viewport"
+        aria-label="Trójwymiarowy widok odcinka rajdowego"
+      ></div>
       <div id="vignette"></div>
       <div id="hud" class="hidden">
-        <div class="hud-top"><span class="brand">RALLY <b>ONE</b></span><span id="surface">SZUTER</span><span id="stage-progress">0 / 0 m</span></div>
-        <div class="hud-bottom"><div class="speed-box"><span id="speed">000</span><span class="speed-unit">KM/H</span></div><div class="readouts"><div><small>BIEG</small><strong id="gear">1</strong></div><div><small>CZAS</small><strong id="timer">00:00.00</strong></div></div></div>
+        <div class="hud-top">
+          <span class="brand">RALLY <b>ONE</b></span
+          ><span id="hud-stage">LAS PÓŁNOCNY</span
+          ><span id="surface">SZUTER</span
+          ><button id="pause-btn" aria-label="Wstrzymaj grę">II</button>
+        </div>
+        <div id="pacenote">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path id="pace-arrow" d="M24 40V8m-10 10L24 8l10 10" />
+          </svg>
+          <div>
+            <strong id="pace-title">PROSTO</strong
+            ><span id="pace-distance">120 m</span>
+          </div>
+        </div>
+        <div id="route-hud">
+          <svg id="minimap" viewBox="0 0 100 160" aria-label="Mapa odcinka">
+            <path id="map-road" />
+            <circle id="map-car" r="3.5" /></svg
+          ><span id="stage-progress">0 / 0 m</span>
+        </div>
+        <div class="hud-bottom">
+          <div class="speed-box">
+            <span id="speed">000</span><span class="speed-unit">KM/H</span>
+          </div>
+          <div class="gear-box">
+            <small>BIEG</small><strong id="gear">1</strong>
+          </div>
+          <div class="time-box">
+            <small>CZAS ODCINKA</small><strong id="timer">00:00.00</strong>
+          </div>
+          <div id="rpm-bar"><i id="rpm-fill"></i></div>
+        </div>
+        <div id="telemetry" class="hidden">
+          <div class="telemetry-title">KONTAKT OPON <span>T</span></div>
+          <div id="wheel-grid"></div>
+          <small id="dirt-label">KAROSERIA 0%</small>
+        </div>
         <div id="progress"><div id="progress-fill"></div></div>
-        <div class="hud-hint">WASD / STRZAŁKI · SPACJA RĘCZNY · C KAMERA · R RESET · P PAUZA</div>
-      </div>
-      <div id="menu" class="overlay">
-        <div class="menu-shade"></div>
-        <div class="menu-content">
-          <div class="eyebrow">ODCINEK 01 <span>·</span> FINLANDIA</div>
-          <h1>RALLY <em>ONE</em></h1>
-          <p>Jedno auto. Jedna droga. Każdy zakręt zależy od przyczepności.</p>
-          <div class="menu-meta"><div><small>TRASA</small><strong>LAS PÓŁNOCNY</strong></div><div><small>NAWIERZCHNIA</small><strong>SZUTER / ASFALT</strong></div><div><small>SAMOCHÓD</small><strong>AWD TURBO</strong></div></div>
-          <button id="start-btn" type="button">ROZPOCZNIJ ODCINEK <span>→</span></button>
-          <p class="menu-help">WASD lub strzałki · Spacja: ręczny · Pad i dotyk obsługiwane</p>
+        <div class="hud-hint">
+          SPACJA ręczny <span>·</span> C kamera <span>·</span> Q na trasę
+          <span>·</span> T opony <span>·</span> ESC pauza
         </div>
       </div>
-      <div id="pause" class="overlay hidden"><div class="panel"><div class="eyebrow">ODCINEK WSTRZYMANY</div><h2>PAUZA</h2><button id="resume-btn">WRÓĆ NA TRASĘ <span>→</span></button><button class="secondary" id="restart-pause-btn">ZACZNIJ OD NOWA</button></div></div>
-      <div id="finish" class="overlay hidden"><div class="panel"><div class="eyebrow">META · ODCINEK 01</div><h2>UKOŃCZONO</h2><div id="final-time">00:00.00</div><button id="restart-finish-btn">JEDŹ PONOWNIE <span>→</span></button></div></div>
-      <div id="touch-controls" class="hidden"><div class="touch-steer"><button data-control="left">◀</button><button data-control="right">▶</button></div><div class="touch-pedals"><button data-control="brake">HAM</button><button data-control="handbrake">RĘCZNY</button><button data-control="throttle">GAZ</button></div></div>
-      <div id="loading">ŁADOWANIE ODCINKA…</div>
+      <div id="countdown" class="hidden" aria-live="polite">3</div>
+      <div id="notice" class="hidden" role="status"></div>
+      <div id="menu" class="overlay">
+        <div class="menu-shade"></div>
+        <header class="menu-header">
+          <h1>RALLY <em>ONE</em><span class="title-dot"></span></h1>
+          <div class="header-tools">
+            <button id="sound-btn" class="text-button" aria-pressed="false">
+              DŹWIĘK WŁ.</button
+            ><button id="fullscreen-btn" class="text-button">
+              PEŁNY EKRAN
+            </button>
+          </div>
+        </header>
+        <main class="menu-content">
+          <h2>Cztery oblicza.<br />Jeden rajd.</h2>
+          <p class="intro">Wybierz drogę. Poczuj różnicę.</p>
+          <nav id="stage-select" aria-label="Wybierz odcinek rajdowy"></nav>
+          <button id="start-btn" class="primary" type="button">
+            JEDŹ NA ODCINEK
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 12h17m-7-7 7 7-7 7" />
+            </svg>
+          </button>
+          <p class="menu-help">
+            <kbd>W A S D</kbd> lub strzałki <span>·</span> Spacja: ręczny<br />Pad
+            i ekran dotykowy obsługiwane
+          </p>
+        </main>
+        <aside class="car-caption">
+          <span>R1 / 07</span><strong>AWD TURBO</strong>
+          <p>1 230 kg <span> / </span> 6 biegów <span> / </span> napęd 4×4</p>
+        </aside>
+        <footer class="stage-detail">
+          <div>
+            <h3 id="selected-name">Las Północny</h3>
+            <p id="stage-description"></p>
+          </div>
+          <div class="detail-stats">
+            <span id="stage-weather"></span><strong id="stage-length"></strong
+            ><small id="best-time">REKORD —</small>
+          </div>
+        </footer>
+      </div>
+      <div id="pause" class="overlay hidden">
+        <div class="panel">
+          <h2>Pauza.</h2>
+          <p id="pause-stage"></p>
+          <button class="primary" id="resume-btn">WRÓĆ NA TRASĘ</button
+          ><button class="secondary" id="restart-pause-btn">
+            ZACZNIJ OD NOWA</button
+          ><button class="secondary" id="recover-btn">WRÓĆ NA DROGĘ +5 S</button
+          ><button class="secondary" data-menu>WYBÓR ODCINKA</button>
+          <p class="panel-help">
+            WASD / strzałki: jazda · Spacja: ręczny<br />C: kamera · T: opony ·
+            M: dźwięk · F: pełny ekran
+          </p>
+        </div>
+      </div>
+      <div id="finish" class="overlay hidden">
+        <div class="panel">
+          <h2>Na mecie.</h2>
+          <p id="finish-stage"></p>
+          <div id="final-time">00:00.00</div>
+          <p id="result-caption"></p>
+          <button class="primary" id="next-stage-btn">NASTĘPNY ODCINEK</button
+          ><button class="secondary" id="restart-finish-btn">
+            JEDŹ PONOWNIE</button
+          ><button class="secondary" data-menu>WYBÓR ODCINKA</button>
+        </div>
+      </div>
+      <div id="touch-controls" class="hidden">
+        <div class="touch-steer">
+          <button data-control="left" aria-label="Skręć w lewo">
+            <svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg></button
+          ><button data-control="right" aria-label="Skręć w prawo">
+            <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
+          </button>
+        </div>
+        <div class="touch-pedals">
+          <button data-control="brake">HAM</button
+          ><button data-control="handbrake">RĘCZNY</button
+          ><button data-control="throttle">GAZ</button>
+        </div>
+      </div>
+      <div id="loading">Przygotowuję odcinek…</div>
+      <div id="webgl-error" class="hidden">
+        <h2>Nie udało się uruchomić grafiki 3D.</h2>
+        <p>Włącz akcelerację sprzętową w przeglądarce i odśwież stronę.</p>
+        <button onclick="location.reload()">SPRÓBUJ PONOWNIE</button>
+      </div>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>
