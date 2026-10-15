@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a1118" />
+    <title>Rally One — Prototype</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="viewport"></div>
+      <div id="vignette"></div>
+      <div id="hud" class="hidden">
+        <div class="hud-top"><span class="brand">RALLY <b>ONE</b></span><span id="surface">SZUTER</span><span id="stage-progress">0 / 0 m</span></div>
+        <div class="hud-bottom"><div class="speed-box"><span id="speed">000</span><span class="speed-unit">KM/H</span></div><div class="readouts"><div><small>BIEG</small><strong id="gear">1</strong></div><div><small>CZAS</small><strong id="timer">00:00.00</strong></div></div></div>
+        <div id="progress"><div id="progress-fill"></div></div>
+        <div class="hud-hint">WASD / STRZAŁKI · SPACJA RĘCZNY · C KAMERA · R RESET · P PAUZA</div>
+      </div>
+      <div id="menu" class="overlay">
+        <div class="menu-shade"></div>
+        <div class="menu-content">
+          <div class="eyebrow">ODCINEK 01 <span>·</span> FINLANDIA</div>
+          <h1>RALLY <em>ONE</em></h1>
+          <p>Jedno auto. Jedna droga. Każdy zakręt zależy od przyczepności.</p>
+          <div class="menu-meta"><div><small>TRASA</small><strong>LAS PÓŁNOCNY</strong></div><div><small>NAWIERZCHNIA</small><strong>SZUTER / ASFALT</strong></div><div><small>SAMOCHÓD</small><strong>AWD TURBO</strong></div></div>
+          <button id="start-btn" type="button">ROZPOCZNIJ ODCINEK <span>→</span></button>
+          <p class="menu-help">WASD lub strzałki · Spacja: ręczny · Pad i dotyk obsługiwane</p>
+        </div>
+      </div>
+      <div id="pause" class="overlay hidden"><div class="panel"><div class="eyebrow">ODCINEK WSTRZYMANY</div><h2>PAUZA</h2><button id="resume-btn">WRÓĆ NA TRASĘ <span>→</span></button><button class="secondary" id="restart-pause-btn">ZACZNIJ OD NOWA</button></div></div>
+      <div id="finish" class="overlay hidden"><div class="panel"><div class="eyebrow">META · ODCINEK 01</div><h2>UKOŃCZONO</h2><div id="final-time">00:00.00</div><button id="restart-finish-btn">JEDŹ PONOWNIE <span>→</span></button></div></div>
+      <div id="touch-controls" class="hidden"><div class="touch-steer"><button data-control="left">◀</button><button data-control="right">▶</button></div><div class="touch-pedals"><button data-control="brake">HAM</button><button data-control="handbrake">RĘCZNY</button><button data-control="throttle">GAZ</button></div></div>
+      <div id="loading">ŁADOWANIE ODCINKA…</div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

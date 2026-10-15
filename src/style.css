@@ -1,0 +1,78 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap');
+
+:root { font-family: 'DM Sans', Arial, sans-serif; color: #f7f7f1; background: #17232b; font-synthesis: none; }
+* { box-sizing: border-box; }
+html, body, #app { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+button { font: inherit; cursor: pointer; }
+.hidden { display: none !important; }
+#viewport, #viewport canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 52% 48%, transparent 45%, rgba(7,16,22,.31) 100%); }
+#loading { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: #192931; font: 700 20px 'Barlow Condensed', sans-serif; letter-spacing: .24em; }
+
+.overlay { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; pointer-events: none; }
+.overlay > * { pointer-events: auto; }
+.menu-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(7,17,23,.94) 0%, rgba(7,17,23,.84) 28%, rgba(7,17,23,.28) 71%, rgba(7,17,23,.12) 100%), linear-gradient(0deg, rgba(7,17,23,.25), transparent 40%); pointer-events: none; }
+.menu-content { position: relative; padding: clamp(28px, 6vw, 92px); max-width: 750px; }
+.eyebrow { font: 700 16px 'Barlow Condensed', sans-serif; letter-spacing: .2em; color: #ff8855; }
+.eyebrow span { margin: 0 .6em; color: #f0eee7; }
+h1, h2 { font-family: 'Barlow Condensed', Impact, sans-serif; font-weight: 900; line-height: .79; letter-spacing: -.045em; margin: 18px 0 30px; }
+h1 { font-size: clamp(92px, 12vw, 190px); white-space: nowrap; }
+h1 em { display: block; font-style: normal; color: #f57446; }
+.menu-content > p { max-width: 480px; color: #d7dedb; font-size: clamp(16px, 1.5vw, 19px); line-height: 1.55; }
+.menu-meta { display: flex; gap: 28px; flex-wrap: wrap; margin: 38px 0 30px; }
+.menu-meta > div { min-width: 112px; border-top: 1px solid rgba(255,255,255,.5); padding-top: 11px; }
+.menu-meta small, .readouts small { display: block; font: 600 11px 'DM Sans', sans-serif; letter-spacing: .16em; color: #adbbb8; }
+.menu-meta strong { display: block; margin-top: 8px; font: 700 17px 'Barlow Condensed', sans-serif; letter-spacing: .06em; }
+.overlay button { appearance: none; display: flex; align-items: center; justify-content: space-between; gap: 36px; min-width: 268px; border: 0; padding: 16px 21px; color: #12242a; background: #f57446; font: 800 20px 'Barlow Condensed', sans-serif; letter-spacing: .08em; transition: transform .15s, background .15s; }
+.overlay button:hover { background: #ff946d; transform: translateY(-2px); }
+.overlay button:focus-visible, #touch-controls button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.overlay button span { font: 400 28px 'DM Sans', sans-serif; }
+.menu-content .menu-help { margin-top: 18px; color: #a3b1ae; font-size: 12px; letter-spacing: .02em; }
+
+#hud { position: absolute; inset: 0; z-index: 2; pointer-events: none; text-shadow: 0 2px 16px rgba(0,0,0,.7); }
+.hud-top { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 25px; padding: 25px 32px; background: linear-gradient(rgba(6,14,19,.65), transparent); font: 700 15px 'Barlow Condensed', sans-serif; letter-spacing: .14em; }
+.hud-top .brand { margin-right: auto; font-size: 23px; font-weight: 900; letter-spacing: -.02em; }
+.brand b { color: #f57446; }
+#surface { color: #f5a476; }
+#stage-progress { color: #d6dfdb; }
+.hud-bottom { position: absolute; bottom: 52px; left: 34px; display: flex; align-items: end; gap: 35px; }
+.speed-box { display: flex; align-items: baseline; gap: 10px; }
+#speed { font: 900 clamp(80px, 9vw, 132px)/.75 'Barlow Condensed', Impact, sans-serif; letter-spacing: -.08em; font-variant-numeric: tabular-nums; }
+.speed-unit { font: 700 16px 'Barlow Condensed', sans-serif; letter-spacing: .12em; }
+.readouts { display: flex; gap: 27px; padding-bottom: 3px; }
+.readouts strong { font: 800 32px 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
+.readouts > div { border-left: 2px solid #f57446; padding-left: 11px; }
+#progress { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; background: rgba(6,14,19,.75); }
+#progress-fill { width: 0; height: 100%; background: #f57446; box-shadow: 0 0 15px #f57446; }
+.hud-hint { position: absolute; bottom: 24px; right: 30px; font: 600 11px 'DM Sans', sans-serif; letter-spacing: .09em; color: #ebeee9; }
+
+#pause, #finish { justify-content: center; background: rgba(6,14,19,.76); backdrop-filter: blur(9px); }
+.panel { min-width: min(90vw, 440px); padding: 42px; border: 1px solid rgba(255,255,255,.25); background: rgba(20,37,44,.8); box-shadow: 0 30px 90px rgba(0,0,0,.22); }
+h2 { font-size: clamp(72px, 10vw, 105px); }
+.panel button { width: 100%; margin-top: 12px; }
+.panel button.secondary { background: transparent; color: #e8ece9; border: 1px solid rgba(255,255,255,.45); }
+#final-time { font: 800 55px 'Barlow Condensed', sans-serif; letter-spacing: .02em; margin-bottom: 26px; }
+
+#touch-controls { position: absolute; z-index: 3; inset: auto 20px 25px; display: flex; justify-content: space-between; align-items: end; pointer-events: none; }
+#touch-controls > div { display: flex; gap: 9px; }
+#touch-controls button { pointer-events: auto; touch-action: none; user-select: none; border: 1px solid rgba(255,255,255,.38); border-radius: 12px; color: white; background: rgba(11,25,31,.65); min-width: 65px; min-height: 65px; font: 700 17px 'Barlow Condensed', sans-serif; backdrop-filter: blur(4px); }
+#touch-controls button.pressed { background: #f57446; color: #12242a; }
+#touch-controls button[data-control="throttle"] { min-height: 105px; background: rgba(245,116,70,.7); }
+
+@media (max-width: 700px) {
+  .menu-content { padding: 32px; }
+  h1 { font-size: clamp(72px, 18vw, 120px); }
+  .menu-meta { gap: 14px; }
+  .menu-meta > div { min-width: 92px; }
+  .menu-meta strong { font-size: 14px; }
+  .hud-top { padding: 13px 16px; gap: 8px; font-size: 11px; }
+  .hud-top .brand { font-size: 18px; }
+  .hud-bottom { bottom: 130px; left: 18px; gap: 14px; }
+  #speed { font-size: 67px; }
+  .speed-unit { font-size: 12px; }
+  .readouts { gap: 10px; }
+  .readouts strong { font-size: 22px; }
+  .readouts small { font-size: 9px; }
+  .hud-hint { display: none; }
+  .panel { padding: 28px; }
+}
