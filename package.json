@@ -7,8 +7,9 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node tests/vehicle-smoke.mjs && node tests/surfaces.mjs && node tests/full-stage.mjs",
-    "test:browser": "node tests/browser-flow.mjs && node tests/stage-browser.mjs"
+    "test": "node tests/vehicle-smoke.mjs && node tests/surfaces.mjs && node tests/full-stage.mjs && node tests/handling.mjs",
+    "test:browser": "node tests/browser-flow.mjs && node tests/stage-browser.mjs",
+    "test:motion": "node tests/motion-browser.mjs"
   },
   "dependencies": {
     "three": "^0.180.0"

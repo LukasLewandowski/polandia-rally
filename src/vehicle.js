@@ -37,6 +37,7 @@ function curve(s, slide) {
 function wheelState() {
   return {
     onGround: false,
+    offroad: false,
     compression: 0,
     load: 0,
     length: 0.36,
@@ -114,6 +115,7 @@ export class RallyVehicle {
     this.controls = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
     for (const w of this.wheels) {
       w.onGround = false;
+      w.offroad = false;
       w.compression = w.load = w.omega = w.spin = 0;
       w.length = 0.36;
       w.slipRatio = w.slipAngle = 0;
@@ -192,12 +194,21 @@ export class RallyVehicle {
 
     // The front wheels obey Ackermann approximately. Steering authority decreases
     // with speed, while countersteering gets extra lock when the car is sliding.
-    const speedScale = 1 / (1 + (Math.abs(this.forwardSpeed) / 31) ** 2);
+    const speedScale = Math.max(
+      0.18,
+      1 / (1 + (Math.abs(this.forwardSpeed) / 19) ** 1.65),
+    );
     const slide =
       Math.abs(this.lateralSpeed) / Math.max(3, Math.abs(this.forwardSpeed));
-    const authority = Math.max(speedScale, clamp(slide * 1.7, 0, 0.9));
+    const countersteering = this.controls.steer * this.lateralSpeed > 0;
+    const authority = countersteering
+      ? Math.max(speedScale, clamp(slide * 1.8, 0, 0.85))
+      : speedScale;
     const targetSteer = this.controls.steer * 0.55 * authority;
-    this.steer += (targetSteer - this.steer) * (1 - Math.exp(-10 * dt));
+    const reversing = targetSteer * this.steer < 0;
+    const steeringRate = reversing ? 15 : 8.5;
+    this.steer +=
+      (targetSteer - this.steer) * (1 - Math.exp(-steeringRate * dt));
     const inner = Math.atan2(
       2.5 * Math.tan(Math.abs(this.steer)),
       2.5 - 0.75 * Math.tan(Math.abs(this.steer)),
@@ -248,10 +259,12 @@ export class RallyVehicle {
         this.trackIndex,
       );
       w.surface = sample.surface;
+      w.offroad = Boolean(sample.offroad);
       w.normal.copy(terrainNormal(contact.x, contact.z));
       const surf = SURFACES[w.surface];
       const roughness =
         surf.bump *
+        (w.offroad ? 1.65 : 1) *
         Math.sin(contact.x * 1.9 + contact.z * 1.3) *
         Math.min(1, this.speed / 5);
       let load =
@@ -295,8 +308,14 @@ export class RallyVehicle {
     const rpmTarget = Math.max(freeRpm, coupledRpm);
     this.rpm += (rpmTarget - this.rpm) * (1 - Math.exp(-8 * dt));
     const spinning = this.wheels.some((w) => w.onGround && w.slipRatio > 0.65);
+    const roadRpm =
+      ((Math.abs(this.forwardSpeed) / this.radius) *
+        Math.abs(ratio) *
+        4.1 *
+        60) /
+      (Math.PI * 2);
     if (this.shiftCooldown === 0 && this.gear >= 1) {
-      if (this.rpm > 6800 && this.gear < 6 && !spinning) {
+      if (this.rpm > 6800 && this.gear < 6 && (!spinning || roadRpm > 6200)) {
         this.gear++;
         this.shiftCooldown = 0.35;
       } else if (this.rpm < 2600 && this.gear > 1) {
@@ -312,13 +331,17 @@ export class RallyVehicle {
     const engineTorque =
       (260 + 170 * Math.sin(rev * Math.PI * 0.9)) *
       (0.76 + 0.3 * this.boost) *
-      appliedThrottle;
+      appliedThrottle *
+      clamp((7800 - this.rpm) / 600, 0, 1);
     const torqueCut = this.shiftCooldown > 0.19 ? 0.35 : 1;
-    const totalDrive = engineTorque * ratio * 4.1 * 0.84 * torqueCut;
+    const handbrake = this.controls.handbrake;
+    // Hydraulic handbrake disconnects the drivetrain, so AWD cannot drag the front axle to a stop.
+    const totalDrive =
+      engineTorque * ratio * 4.1 * 0.84 * torqueCut * (1 - handbrake);
     const frontSpeed = (this.wheels[0].omega + this.wheels[1].omega) * 0.5;
     const rearSpeed = (this.wheels[2].omega + this.wheels[3].omega) * 0.5;
     const centerTransfer = clamp(
-      (rearSpeed - frontSpeed) * 45,
+      (rearSpeed - frontSpeed) * 45 * (1 - handbrake),
       -0.27 * Math.abs(totalDrive) - 90,
       0.27 * Math.abs(totalDrive) + 90,
     );
@@ -347,7 +370,7 @@ export class RallyVehicle {
       const driveTorque = driveTorques[i];
       let brakeTorque =
         appliedBrake * (i < 2 ? 1900 : 1250) +
-        (i >= 2 ? this.controls.handbrake * 2600 : 0);
+        (i >= 2 ? this.controls.handbrake * 4200 : 0);
       if (!data || w.load < 1) {
         const sign = Math.sign(w.omega);
         w.omega +=
@@ -410,13 +433,17 @@ export class RallyVehicle {
       // ABS releases the service brake when a rolling wheel approaches lock-up.
       if (
         appliedBrake > 0.05 &&
-        this.controls.handbrake < 0.05 &&
+        (i < 2 || handbrake < 0.05) &&
         Math.abs(vLong) > 2 &&
         longSlip < -0.14
       ) {
         brakeTorque *= 1 - clamp((-longSlip - 0.14) * 2.4, 0, 0.87);
       }
-      const mu = surf.mu * clamp(1 - 0.08 * (w.load / 3000 - 1), 0.75, 1.12);
+      const offroadGrip = w.offroad ? (w.surface === "snow" ? 0.68 : 0.78) : 1;
+      const mu =
+        surf.mu *
+        offroadGrip *
+        clamp(1 - 0.08 * (w.load / 3000 - 1), 0.75, 1.12);
       w.mu = mu;
       w.gripUsage = Math.min(1, slipMag);
       const deposit =
@@ -434,8 +461,14 @@ export class RallyVehicle {
       if (w.surface !== "tarmac")
         sideForce -=
           Math.sign(vSide) * Math.min(Math.abs(vSide) / 7, 1) * w.load * 0.07;
-      const resistance = surf.rolling * w.load;
-      longForce -= Math.sign(vLong) * resistance;
+      const tractionForce = longForce;
+      // Deep verges plough material at speed. The smooth zero crossing avoids stick-slip chatter at rest.
+      const resistance =
+        (surf.rolling +
+          (w.offroad ? 0.075 + Math.min(0.085, Math.abs(vLong) * 0.004) : 0)) *
+        w.load;
+      longForce -= Math.tanh(vLong / 0.65) * resistance;
+      if (w.offroad) sideForce -= Math.tanh(vSide / 1.5) * w.load * 0.035;
       const tireForce = fwd
         .clone()
         .multiplyScalar(longForce)
@@ -446,7 +479,9 @@ export class RallyVehicle {
       w.forceLat = sideForce;
       w.slipRatio = longSlip;
       w.slipAngle = sideSlip;
-      const reaction = -longForce * this.radius;
+      // Rolling/ploughing resistance dissipates energy; feeding it back into wheel
+      // rotation would spin the tire up and incorrectly cancel the off-road drag.
+      const reaction = -tractionForce * this.radius;
       let nextOmega = w.omega + ((driveTorque + reaction) * dt) / 2.8;
       const stop = (brakeTorque * dt) / 2.8;
       nextOmega =
@@ -464,7 +499,7 @@ export class RallyVehicle {
       .applyQuaternion(q.clone().invert());
     this._torque.addScaledVector(
       bodyUp,
-      -localOmega.y * Math.min(this.speed, 40) * 38,
+      -localOmega.y * Math.min(this.speed, 40) * (38 - handbrake * 27),
     );
     this._torque.addScaledVector(right, -localOmega.x * 260);
     this._torque.addScaledVector(forward, -localOmega.z * 180);

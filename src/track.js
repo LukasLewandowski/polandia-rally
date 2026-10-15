@@ -201,23 +201,33 @@ export class RallyStage {
 
   nearest(x, z, hint = -1) {
     let best = Infinity;
-    let closest = this.samples[0];
+    let closest = this.samples[0],
+      distanceAlong = 0;
     const first = hint < 0 ? 0 : Math.max(0, hint - 28);
     const last =
-      hint < 0 ? this.samples.length : Math.min(this.samples.length, hint + 29);
+      hint < 0
+        ? this.samples.length - 1
+        : Math.min(this.samples.length - 1, hint + 29);
+    // Project onto the continuous centreline. Point sampling made road edges
+    // scalloped and alternated tire surfaces as the car travelled forward.
     for (let i = first; i < last; i++) {
-      const s = this.samples[i];
-      const d = (x - s.x) ** 2 + (z - s.z) ** 2;
+      const a = this.samples[i],
+        b = this.samples[i + 1];
+      const dx = b.x - a.x,
+        dz = b.z - a.z;
+      const t = THREE.MathUtils.clamp(
+        ((x - a.x) * dx + (z - a.z) * dz) / Math.max(1e-8, dx * dx + dz * dz),
+        0,
+        1,
+      );
+      const d = (x - a.x - dx * t) ** 2 + (z - a.z - dz * t) ** 2;
       if (d < best) {
         best = d;
-        closest = s;
+        closest = t < 0.5 ? a : b;
+        distanceAlong = a.distance + (b.distance - a.distance) * t;
       }
     }
-    return {
-      sample: closest,
-      distance: Math.sqrt(best),
-      distanceAlong: closest.distance,
-    };
+    return { sample: closest, distance: Math.sqrt(best), distanceAlong };
   }
 
   surfaceAt(x, z, hint = -1) {

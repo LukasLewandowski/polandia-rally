@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { RallyStage, terrainHeight } from "./track.js";
+import { VehiclePresentation, RallyCamera } from "./motion.js";
 import { RallyVehicle } from "./vehicle.js";
 import { RallyCarVisual } from "./car.js";
 import { STAGES } from "./stages.js";
@@ -65,6 +66,8 @@ pmrem.dispose();
 let selectedStage = 0;
 let stage = new RallyStage(scene, STAGES[selectedStage]);
 const vehicle = new RallyVehicle(stage);
+const presentation = new VehiclePresentation(vehicle);
+const cameraRig = new RallyCamera(camera, terrainHeight);
 const car = new RallyCarVisual(scene);
 car.update(vehicle);
 
@@ -167,9 +170,9 @@ function getControls() {
   // A released digital steering key gently catches the slide.
   if (Math.abs(steer) < 0.01 && vehicle.forwardSpeed > 5) {
     steer = THREE.MathUtils.clamp(
-      Math.atan2(vehicle.lateralSpeed, vehicle.forwardSpeed) * 0.48,
-      -0.2,
-      0.2,
+      Math.atan2(vehicle.lateralSpeed, vehicle.forwardSpeed) * 1.5,
+      -0.5,
+      0.5,
     );
   }
   return { throttle, brake, steer, handbrake };
@@ -208,7 +211,9 @@ function showMode(next) {
 
 function resetRace() {
   vehicle.reset();
-  car.update(vehicle);
+  presentation.reset();
+  cameraRig.reset();
+  car.update(presentation.pose);
   cameraMode = 0;
   elapsed = 0;
   checkpoint = 0;
@@ -262,7 +267,9 @@ function recover() {
     w.length = 0.36;
   }
   elapsed += 5;
-  car.update(vehicle);
+  presentation.reset();
+  cameraRig.reset();
+  car.update(presentation.pose);
   smoothCamera.copy(vehicle.position).add(new THREE.Vector3(0, 3.35, -8.8));
   $("notice").textContent = "Powrót na drogę · +5 sekund";
   noticeTimer = 3;
@@ -418,8 +425,8 @@ function update(dt) {
     vehicle.gear = 1;
     vehicle.reverseHold = 0;
     vehicle.setControls({ brake: 1 });
+    presentation.capture();
     vehicle.step(dt);
-    car.update(vehicle);
     $("countdown").textContent = String(Math.max(1, Math.ceil(countdown)));
     if (countdown <= 0) {
       vehicle.gear = 1;
@@ -436,8 +443,8 @@ function update(dt) {
   }
   currentControls = getControls();
   vehicle.setControls(currentControls);
+  presentation.capture();
   vehicle.step(dt);
-  car.update(vehicle);
   effects.update(dt, vehicle, stage.config);
   if (
     checkpoint < checkpoints.length &&
@@ -464,12 +471,7 @@ function update(dt) {
 }
 
 function updateCamera(dt) {
-  const direction = new THREE.Vector3(0, 0, 1).applyQuaternion(
-    vehicle.quaternion,
-  );
-  direction.y = 0;
-  direction.normalize();
-  const p = vehicle.position;
+  const p = presentation.pose.position;
   if (mode === "menu") {
     const t = window.matchMedia("(prefers-reduced-motion: reduce)").matches
       ? 0
@@ -486,47 +488,32 @@ function updateCamera(dt) {
         window.innerHeight,
       );
     else camera.clearViewOffset();
-  } else if (cameraMode === 0) {
-    camera.clearViewOffset();
-    const desired = p
-      .clone()
-      .addScaledVector(direction, -8.8)
-      .add(new THREE.Vector3(0, 3.35, 0));
-    smoothCamera.lerp(desired, 1 - Math.exp(-5 * dt));
-    camTarget
-      .copy(p)
-      .addScaledVector(direction, 5.5)
-      .add(new THREE.Vector3(0, 1.1, 0));
+    camera.position.copy(smoothCamera);
+    camera.lookAt(camTarget);
+    camera.fov += (43 - camera.fov) * (1 - Math.exp(-5 * dt));
+    camera.updateProjectionMatrix();
+    cameraRig.reset();
   } else {
     camera.clearViewOffset();
-    const desired = p
-      .clone()
-      .addScaledVector(direction, 1.2)
-      .add(new THREE.Vector3(0, 0.85, 0));
-    smoothCamera.lerp(desired, 1 - Math.exp(-12 * dt));
-    camTarget
-      .copy(p)
-      .addScaledVector(direction, 22)
-      .add(new THREE.Vector3(0, 0.35, 0));
+    cameraRig.update(dt, presentation.pose, cameraMode);
   }
   sky.position.copy(p);
-  const targetFov =
-    mode === "menu"
-      ? 43
-      : cameraMode === 0
-        ? 64 + Math.min(8, vehicle.speed * 0.18)
-        : 72;
-  camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-5 * dt));
-  camera.updateProjectionMatrix();
-  camera.position.copy(smoothCamera);
-  camera.lookAt(camTarget);
   sun.position.copy(p).add(new THREE.Vector3(-60, 95, -45));
   sun.target.position.copy(p);
   sun.target.updateMatrixWorld();
 }
 
-function render(dt = 1 / 60) {
+function prepareVisuals(dt) {
+  car.update(
+    ["racing", "countdown"].includes(mode)
+      ? presentation.sample(accumulator / STEP)
+      : presentation.pose,
+  );
   updateCamera(dt);
+}
+
+function render(dt = 1 / 60) {
+  prepareVisuals(dt);
   audio.update(vehicle, mode === "racing");
   renderer.render(scene, camera);
 }
@@ -539,7 +526,7 @@ function advance(ms) {
     accumulator -= STEP;
     steps++;
   }
-  render(Math.max(STEP, ms / 1000));
+  render(Math.min(0.1, Math.max(0, ms / 1000)));
 }
 
 function frame(now) {
@@ -551,13 +538,21 @@ function frame(now) {
 
 window.advanceTime = (ms) => {
   externalClock = true;
-  accumulator += Math.max(0, Math.min(ms, 120000)) / 1000;
-  while (accumulator >= STEP) {
-    update(STEP);
-    accumulator -= STEP;
+  // Follow the same visual clock as live play, without submitting hundreds of GPU frames.
+  let remaining = Math.max(0, Math.min(ms, 120000)) / 1000;
+  while (remaining > 1e-8) {
+    const dt = Math.min(1 / 60, remaining);
+    accumulator += dt;
+    while (accumulator >= STEP) {
+      update(STEP);
+      accumulator -= STEP;
+    }
+    prepareVisuals(dt);
+    remaining -= dt;
   }
   updateHud();
-  render(Math.max(STEP, ms / 1000));
+  audio.update(vehicle, mode === "racing");
+  renderer.render(scene, camera);
 };
 window.render_game_to_text = () =>
   JSON.stringify({
@@ -593,13 +588,26 @@ window.render_game_to_text = () =>
       slip: Number(w.slipRatio.toFixed(2)),
       surface: w.surface,
       mu: Number(w.mu.toFixed(3)),
+      offroad: w.offroad,
+      omega: Number(w.omega.toFixed(2)),
       gripUsage: Number(w.gripUsage.toFixed(2)),
       dirt: w.dirt.map((v) => Number(v.toFixed(3))),
     })),
+    renderPosition: presentation.pose.position.toArray(),
+    cameraPosition: camera.position.toArray(),
+    cameraFov: camera.fov,
     camera: cameraMode === 0 ? "chase" : "hood",
   });
 if (import.meta.env.DEV) {
   window.__rallyTest = {
+    motion: () => ({
+      position: vehicle.position.toArray(),
+      rendered: presentation.pose.position.toArray(),
+      camera: camera.position.toArray(),
+      alpha: accumulator / STEP,
+      calls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+    }),
     setPose(distance, offset = 0) {
       const s =
         stage.samples.find((p) => p.distance >= distance) ||
@@ -616,7 +624,9 @@ if (import.meta.env.DEV) {
       vehicle.velocity.set(0, 0, 0);
       vehicle.angularVelocity.set(0, 0, 0);
       vehicle.trackIndex = s.index;
-      car.update(vehicle);
+      presentation.reset();
+      cameraRig.reset();
+      car.update(presentation.pose);
     },
     approachFinish() {
       const s = stage.samples[stage.samples.length - 3];
@@ -630,7 +640,9 @@ if (import.meta.env.DEV) {
       vehicle.trackIndex = s.index;
       vehicle.distance = stage.length - 5;
       checkpoint = checkpoints.length;
-      car.update(vehicle);
+      presentation.reset();
+      cameraRig.reset();
+      car.update(presentation.pose);
     },
   };
 }
