@@ -9,6 +9,7 @@ Context: user previously requested a more realistic game inspired by https://www
 - 2026-10-15: Ran the required web-game Playwright client and visually inspected menu and driving screenshots. Fixed an oversized start gate in the chase camera, improved materials, and moved the start gate behind the player.
 - 2026-10-15: `npm test` passes: acceleration/braking/reverse and a simulated complete stage run. Full-stage simulation reached 1645/1664 m in 79.7 s, remaining close to the road. `npm run test:browser` passes start, steering, handbrake, camera, pause, restart, gamepad, finish, and mobile touch. Reviewed desktop/mobile/pause/finish screenshots and found no browser errors.
 - 2026-10-15: Added turbo spool, limited-slip AWD torque distribution, layered trees, textured grass, and a camera reset fix. Final `npm test`, `npm run test:browser`, and `npm run build` pass. Re-ran the develop-web-game Playwright client and inspected its final screenshot.
+- 2026-10-15: Corrected player steering to match the chase camera: D/right arrow now turn toward screen-right; A/left arrow turn toward screen-left. Touch and gamepad directions follow the same convention. Browser regression test compares the driven paths for all four keyboard keys. `npm test`, `npm run test:browser`, and `npm run build` pass. Ran the web-game Playwright client, inspected the right-turn screenshot and state, and saw no browser errors.
 
 ## Optional next iterations
 

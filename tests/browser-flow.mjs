@@ -28,10 +28,25 @@ try {
   assert.ok(moving.speedKmh > 15, `throttle should accelerate: ${moving.speedKmh} km/h`);
   assert.ok(moving.progress.distance > 5);
 
-  await page.keyboard.down('ArrowRight');
-  await step(page, 16);
-  assert.ok((await state()).controls.steer > 0.1, 'right arrow should steer right');
-  await page.keyboard.up('ArrowRight');
+  const driveWithSteering = async (key) => {
+    await page.keyboard.press('KeyR');
+    await page.keyboard.down('ArrowUp');
+    await step(page, 85);
+    await page.keyboard.up('ArrowUp');
+    await page.keyboard.down(key);
+    await step(page, 70);
+    const result = await state();
+    await page.keyboard.up(key);
+    return result;
+  };
+  const rightArrow = await driveWithSteering('ArrowRight');
+  const rightD = await driveWithSteering('KeyD');
+  const leftArrow = await driveWithSteering('ArrowLeft');
+  const leftA = await driveWithSteering('KeyA');
+  assert.ok(rightArrow.controls.steer < -0.1 && rightD.controls.steer < -0.1, 'right arrow and D should steer toward screen-right');
+  assert.ok(leftArrow.controls.steer > 0.1 && leftA.controls.steer > 0.1, 'left arrow and A should steer toward screen-left');
+  assert.ok(Math.max(rightArrow.position.x, rightD.position.x) < Math.min(leftArrow.position.x, leftA.position.x) - 0.5,
+    'right inputs should drive toward screen-right relative to left inputs');
   await page.keyboard.down('Space');
   await step(page, 2);
   assert.equal((await state()).controls.handbrake, 1);
@@ -62,7 +77,7 @@ try {
   await step(page, 12);
   const gamepad = await state();
   assert.equal(gamepad.controls.throttle, 1);
-  assert.ok(gamepad.controls.steer > 0.1, 'gamepad analog stick should steer');
+  assert.ok(gamepad.controls.steer < -0.1, 'gamepad right should steer toward screen-right');
 
   await page.evaluate(() => window.__rallyTest.approachFinish());
   await step(page, 1);

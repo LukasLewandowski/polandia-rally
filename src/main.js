@@ -70,13 +70,14 @@ function keyDown(...names) { return names.some((name) => keys.has(name)); }
 function getControls() {
   let throttle = keyDown('KeyW', 'ArrowUp') || touch.has('throttle') ? 1 : 0;
   let brake = keyDown('KeyS', 'ArrowDown') || touch.has('brake') ? 1 : 0;
-  let steer = (keyDown('KeyD', 'ArrowRight') || touch.has('right') ? 1 : 0)
-    - (keyDown('KeyA', 'ArrowLeft') || touch.has('left') ? 1 : 0);
+  // The chase camera faces +z, so screen-right is local -x.
+  let steer = (keyDown('KeyA', 'ArrowLeft') || touch.has('left') ? 1 : 0)
+    - (keyDown('KeyD', 'ArrowRight') || touch.has('right') ? 1 : 0);
   let handbrake = keyDown('Space') || touch.has('handbrake') ? 1 : 0;
   const pad = Array.from(navigator.getGamepads?.() || []).find((p) => p?.connected);
   if (pad) {
     const axis = Math.abs(pad.axes[0] || 0) < 0.10 ? 0 : Math.sign(pad.axes[0]) * (Math.abs(pad.axes[0]) - 0.10) / 0.90;
-    if (Math.abs(axis) > Math.abs(steer)) steer = Math.sign(axis) * Math.abs(axis) ** 1.35;
+    if (Math.abs(axis) > Math.abs(steer)) steer = -Math.sign(axis) * Math.abs(axis) ** 1.35;
     throttle = Math.max(throttle, pad.buttons[7]?.value || 0);
     brake = Math.max(brake, pad.buttons[6]?.value || 0);
     handbrake = Math.max(handbrake, pad.buttons[0]?.value || 0);
@@ -225,7 +226,7 @@ function frame(now) {
 
 window.advanceTime = (ms) => { externalClock = true; advance(ms); };
 window.render_game_to_text = () => JSON.stringify({
-  coordinateSystem: '+z along stage; +x right; metres',
+  coordinateSystem: '+z along stage; +x screen-left at stage start; metres',
   mode,
   time: Number(elapsed.toFixed(2)),
   position: { x: Number(vehicle.position.x.toFixed(2)), y: Number(vehicle.position.y.toFixed(2)), z: Number(vehicle.position.z.toFixed(2)) },
