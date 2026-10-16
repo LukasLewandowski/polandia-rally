@@ -1,0 +1,65 @@
+# Strojenie asfaltu — 16 października 2026
+
+Problem zgłoszony przez gracza: samochód sprawiał wrażenie ślizgającego się po
+asfalcie i słabo zacieśniał łuk pod gazem. Nagranie referencyjne zawiera także
+użycie ręcznego pod spacją, więc ciasnych obrotów z filmu nie traktowano jako
+pomiaru zwykłego skrętu. Film nie zawiera zapisu klawiszy ani telemetrii.
+
+## Sposób porównania
+
+Publiczne moduły Rally Legends 1.4.3 uruchomiono lokalnie bez renderowania,
+z samochodem Group A, ustawieniami Normal i identycznym polem wysokości jak
+w naszym teście. Po ustabilizowaniu zawieszenia nadawano prędkość początkową,
+prędkość obrotową kół zgodną z toczeniem i przez 2 s podawano stały skręt oraz
+pełny gaz. Oba modele działały przy 120 Hz. Osie początkowego kierunku jazdy
+zostały wyrównane, łącznie ze znakiem skrętu, aby oba auta skręcały w tę samą
+stronę na tym samym terenie; nie było przeszkód ani krawędzi drogi.
+
+To powtarzalne porównanie konkretnego manewru, nie odtworzenie nagrania ani
+deklaracja identyczności obu modeli. Przyspieszanie i pełny przebieg poślizgu
+nadal różnią się między grami. Pomiar kierunku prędkości jest ważniejszy niż
+sam obrót nadwozia: auto obracające się bokiem, ale jadące prosto nie powinno
+otrzymać dobrego wyniku.
+
+| Start | Skręt | Zmiana kierunku jazdy wcześniej | Teraz | Referencja |
+| --- | --- | --- | --- | --- |
+| 50,4 km/h | 100% | 48,1° | 64,7° | 75,3° |
+| 79,2 km/h | 100% | 37,9° | 52,3° | 54,0° |
+| 79,2 km/h | 50% | 40,9° | 51,0° | 48,5° |
+
+`node tests/tarmac-handling.mjs` wymaga osiągnięcia 80–130% referencyjnej
+zmiany kierunku, kontroluje poślizg, uspokojenie po puszczeniu skrętu, oba
+kierunki skrętu i różnice między asfaltem, szutrem oraz trawą. Sprawdzono,
+że ten sam test nie przechodzi na poprzednim modelu.
+
+Źródła referencji: [pojazd](https://www.rallylegends.xyz/js/vehicle/vehicle.js),
+[nawierzchnie](https://www.rallylegends.xyz/js/core/surfaces.js),
+[samochód i ustawienia](https://www.rallylegends.xyz/js/core/rally.js).
+Pobrane moduły i narzędzie pomiarowe były używane jako lokalne artefakty
+porównawcze. Kod gry pozostaje naszą implementacją; test nie pobiera kodu
+referencyjnego z sieci.
+
+## Zmiana zachowania
+
+- Na asfalcie żądany skręt uwzględnia kierunek prędkości przedniej osi i szczyt
+  przyczepności opony. Wciśnięcie klawisza do końca nie zwiększa bez końca
+  poślizgu już przeciążonego przodu. Ręczny i kontra zachowują pełny zakres.
+- Asfalt ma nieco wyższy szczyt przyczepności i wcześniejszą reakcję boczną.
+  Niższe statyczne położenie środka masy ogranicza odciążanie wewnętrznych kół.
+- Korekta AWD przy dodaniu gazu działa podczas kontry lub puszczenia skrętu;
+  nie prostuje już każdego zwykłego zakrętu pod gazem. ESP śledzi skręt kierowcy
+  z limitem zależnym od przyczepności kół i koryguje nadmierny poślizg.
+  Nie działa przy ręcznym ani bez co najmniej dwóch obciążonych kół.
+- Ręczny nadal odłącza napęd i blokuje tylko tylną oś. Próby fizyki obejmują
+  ręczny → kontra → gaz na asfalcie, szutrze i śniegu, również bez ESP.
+- Ślady na asfalcie i głośniejsze tarcie wymagają faktycznego przekroczenia
+  przyczepności. Ślady łączą kolejne punkty kontaktu, zamiast układać obrócone
+  prostokąty w kierunku koła. Przy zablokowanych oponach pojawia się dym.
+
+## Kontrola w przeglądarce
+
+`node tests/tarmac-browser.mjs` sprawdza rzeczywiste klawisze na Korsyce:
+normalny skręt bez śladów poślizgu, spację blokującą tylne koła i zwiększającą
+obrót, a następnie kontrę i wyjazd na gazie. Pozostałe testy obejmują cztery
+odcinki, mieszane nawierzchnie pod kołami, ustawienia, ABS, ESP, pad, dotyk,
+kamery, pauzę i metę. Wyniki i obrazy są w ignorowanym `test-artifacts/`.

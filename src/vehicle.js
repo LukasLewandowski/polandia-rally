@@ -66,7 +66,9 @@ export class RallyVehicle {
     this.mass = 1230;
     this.inertia = new THREE.Vector3(1800, 2250, 540);
     this.radius = 0.33;
-    this.restLength = 0.45;
+    // About 0.50 m static CoM height; the old ride height unloaded the inside
+    // front wheel too early on dry asphalt and made grip break intermittently.
+    this.restLength = 0.38;
     this.spring = 18000;
     this.bumpDamper = 2200;
     this.reboundDamper = 3000;
@@ -210,7 +212,27 @@ export class RallyVehicle {
     const authority = countersteering
       ? Math.max(speedScale, clamp(slide * 1.8, 0, 0.85))
       : speedScale;
-    const targetSteer = this.controls.steer * 0.55 * authority;
+    let targetSteer = this.controls.steer * 0.55 * authority;
+    // On asphalt, feeding full keyboard lock into already saturated front tyres
+    // only makes the car plough straight on. Limit the demanded tyre slip using
+    // the velocity at the front axle; countersteer/handbrake keep the full lock.
+    if (
+      this.surface === "tarmac" &&
+      this.forwardSpeed > 5 &&
+      !countersteering &&
+      this.controls.handbrake < 0.1
+    ) {
+      const frontVelocityAngle = Math.atan2(
+        this.lateralSpeed + this.angularVelocity.dot(bodyUp) * 1.23,
+        this.forwardSpeed,
+      );
+      const peak =
+        SURFACES.tarmac.slipAngle *
+        (0.85 + Math.abs(this.controls.steer) * 0.25);
+      const direction = Math.sign(targetSteer);
+      const limit = Math.max(0.035, peak + frontVelocityAngle * direction);
+      targetSteer = clamp(targetSteer, -limit, limit);
+    }
     const reversing = targetSteer * this.steer < 0;
     const steeringRate = reversing ? 15 : 8.5;
     this.steer +=
@@ -354,10 +376,16 @@ export class RallyVehicle {
     );
     // When sliding under power, the front axle pulls the car in the direction
     // selected by the driver. The rear returns to its normal share as the car straightens.
+    const catchingSlide = countersteering || Math.abs(this.controls.steer) < 0.05;
     const powerPull =
       appliedThrottle *
       (1 - handbrake) *
-      clamp(Math.abs(this.lateralSpeed) / Math.max(4, Math.abs(this.forwardSpeed) * 0.26), 0, 1);
+      clamp(
+        Math.abs(this.lateralSpeed) / Math.max(4, Math.abs(this.forwardSpeed) * 0.26),
+        0,
+        1,
+      ) *
+      Number(catchingSlide);
     const frontShare = 0.45 + 0.17 * powerPull;
     const frontTorque = totalDrive * frontShare + centerTransfer;
     const rearTorque = totalDrive * (1 - frontShare) - centerTransfer;
@@ -513,19 +541,42 @@ export class RallyVehicle {
     const localOmega = this.angularVelocity
       .clone()
       .applyQuaternion(q.clone().invert());
-    // A modest AWD recovery moment makes throttle useful after releasing the
-    // handbrake: the body turns toward its actual travel direction. ESP adds a
-    // separate, stronger correction that can be disabled in Settings.
-    if (this.forwardSpeed > 4 && handbrake < 0.15) {
+    // Only catch an actual slide on release/countersteer. Aligning the body to
+    // its old travel direction during every powered turn fights the driver.
+    const grounded = this.wheels.filter(
+      (wheel) => wheel.onGround && wheel.load > 1,
+    );
+    if (grounded.length >= 2 && this.forwardSpeed > 4 && handbrake < 0.15) {
       const drift = Math.atan2(this.lateralSpeed, this.forwardSpeed);
       const recovery = clamp(Math.abs(drift) / 0.12, 0, 1);
       const desiredRate = clamp(drift * 1.65, -0.9, 0.9);
-      const driveAid = appliedThrottle * recovery * 2500;
-      const espAid = this.tuning.esp ? recovery * 1150 : 0;
+      const driveAid = appliedThrottle * recovery * 2500 * Number(catchingSlide);
       this._torque.addScaledVector(
         bodyUp,
-        (desiredRate - localOmega.y) * (driveAid + espAid),
+        (desiredRate - localOmega.y) * driveAid,
       );
+      if (this.tuning.esp) {
+        const grip =
+          grounded.reduce((sum, wheel) => sum + wheel.mu, 0) / grounded.length;
+        const rateLimit = grip * G / Math.max(5, this.forwardSpeed);
+        const slideCorrection =
+          Math.sign(drift) * Math.max(0, Math.abs(drift) - 0.07) * 2.8;
+        const requestedRate = clamp(
+          this.forwardSpeed * Math.tan(this.steer) / 2.5 + slideCorrection,
+          -rateLimit,
+          rateLimit,
+        );
+        this._torque.addScaledVector(
+          bodyUp,
+          clamp((requestedRate - localOmega.y) * 3500, -2600, 2600),
+        );
+        const slideForce = clamp(
+          -this.lateralSpeed * this.mass * 0.75,
+          -this.mass * grip * G * 0.16,
+          this.mass * grip * G * 0.16,
+        );
+        this._force.addScaledVector(right, slideForce);
+      }
     }
     this._torque.addScaledVector(
       bodyUp,

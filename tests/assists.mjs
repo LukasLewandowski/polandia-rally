@@ -76,7 +76,7 @@ function driftResponse(surface, throttle, esp) {
   };
 }
 const recoveries = [];
-for (const surface of ["gravel", "snow"]) {
+for (const surface of ["tarmac", "gravel", "snow"]) {
   const coasting = driftResponse(surface, 0, false);
   const powering = driftResponse(surface, 1, false);
   assert.ok(

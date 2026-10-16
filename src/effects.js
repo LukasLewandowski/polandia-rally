@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { SURFACES } from "./surfaces.js";
+import { SURFACES, skidIntensity } from "./surfaces.js";
 import { terrainHeight } from "./track.js";
 
 export class RallyEffects {
@@ -48,7 +48,7 @@ export class RallyEffects {
     this.markCursor = 0;
     this.markTimer = 0;
     this.marks = new THREE.InstancedMesh(
-      new THREE.PlaneGeometry(0.24, 0.68),
+      new THREE.PlaneGeometry(0.24, 1),
       new THREE.MeshBasicMaterial({
         color: 0xffffff,
         transparent: true,
@@ -62,6 +62,7 @@ export class RallyEffects {
     this.marks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.marks.frustumCulled = false;
     this.dummy = new THREE.Object3D();
+    this.previousMarks = Array(4).fill(null);
     scene.add(this.marks);
     this.weatherGeo = new THREE.BufferGeometry();
     this.weatherPositions = new Float32Array(360 * 3);
@@ -89,6 +90,7 @@ export class RallyEffects {
     this.positions.fill(-1000);
     this.geo.attributes.position.needsUpdate = true;
     this.cursor = this.markCursor = this.timer = this.markTimer = 0;
+    this.previousMarks.fill(null);
     this.dummy.position.set(0, -1000, 0);
     this.dummy.scale.setScalar(1);
     this.dummy.updateMatrix();
@@ -121,7 +123,9 @@ export class RallyEffects {
     if (this.timer > 0.032 && car.speed > 2) {
       this.timer = 0;
       for (const wheel of car.wheels) {
-        if (!wheel.onGround || wheel.surface === "tarmac") continue;
+        if (!wheel.onGround) continue;
+        const asphalt = wheel.surface === "tarmac";
+        if (asphalt && skidIntensity(wheel) < 0.2) continue;
         const def = SURFACES[wheel.surface],
           i = this.cursor++ % this.count;
         wheel.contact.toArray(this.positions, i * 3);
@@ -139,30 +143,42 @@ export class RallyEffects {
           );
         this.gravity[i] =
           wheel.surface === "mud" ? 7 : wheel.surface === "snow" ? 1.2 : -0.15;
-        this.ages[i] = wheel.surface === "mud" ? 0.6 : 1.4 + Math.random();
+        this.ages[i] = asphalt
+          ? 0.55
+          : wheel.surface === "mud" ? 0.6 : 1.4 + Math.random();
       }
     }
     if (this.markTimer > 0.04 && car.speed > 2) {
       this.markTimer = 0;
-      const heading = new THREE.Vector3(0, 0, 1).applyQuaternion(
-        car.quaternion,
-      );
-      for (const w of car.wheels) {
+      for (const [wheelIndex, w] of car.wheels.entries()) {
         if (
           !w.onGround ||
-          (w.surface === "tarmac" &&
-            Math.abs(w.slipAngle) < 0.08 &&
-            Math.abs(w.slipRatio) < 0.25)
-        )
+          (w.surface === "tarmac" && skidIntensity(w) < 0.08)
+        ) {
+          this.previousMarks[wheelIndex] = null;
           continue;
-        this.dummy.position.copy(w.contact);
-        this.dummy.position.y = terrainHeight(w.contact.x, w.contact.z) + 0.075;
-        this.dummy.rotation.set(
-          -Math.PI / 2,
-          0,
-          -Math.atan2(heading.x, heading.z) - w.steer,
+        }
+        const previous = this.previousMarks[wheelIndex];
+        this.previousMarks[wheelIndex] = w.contact.clone();
+        if (!previous) continue;
+        const delta = w.contact.clone().sub(previous);
+        const length = delta.length();
+        if (length < 0.025 || length > 3) continue;
+        // Join actual contact positions, including lateral sliding. A short
+        // overlap avoids gaps; the contact normal keeps strips on sloped roads.
+        const tangent = delta.projectOnPlane(w.normal);
+        if (tangent.lengthSq() < 1e-8) continue;
+        tangent.normalize();
+        const across = new THREE.Vector3()
+          .crossVectors(w.normal, tangent)
+          .normalize();
+        this.dummy.quaternion.setFromRotationMatrix(
+          new THREE.Matrix4().makeBasis(across, tangent.negate(), w.normal),
         );
-        this.dummy.scale.set(1, Math.max(1, car.speed * 0.07), 1);
+        this.dummy.position.copy(previous).add(w.contact).multiplyScalar(0.5);
+        this.dummy.position.y =
+          terrainHeight(this.dummy.position.x, this.dummy.position.z) + 0.064;
+        this.dummy.scale.set(1, length + 0.045, 1);
         this.dummy.updateMatrix();
         const i = this.markCursor++ % this.markCount;
         this.marks.setMatrixAt(i, this.dummy.matrix);

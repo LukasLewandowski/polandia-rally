@@ -620,6 +620,15 @@ window.render_game_to_text = () =>
     },
     speedKmh: Number((Math.abs(vehicle.forwardSpeed) * 3.6).toFixed(1)),
     lateralSpeed: Number(vehicle.lateralSpeed.toFixed(2)),
+    handling: {
+      slipAngleDegrees: Number(
+        THREE.MathUtils.radToDeg(
+          Math.atan2(vehicle.lateralSpeed, Math.max(1, Math.abs(vehicle.forwardSpeed))),
+        ).toFixed(2),
+      ),
+      yawRate: Number(vehicle.angularVelocity.y.toFixed(3)),
+      steerAngle: Number(vehicle.steer.toFixed(3)),
+    },
     gear: vehicle.gear,
     rpm: Math.round(vehicle.rpm),
     boost: Number(vehicle.boost.toFixed(2)),
@@ -636,6 +645,7 @@ window.render_game_to_text = () =>
       grounded: w.onGround,
       load: Math.round(w.load),
       slip: Number(w.slipRatio.toFixed(2)),
+      slipAngle: Number(w.slipAngle.toFixed(3)),
       surface: w.surface,
       mu: Number(w.mu.toFixed(3)),
       offroad: w.offroad,
@@ -650,6 +660,7 @@ window.render_game_to_text = () =>
   });
 if (import.meta.env.DEV) {
   window.__rallyTest = {
+    effects: () => ({ marks: effects.markCursor }),
     motion: () => ({
       position: vehicle.position.toArray(),
       rendered: presentation.pose.position.toArray(),

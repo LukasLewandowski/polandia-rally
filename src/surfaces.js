@@ -16,8 +16,8 @@ export const SURFACES = {
   },
   tarmac: {
     name: "ASFALT",
-    mu: 1.08,
-    slipAngle: 0.115,
+    mu: 1.16,
+    slipAngle: 0.1,
     slipRatio: 0.1,
     slide: 0.75,
     rolling: 0.013,
@@ -71,3 +71,17 @@ export const SURFACES = {
     noise: 600,
   },
 };
+
+// Grip near its peak is normal cornering, not a locked or sliding tyre.
+// Share this signal between tyre marks, smoke and road audio.
+export function skidIntensity(wheel) {
+  if (!wheel.onGround || wheel.load < 1) return 0;
+  const surface = SURFACES[wheel.surface];
+  const lateral = Math.abs(wheel.slipAngle) / surface.slipAngle;
+  const longitudinal = Math.abs(wheel.slipRatio) / surface.slipRatio;
+  const amount = Math.max((lateral - 1.5) / 1.5, (longitudinal - 2) / 4);
+  const t = Math.max(0, Math.min(1, amount));
+  // A nearly unloaded inside wheel may spin, but it cannot lay down a dark
+  // rubber strip or make the same noise as a loaded tyre sliding on the road.
+  return t * t * (3 - 2 * t) * Math.min(1, wheel.load / 3000);
+}

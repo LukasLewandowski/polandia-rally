@@ -1,4 +1,4 @@
-import { SURFACES } from "./surfaces.js";
+import { SURFACES, skidIntensity } from "./surfaces.js";
 
 export class RallyAudio {
   constructor() {
@@ -81,10 +81,15 @@ export class RallyAudio {
     const noise =
       grounded.reduce((n, w) => n + SURFACES[w.surface].noise, 0) /
       Math.max(1, grounded.length);
-    const slip = grounded.reduce((n, w) => n + Math.abs(w.slipAngle), 0);
+    const slip =
+      grounded.reduce((n, w) => n + skidIntensity(w), 0) /
+      Math.max(1, grounded.length);
+    const rolling =
+      grounded.reduce((n, w) => n + (w.surface === "tarmac" ? 0.22 : 1), 0) /
+      Math.max(1, grounded.length);
     this.roadFilter.frequency.setTargetAtTime(noise + slip * 700, t, 0.1);
     this.road.gain.setTargetAtTime(
-      grounded.length ? Math.min(0.8, car.speed / 50 + slip * 0.12) : 0,
+      grounded.length ? Math.min(0.8, (car.speed / 50) * rolling + slip * 0.45) : 0,
       t,
       0.08,
     );
