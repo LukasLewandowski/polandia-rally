@@ -1,9 +1,10 @@
 # Strojenie asfaltu — 16 października 2026
 
 Problem zgłoszony przez gracza: samochód sprawiał wrażenie ślizgającego się po
-asfalcie i słabo zacieśniał łuk pod gazem. Nagranie referencyjne zawiera także
+asfalcie i słabo zacieśniał łuk pod gazem. Pierwsze nagranie referencyjne zawiera także
 użycie ręcznego pod spacją, więc ciasnych obrotów z filmu nie traktowano jako
-pomiaru zwykłego skrętu. Film nie zawiera zapisu klawiszy ani telemetrii.
+pomiaru zwykłego skrętu. Ten pierwszy film nie zawiera zapisu klawiszy ani
+telemetrii sił opon. Dodatkowe nagranie gracza opisano poniżej.
 
 ## Sposób porównania
 
@@ -63,3 +64,33 @@ normalny skręt bez śladów poślizgu, spację blokującą tylne koła i zwięk
 obrót, a następnie kontrę i wyjazd na gazie. Pozostałe testy obejmują cztery
 odcinki, mieszane nawierzchnie pod kołami, ustawienia, ABS, ESP, pad, dotyk,
 kamery, pauzę i metę. Wyniki i obrazy są w ignorowanym `test-artifacts/`.
+
+## Nagranie gracza z klawiszami
+
+Materiał: `Screen Recording 2026-10-16 at 12.24.51.mov`, 33,435 s,
+3084 × 1678 px, średnio około 56 kl./s. Widać odcinek Grande Corniche Sunset
+w Monako, prędkościomierz, nawierzchnię i historię naciśnięć w lewym dolnym
+rogu. Strzałki i symbol spacji są czytelne. Ustawień asyst nie pokazano.
+Film pozostaje lokalnym materiałem gracza i nie jest dołączony do repozytorium.
+
+Czasy poniżej są przybliżonymi sekundami od początku filmu, nie czasem
+odcinka widocznym w lewym górnym rogu.
+
+| Fragment | Obserwacja | Znaczenie dla porównania |
+| --- | --- | --- |
+| ok. 0–4 s | Dojazd asfaltem, około 70–80 km/h, korekty kierunku | Reakcja na skręt i stabilność przed nawrotem |
+| ok. 4–8 s | Hamowanie, lewy nawrót, w historii pojawia się spacja; przy 5,5 s prędkość wynosi 35 km/h i HUD pokazuje szuter; przy 7 s auto wraca na asfalt z 33 km/h | Oddzielny manewr ręcznym i przejście między nawierzchniami, a nie pomiar samej przyczepności asfaltu |
+| ok. 8–23 s | Wyjazd i kolejne łuki; przy 16 s auto jedzie asfaltem około 81 km/h, później przyspiesza do około 120 km/h | Odzyskiwanie trakcji pod gazem, przejścia między skrętami i opóźnienie kamery |
+| ok. 27–33 s | Drugi ciasny nawrót, kontakt z otoczeniem i wyjazd poza drogę; na końcu pojawia się komunikat powrotu na trasę | Analiza kolizji i pobocza; nie służy do wyznaczania czystej przyczepności asfaltu |
+
+Wzorzec nawrotu: wytracenie prędkości → skręt i ręczny → zwolnienie ręcznego
+oraz gaz → odzyskanie trakcji z ewentualną kontrą. Prędkości około 70–80 km/h
+dotyczą dojazdu, a nie całego ciasnego obrotu. Przycięcie zakrętu obejmuje
+kontakt z szutrem, co trzeba uwzględniać przy interpretowaniu toru jazdy.
+
+Nakładka pokazuje historię naciśnięć i powtórzenia klawiszy, nie pełną tablicę
+stanów keydown/keyup. Można odczytać kolejność działań, lecz nie należy
+przypisywać wszystkim wciśnięciom dokładnych czasów trzymania i puszczania.
+Bez stanu kamery, obciążeń kół i ustawień asyst z filmu nie wylicza się
+jednoznacznie współczynnika μ ani prędkości obrotu bryły. Materiał uzupełnia
+kontrolowane próby modeli; nie jest ich dokładnym logiem wejściowym.
