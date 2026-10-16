@@ -10,6 +10,7 @@ for (const config of STAGES) {
     samples = stage.samples;
   let maxOffroad = 0,
     offroadSteps = 0,
+    crestAirborneSteps = 0,
     maxSpeed = 0,
     elapsed = 0;
   for (let i = 0; i < 120 * 300; i++) {
@@ -42,6 +43,13 @@ for (const config of STAGES) {
       steer,
     });
     car.step(1 / 120);
+    if (
+      config.id === "finland" &&
+      car.distance > 275 &&
+      car.distance < 310 &&
+      car.wheels.every((wheel) => !wheel.onGround)
+    )
+      crestAirborneSteps++;
     elapsed += 1 / 120;
     maxSpeed = Math.max(maxSpeed, car.forwardSpeed);
     maxOffroad = Math.max(maxOffroad, near.distance);
@@ -56,6 +64,8 @@ for (const config of STAGES) {
     offroadSteps / (elapsed * 120) < 0.35,
     config.id + " route must be followable",
   );
+  if (config.id === "finland")
+    assert.ok(crestAirborneSteps > 8, "forest crest should produce a real jump");
   console.log(
     JSON.stringify({
       stage: config.id,
@@ -64,6 +74,7 @@ for (const config of STAGES) {
       maxKmh: Math.round(maxSpeed * 3.6),
       offroadFraction: +(offroadSteps / (elapsed * 120)).toFixed(3),
       maxOffroad: +maxOffroad.toFixed(1),
+      ...(config.id === "finland" ? { crestAirborneSteps } : {}),
     }),
   );
 }

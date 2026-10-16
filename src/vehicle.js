@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { terrainHeight, terrainNormal } from "./track.js";
 import { SURFACES } from "./surfaces.js";
+import { DEFAULT_TUNING, normalizeTuning } from "./tuning.js";
 
 const G = 9.81;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -75,6 +76,7 @@ export class RallyVehicle {
     this.quaternion = new THREE.Quaternion();
     this.wheels = Array.from({ length: 4 }, wheelState);
     this.controls = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
+    this.tuning = { ...DEFAULT_TUNING };
     this.steer = 0;
     this.gear = 1;
     this.rpm = 950;
@@ -132,6 +134,10 @@ export class RallyVehicle {
     this.controls.brake = clamp(controls.brake || 0, 0, 1);
     this.controls.steer = clamp(controls.steer || 0, -1, 1);
     this.controls.handbrake = clamp(controls.handbrake || 0, 0, 1);
+  }
+
+  setTuning(tuning) {
+    this.tuning = normalizeTuning(tuning);
   }
 
   _apply(force, point) {
@@ -332,6 +338,7 @@ export class RallyVehicle {
       (260 + 170 * Math.sin(rev * Math.PI * 0.9)) *
       (0.76 + 0.3 * this.boost) *
       appliedThrottle *
+      (this.tuning.acceleration / 100) *
       clamp((7800 - this.rpm) / 600, 0, 1);
     const torqueCut = this.shiftCooldown > 0.19 ? 0.35 : 1;
     const handbrake = this.controls.handbrake;
@@ -345,8 +352,15 @@ export class RallyVehicle {
       -0.27 * Math.abs(totalDrive) - 90,
       0.27 * Math.abs(totalDrive) + 90,
     );
-    const frontTorque = totalDrive * 0.45 + centerTransfer;
-    const rearTorque = totalDrive * 0.55 - centerTransfer;
+    // When sliding under power, the front axle pulls the car in the direction
+    // selected by the driver. The rear returns to its normal share as the car straightens.
+    const powerPull =
+      appliedThrottle *
+      (1 - handbrake) *
+      clamp(Math.abs(this.lateralSpeed) / Math.max(4, Math.abs(this.forwardSpeed) * 0.26), 0, 1);
+    const frontShare = 0.45 + 0.17 * powerPull;
+    const frontTorque = totalDrive * frontShare + centerTransfer;
+    const rearTorque = totalDrive * (1 - frontShare) - centerTransfer;
     const frontTransfer = clamp(
       (this.wheels[0].omega - this.wheels[1].omega) * 36,
       -0.18 * Math.abs(frontTorque) - 45,
@@ -435,13 +449,15 @@ export class RallyVehicle {
         appliedBrake > 0.05 &&
         (i < 2 || handbrake < 0.05) &&
         Math.abs(vLong) > 2 &&
-        longSlip < -0.14
+        longSlip < -0.14 &&
+        this.tuning.abs
       ) {
         brakeTorque *= 1 - clamp((-longSlip - 0.14) * 2.4, 0, 0.87);
       }
       const offroadGrip = w.offroad ? (w.surface === "snow" ? 0.68 : 0.78) : 1;
       const mu =
         surf.mu *
+        (1 + this.tuning.gripAssist * 0.005) *
         offroadGrip *
         clamp(1 - 0.08 * (w.load / 3000 - 1), 0.75, 1.12);
       w.mu = mu;
@@ -497,6 +513,20 @@ export class RallyVehicle {
     const localOmega = this.angularVelocity
       .clone()
       .applyQuaternion(q.clone().invert());
+    // A modest AWD recovery moment makes throttle useful after releasing the
+    // handbrake: the body turns toward its actual travel direction. ESP adds a
+    // separate, stronger correction that can be disabled in Settings.
+    if (this.forwardSpeed > 4 && handbrake < 0.15) {
+      const drift = Math.atan2(this.lateralSpeed, this.forwardSpeed);
+      const recovery = clamp(Math.abs(drift) / 0.12, 0, 1);
+      const desiredRate = clamp(drift * 1.65, -0.9, 0.9);
+      const driveAid = appliedThrottle * recovery * 2500;
+      const espAid = this.tuning.esp ? recovery * 1150 : 0;
+      this._torque.addScaledVector(
+        bodyUp,
+        (desiredRate - localOmega.y) * (driveAid + espAid),
+      );
+    }
     this._torque.addScaledVector(
       bodyUp,
       -localOmega.y * Math.min(this.speed, 40) * (38 - handbrake * 27),

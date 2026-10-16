@@ -7,6 +7,7 @@ import { STAGES } from "./stages.js";
 import { SURFACES } from "./surfaces.js";
 import { RallyEffects } from "./effects.js";
 import { RallyAudio } from "./audio.js";
+import { DEFAULT_TUNING, normalizeTuning } from "./tuning.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import "./style.css";
 
@@ -66,6 +67,13 @@ pmrem.dispose();
 let selectedStage = 0;
 let stage = new RallyStage(scene, STAGES[selectedStage]);
 const vehicle = new RallyVehicle(stage);
+let tuning = { ...DEFAULT_TUNING };
+try {
+  tuning = normalizeTuning(JSON.parse(localStorage.getItem("rally-one-tuning") || "{}"));
+} catch {
+  tuning = { ...DEFAULT_TUNING };
+}
+vehicle.setTuning(tuning);
 const presentation = new VehiclePresentation(vehicle);
 const cameraRig = new RallyCamera(camera, terrainHeight);
 const car = new RallyCarVisual(scene);
@@ -123,6 +131,7 @@ function setAtmosphere() {
 setAtmosphere();
 
 let mode = "menu";
+let settingsReturn = "menu";
 let elapsed = 0;
 let cameraMode = 0;
 let checkpoint = 0;
@@ -195,10 +204,11 @@ function showMode(next) {
   document
     .querySelectorAll("[data-control]")
     .forEach((b) => b.classList.remove("pressed"));
-  $("menu").classList.toggle("hidden", next !== "menu");
+  $("menu").classList.toggle("hidden", next !== "menu" && !(next === "settings" && settingsReturn === "menu"));
   $("pause").classList.toggle("hidden", next !== "paused");
+  $("settings").classList.toggle("hidden", next !== "settings");
   $("finish").classList.toggle("hidden", next !== "finished");
-  $("hud").classList.toggle("hidden", next === "menu");
+  $("hud").classList.toggle("hidden", next === "menu" || (next === "settings" && settingsReturn === "menu"));
   $("countdown").classList.toggle("hidden", next !== "countdown");
   $("touch-controls").classList.toggle(
     "hidden",
@@ -235,10 +245,49 @@ function startRace() {
   render();
 }
 function pauseRace() {
+  if (mode === "settings") {
+    closeSettings();
+    return;
+  }
   if (mode === "racing" || mode === "countdown") {
     pausedFrom = mode;
     showMode("paused");
   } else if (mode === "paused") showMode(pausedFrom);
+}
+function syncSettings() {
+  $("grip-assist").value = tuning.gripAssist;
+  $("grip-value").textContent = `${tuning.gripAssist}%`;
+  $("acceleration").value = tuning.acceleration;
+  $("accel-value").textContent = `${tuning.acceleration}%`;
+  $("setting-abs").checked = tuning.abs;
+  $("setting-esp").checked = tuning.esp;
+}
+function applySettings() {
+  tuning = normalizeTuning({
+    gripAssist: $("grip-assist").value,
+    acceleration: $("acceleration").value,
+    abs: $("setting-abs").checked,
+    esp: $("setting-esp").checked,
+  });
+  vehicle.setTuning(tuning);
+  syncSettings();
+  try {
+    localStorage.setItem("rally-one-tuning", JSON.stringify(tuning));
+  } catch {}
+}
+function openSettings() {
+  if (mode === "settings") return;
+  settingsReturn = mode;
+  $("settings-back-btn").textContent =
+    settingsReturn === "menu" ? "WRÓĆ DO WYBORU ODCINKA" : "WRÓĆ DO PAUZY";
+  showMode("settings");
+  syncSettings();
+  $("grip-assist").focus();
+}
+function closeSettings() {
+  if (mode !== "settings") return;
+  showMode(settingsReturn);
+  (settingsReturn === "menu" ? $("menu-settings-btn") : $("pause-settings-btn")).focus();
 }
 function returnToMenu() {
   showMode("menu");
@@ -472,7 +521,7 @@ function update(dt) {
 
 function updateCamera(dt) {
   const p = presentation.pose.position;
-  if (mode === "menu") {
+  if (mode === "menu" || (mode === "settings" && settingsReturn === "menu")) {
     const t = window.matchMedia("(prefers-reduced-motion: reduce)").matches
       ? 0
       : performance.now() * 0.00008;
@@ -582,6 +631,7 @@ window.render_game_to_text = () =>
       totalCheckpoints: checkpoints.length,
     },
     controls: currentControls,
+    tuning,
     wheels: vehicle.wheels.map((w) => ({
       grounded: w.onGround,
       load: Math.round(w.load),
@@ -608,7 +658,7 @@ if (import.meta.env.DEV) {
       calls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
     }),
-    setPose(distance, offset = 0) {
+    setPose(distance, offset = 0, speed = 0) {
       const s =
         stage.samples.find((p) => p.distance >= distance) ||
         stage.samples.at(-1);
@@ -621,9 +671,19 @@ if (import.meta.env.DEV) {
         new THREE.Vector3(0, 1, 0),
         Math.atan2(s.tangent.x, s.tangent.z),
       );
-      vehicle.velocity.set(0, 0, 0);
+      vehicle.velocity.set(s.tangent.x * speed, 0, s.tangent.z * speed);
       vehicle.angularVelocity.set(0, 0, 0);
       vehicle.trackIndex = s.index;
+      vehicle.forwardSpeed = vehicle.speed = Math.abs(speed);
+      vehicle.lateralSpeed = 0;
+      for (const wheel of vehicle.wheels) {
+        wheel.omega = speed / vehicle.radius;
+        wheel.patchLong = wheel.patchSide = 0;
+        wheel.length = 0.36;
+      }
+      effects.reset();
+      noticeTimer = 0;
+      $("notice").classList.add("hidden");
       presentation.reset();
       cameraRig.reset();
       car.update(presentation.pose);
@@ -650,6 +710,16 @@ if (import.meta.env.DEV) {
 $("start-btn").addEventListener("click", startRace);
 $("resume-btn").addEventListener("click", pauseRace);
 $("pause-btn").addEventListener("click", pauseRace);
+$("menu-settings-btn").addEventListener("click", openSettings);
+$("pause-settings-btn").addEventListener("click", openSettings);
+$("settings-back-btn").addEventListener("click", closeSettings);
+$("settings-reset-btn").addEventListener("click", () => {
+  tuning = { ...DEFAULT_TUNING };
+  syncSettings();
+  applySettings();
+});
+for (const id of ["grip-assist", "acceleration", "setting-abs", "setting-esp"])
+  $(id).addEventListener("input", applySettings);
 $("recover-btn").addEventListener("click", recover);
 document
   .querySelectorAll("[data-menu]")
@@ -686,6 +756,13 @@ $("wheel-grid").innerHTML = Array.from(
 $("restart-pause-btn").addEventListener("click", startRace);
 $("restart-finish-btn").addEventListener("click", startRace);
 window.addEventListener("keydown", (event) => {
+  if (mode === "settings") {
+    if (event.code === "Escape") {
+      event.preventDefault();
+      closeSettings();
+    }
+    return;
+  }
   if (
     ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(
       event.code,

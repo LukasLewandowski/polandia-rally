@@ -7,11 +7,13 @@ export class VehiclePresentation {
     this.previousPosition = new THREE.Vector3();
     this.previousQuaternion = new THREE.Quaternion();
     this.previousVelocity = new THREE.Vector3();
+    this.previousAngularVelocity = new THREE.Vector3();
     this.previousWheels = Array.from({ length: 4 }, () => ({}));
     this.pose = {
       position: new THREE.Vector3(),
       quaternion: new THREE.Quaternion(),
       velocity: new THREE.Vector3(),
+      angularVelocity: new THREE.Vector3(),
       wheels: Array.from({ length: 4 }, () => ({})),
     };
     this.reset();
@@ -21,6 +23,7 @@ export class VehiclePresentation {
     this.previousPosition.copy(v.position);
     this.previousQuaternion.copy(v.quaternion);
     this.previousVelocity.copy(v.velocity);
+    this.previousAngularVelocity.copy(v.angularVelocity);
     v.wheels.forEach((w, i) => {
       const old = this.previousWheels[i];
       old.length = w.length;
@@ -39,6 +42,7 @@ export class VehiclePresentation {
     p.position.lerpVectors(this.previousPosition, v.position, t);
     p.quaternion.slerpQuaternions(this.previousQuaternion, v.quaternion, t);
     p.velocity.lerpVectors(this.previousVelocity, v.velocity, t);
+    p.angularVelocity.lerpVectors(this.previousAngularVelocity, v.angularVelocity, t);
     p.controls = v.controls;
     p.speed = p.velocity.length();
     p.forwardSpeed = v.forwardSpeed;
@@ -76,6 +80,8 @@ export class RallyCamera {
     this.height = 0;
     this.roll = 0;
     this.acceleration = 0;
+    this.sway = 0;
+    this.jump = 0;
   }
   reset() {
     this.ready = false;
@@ -88,6 +94,8 @@ export class RallyCamera {
     const f = this.forward.set(0, 0, 1).applyQuaternion(pose.quaternion);
     const bodyYaw = Math.atan2(f.x, f.z);
     const speed = Math.hypot(velocity.x, velocity.z);
+    const yawRate = pose.angularVelocity?.y || 0;
+    const lift = Math.max(0, Math.min(3, p.y - this.heightAt(p.x, p.z) - 0.68));
     const slip =
       pose.forwardSpeed > 3
         ? wrap(Math.atan2(velocity.x, velocity.z) - bodyYaw)
@@ -99,7 +107,7 @@ export class RallyCamera {
     if (snap) {
       this.yaw = desiredYaw;
       this.height = p.y;
-      this.roll = this.acceleration = 0;
+      this.roll = this.acceleration = this.sway = this.jump = 0;
       this.hoodQ.copy(pose.quaternion);
       this.lastVelocity.copy(velocity);
       this.lookOffset.set(Math.sin(this.yaw) * 3, 0.85, Math.cos(this.yaw) * 3);
@@ -112,8 +120,15 @@ export class RallyCamera {
       dt,
     );
     this.lastVelocity.copy(velocity);
-    this.yaw += wrap(desiredYaw - this.yaw) * (1 - Math.exp(-4.5 * dt));
-    this.height = damp(this.height, p.y, 9, dt);
+    this.yaw += wrap(desiredYaw - this.yaw) * (1 - Math.exp(-4.2 * dt));
+    this.height = damp(this.height, p.y, p.y > this.height ? 11 : 6, dt);
+    this.jump = damp(this.jump, lift, lift > this.jump ? 10 : 5, dt);
+    this.sway = damp(
+      this.sway,
+      THREE.MathUtils.clamp(yawRate * speed * 0.012, -0.48, 0.48),
+      5,
+      dt,
+    );
     cam.up.set(0, 1, 0);
     if (mode === 0) {
       const portrait = Math.max(0, Math.min(1, 1 / cam.aspect - 1));
@@ -122,16 +137,20 @@ export class RallyCamera {
         Math.min(1.25, speed * 0.025) +
         portrait * 1.2 +
         this.acceleration * 0.018;
-      const h = 2.45 + portrait * 0.9 + Math.min(0.45, speed * 0.009);
+      const h =
+        2.45 + portrait * 0.9 + Math.min(0.45, speed * 0.009) + this.jump * 0.16;
       cam.position.set(
-        p.x - Math.sin(this.yaw) * dist,
+        p.x - Math.sin(this.yaw) * dist + Math.cos(this.yaw) * this.sway,
         this.height + h,
-        p.z - Math.cos(this.yaw) * dist,
+        p.z - Math.cos(this.yaw) * dist - Math.sin(this.yaw) * this.sway,
       );
+      const turnFocus = THREE.MathUtils.clamp(yawRate * speed * 0.025, -1.1, 1.1);
       this.target.set(
-        Math.sin(this.yaw) * (3 + speed * 0.055),
-        0.8 - this.acceleration * 0.012,
-        Math.cos(this.yaw) * (3 + speed * 0.055),
+        Math.sin(this.yaw) * (3 + speed * 0.055) +
+          Math.cos(this.yaw) * turnFocus,
+        0.8 - this.acceleration * 0.012 + this.jump * 0.18,
+        Math.cos(this.yaw) * (3 + speed * 0.055) -
+          Math.sin(this.yaw) * turnFocus,
       );
       this.lookOffset.lerp(this.target, snap ? 1 : 1 - Math.exp(-7 * dt));
       this.target.copy(p).add(this.lookOffset);
@@ -158,7 +177,10 @@ export class RallyCamera {
     );
     cam.lookAt(this.target);
     cam.rotateZ(this.roll);
-    const fov = (mode === 0 ? 61 : 72) + Math.min(11, speed * 0.24);
+    const fov =
+      (mode === 0 ? 61 : 72) +
+      Math.min(11, speed * 0.24) +
+      Math.max(0, Math.min(1.5, this.acceleration * 0.1));
     cam.fov = snap ? fov : damp(cam.fov, fov, 3, dt);
     cam.updateProjectionMatrix();
     this.ready = true;

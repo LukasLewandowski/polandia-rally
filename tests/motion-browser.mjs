@@ -106,6 +106,23 @@ try {
   await page.screenshot({ path: `${output}/hood.png` });
   assert.equal((await state()).camera, "hood");
   await page.keyboard.press("KeyC");
+  await page.evaluate(() => window.__rallyTest.setPose(270, 0, 21));
+  await step(0);
+  const preCrestY = (await state()).cameraPosition[1];
+  let airborne = false;
+  let jumpCameraY = preCrestY;
+  for (let i = 0; i < 30; i++) {
+    await step(50);
+    const airborneState = await state();
+    if (airborneState.wheels.every((wheel) => !wheel.grounded)) {
+      airborne = true;
+      jumpCameraY = airborneState.cameraPosition[1];
+      await page.screenshot({ path: `${output}/forest-crest.png` });
+      break;
+    }
+  }
+  assert.ok(airborne, "the forest crest produces an actual jump in the browser");
+  assert.ok(jumpCameraY > preCrestY + 0.4, "camera rises with the jump");
   await page.evaluate(() => window.__rallyTest.setPose(35, 7));
   await page.keyboard.down("ArrowUp");
   await step(2400);

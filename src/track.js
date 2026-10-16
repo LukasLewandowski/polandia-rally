@@ -112,11 +112,17 @@ function grassTexture() {
 }
 
 export function terrainHeight(x, z) {
+  // A compact rally crest on the early forest/mountain route gives the
+  // suspension an actual rise and landing for the chase camera to follow.
+  const crest =
+    1.1 *
+    Math.exp(-(((x - 30) / 30) ** 2) - (((z - 278) / 8) ** 2));
   return (
     0.55 * Math.sin(x * 0.018 + z * 0.011) +
     0.72 * Math.sin(z * 0.009 - x * 0.006) +
     0.24 * Math.sin(x * 0.052 + z * 0.034) +
-    0.13 * Math.sin(x * 0.1 - z * 0.08)
+    0.13 * Math.sin(x * 0.1 - z * 0.08) +
+    crest
   );
 }
 
@@ -135,21 +141,32 @@ function makeStrip(samples, width, yOffset, colors) {
     uv = [],
     color = [],
     indices = [];
+  const acrossSteps = 4;
   for (let i = 0; i < samples.length; i++) {
     const s = samples[i];
     const across = new THREE.Vector3(s.tangent.z, 0, -s.tangent.x);
-    for (const side of [-1, 1]) {
+    for (let j = 0; j <= acrossSteps; j++) {
+      const side = (j / acrossSteps) * 2 - 1;
       const x = s.x + across.x * width * side;
       const z = s.z + across.z * width * side;
       vertices.push(x, terrainHeight(x, z) + yOffset, z);
       normals.push(0, 1, 0);
-      uv.push(side < 0 ? 0 : 1, s.distance / 10);
+      uv.push(j / acrossSteps, s.distance / 10);
       const c = colors(s, side);
       color.push(c.r, c.g, c.b);
     }
     if (i < samples.length - 1) {
-      const a = i * 2;
-      indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+      for (let j = 0; j < acrossSteps; j++) {
+        const a = i * (acrossSteps + 1) + j;
+        indices.push(
+          a,
+          a + acrossSteps + 1,
+          a + 1,
+          a + 1,
+          a + acrossSteps + 1,
+          a + acrossSteps + 2,
+        );
+      }
     }
   }
   const geometry = new THREE.BufferGeometry();
@@ -256,7 +273,15 @@ export class RallyStage {
       z0 = -230,
       z1 = 1770;
     const nx = Math.round((x1 - x0) / step),
-      nz = Math.round((z1 - z0) / step);
+      zRows = [];
+    for (let z = z0; z <= z1; z += step) {
+      zRows.push(z);
+      // Match the road's denser sampling around the short crest, preventing
+      // the terrain's coarse triangles from visibly cutting through the road.
+      if (z >= 250 && z < 310)
+        for (let j = 1; j < 5; j++) zRows.push(z + (j * step) / 5);
+    }
+    const nz = zRows.length - 1;
     const vertices = [],
       colors = [],
       uvs = [],
@@ -264,7 +289,7 @@ export class RallyStage {
     const rng = randFactory(this.config.seed);
     const groundColor = new THREE.Color(this.config.ground);
     for (let iz = 0; iz <= nz; iz++) {
-      const z = z0 + iz * step;
+      const z = zRows[iz];
       for (let ix = 0; ix <= nx; ix++) {
         const x = x0 + ix * step;
         const y = terrainHeight(x, z) - 0.035;

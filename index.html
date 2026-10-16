@@ -76,6 +76,9 @@
         <header class="menu-header">
           <h1>RALLY <em>ONE</em><span class="title-dot"></span></h1>
           <div class="header-tools">
+            <button id="menu-settings-btn" class="text-button" type="button">
+              USTAWIENIA
+            </button>
             <button id="sound-btn" class="text-button" aria-pressed="false">
               DŹWIĘK WŁ.</button
             ><button id="fullscreen-btn" class="text-button">
@@ -95,7 +98,7 @@
           </button>
           <p class="menu-help">
             <kbd>W A S D</kbd> lub strzałki <span>·</span> Spacja: ręczny<br />Pad
-            i ekran dotykowy obsługiwane
+            i ekran dotykowy obsługiwane<br />W zakręcie: ręczny, kontra, gaz po puszczeniu ręcznego
           </p>
         </main>
         <aside class="car-caption">
@@ -118,6 +121,7 @@
           <h2>Pauza.</h2>
           <p id="pause-stage"></p>
           <button class="primary" id="resume-btn">WRÓĆ NA TRASĘ</button
+          ><button class="secondary" id="pause-settings-btn">USTAWIENIA JAZDY</button
           ><button class="secondary" id="restart-pause-btn">
             ZACZNIJ OD NOWA</button
           ><button class="secondary" id="recover-btn">WRÓĆ NA DROGĘ +5 S</button
@@ -126,6 +130,27 @@
             WASD / strzałki: jazda · Spacja: ręczny<br />C: kamera · T: opony ·
             M: dźwięk · F: pełny ekran
           </p>
+        </div>
+      </div>
+      <div id="settings" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="panel settings-panel">
+          <span class="panel-eyebrow">RALLY ONE / SETUP</span>
+          <h2 id="settings-title">Ustawienia.</h2>
+          <p>Zmień charakter auta i sprawdź go na odcinku. Zmiany działają od razu.</p>
+          <div class="setting-row">
+            <label for="grip-assist">Asysta przyczepności <output id="grip-value" for="grip-assist">45%</output></label>
+            <input id="grip-assist" type="range" min="0" max="100" step="5" value="45" />
+            <small>0%: surowe opony · 100%: łatwiejsze utrzymanie toru jazdy</small>
+          </div>
+          <div class="setting-row">
+            <label for="acceleration">Siła silnika <output id="accel-value" for="acceleration">100%</output></label>
+            <input id="acceleration" type="range" min="80" max="140" step="5" value="100" />
+            <small>Więcej mocy pomaga wyciągnąć auto z zakrętu, ale łatwiej zerwać przyczepność.</small>
+          </div>
+          <label class="setting-toggle" for="setting-abs"><span><strong>ABS</strong><small>Chroni koła przed blokowaniem przy zwykłym hamowaniu.</small></span><input id="setting-abs" type="checkbox" checked /></label>
+          <label class="setting-toggle" for="setting-esp"><span><strong>ESP</strong><small>Delikatnie stabilizuje auto w poślizgu. Ręczny wyłącza korektę.</small></span><input id="setting-esp" type="checkbox" checked /></label>
+          <button class="primary" id="settings-back-btn" type="button">WRÓĆ DO GRY</button>
+          <button class="secondary" id="settings-reset-btn" type="button">PRZYWRÓĆ DOMYŚLNE</button>
         </div>
       </div>
       <div id="finish" class="overlay hidden">
