@@ -72,7 +72,13 @@ for (const { speed, steer, trajectoryDegrees, peakSlipDegrees, measured } of mea
 const left = corner(22, 1), right = corner(22, -1);
 assert.ok(Math.abs(left.turnDegrees - right.turnDegrees) < 8, "left/right handling stays balanced");
 const gravel = corner(22, 1, "gravel");
+const snow = corner(22, 1, "snow"), mud = corner(22, 1, "mud");
+assert.ok(gravel.trajectoryDegrees > snow.trajectoryDegrees * 1.1, "gravel changes the travel direction more strongly than snow");
+assert.ok(snow.trajectoryDegrees > mud.trajectoryDegrees * 1.1, "snow changes the travel direction more strongly than deep mud");
+for (const loose of [gravel, snow, mud]) {
+  assert.ok(loose.releasedSlipDegrees < loose.peakSlipDegrees, "releasing steering reduces loose-surface slip");
+}
 assert.ok(left.turnDegrees > gravel.turnDegrees * 1.12, "asphalt must bite more strongly than gravel");
 const grass = corner(22, 1, "grass", true);
 assert.ok(left.endSpeedKmh > grass.endSpeedKmh + 12, "leaving asphalt must noticeably scrub speed");
-console.log(JSON.stringify({ left, right, gravel, grass }));
+console.log(JSON.stringify({ left, right, gravel, snow, mud, grass }));

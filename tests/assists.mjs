@@ -59,32 +59,45 @@ const withAbs = brake(true), withoutAbs = brake(false);
 assert.ok(withAbs.every((omega) => omega > 20), "ABS keeps wheels rolling under full brake");
 assert.ok(withoutAbs.some((omega) => omega < 1), "ABS off permits lock-up");
 
-function driftResponse(surface, throttle, esp) {
+function driftResponse(surface, throttle, esp, direction = 1) {
   const car = rolling(surface, { gripAssist: 45, acceleration: 100, abs: true, esp }, 18);
+  const normal = rolling(surface, { gripAssist: 45, acceleration: 100, abs: true, esp }, 18);
   for (let i = 0; i < 48; i++) {
-    car.setControls({ steer: 0.65, handbrake: 1 });
+    car.setControls({ steer: direction * 0.65, handbrake: 1 });
     car.step(dt);
+    normal.setControls({ steer: direction * 0.65 });
+    normal.step(dt);
   }
-  assert.ok(Math.abs(car.angularVelocity.y) > 0.4, "handbrake initiates rotation");
+  assert.ok(car.angularVelocity.y * direction > Math.abs(normal.angularVelocity.y), `${surface}: handbrake adds rotation in the requested direction`);
+  assert.ok(car.wheels.slice(2).every((w) => Math.abs(w.omega) < 1), `${surface}: handbrake locks rear wheels`);
+  assert.ok(car.wheels.slice(0, 2).every((w) => Math.abs(w.omega) > 10), `${surface}: front wheels keep rolling`);
   for (let i = 0; i < 60; i++) {
-    car.setControls({ steer: -0.3, throttle });
+    car.setControls({ steer: -direction * 0.3, throttle });
     car.step(dt);
   }
+  assert.ok(car.wheels.slice(2).every((w) => Math.abs(w.omega) > 5), `${surface}: rear wheels roll again after release`);
   return {
     slip: Math.abs(Math.atan2(car.lateralSpeed, car.forwardSpeed)),
     speed: car.speed,
   };
 }
 const recoveries = [];
-for (const surface of ["tarmac", "gravel", "snow"]) {
-  const coasting = driftResponse(surface, 0, false);
-  const powering = driftResponse(surface, 1, false);
-  assert.ok(
-    powering.slip < coasting.slip * 0.7,
-    `${surface}: throttle after handbrake must catch the slide even with ESP off`,
-  );
-  assert.ok(powering.speed > coasting.speed, "throttle drives out of the turn");
-  recoveries.push({ surface, coasting, powering });
+for (const surface of ["tarmac", "gravel", "snow", "mud"]) {
+  for (const esp of [false, true]) {
+    for (const direction of [1, -1]) {
+      const coasting = driftResponse(surface, 0, esp, direction);
+      const powering = driftResponse(surface, 1, esp, direction);
+      // Deep mud recovers more slowly: require a material improvement rather
+      // than forcing the asphalt recovery rate onto a lower-grip surface.
+      const recoveryRatio = surface === "mud" ? 0.8 : 0.7;
+      assert.ok(
+        powering.slip < coasting.slip * recoveryRatio,
+        `${surface}, ESP ${esp}, direction ${direction}: throttle must catch the handbrake slide`,
+      );
+      assert.ok(powering.speed > coasting.speed, "throttle drives out of the turn");
+      recoveries.push({ surface, esp, direction, coasting, powering });
+    }
+  }
 }
 
 function espYaw(esp) {

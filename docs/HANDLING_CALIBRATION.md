@@ -52,17 +52,17 @@ referencyjnego z sieci.
   z limitem zależnym od przyczepności kół i koryguje nadmierny poślizg.
   Nie działa przy ręcznym ani bez co najmniej dwóch obciążonych kół.
 - Ręczny nadal odłącza napęd i blokuje tylko tylną oś. Próby fizyki obejmują
-  ręczny → kontra → gaz na asfalcie, szutrze i śniegu, również bez ESP.
+  ręczny → kontra → gaz na asfalcie, szutrze, śniegu i błocie, w obu kierunkach, z ESP i bez.
 - Ślady na asfalcie i głośniejsze tarcie wymagają faktycznego przekroczenia
   przyczepności. Ślady łączą kolejne punkty kontaktu, zamiast układać obrócone
   prostokąty w kierunku koła. Przy zablokowanych oponach pojawia się dym.
 
 ## Kontrola w przeglądarce
 
-`node tests/tarmac-browser.mjs` sprawdza rzeczywiste klawisze na Korsyce:
-normalny skręt bez śladów poślizgu, spację blokującą tylne koła i zwiększającą
-obrót, a następnie kontrę i wyjazd na gazie. Pozostałe testy obejmują cztery
-odcinki, mieszane nawierzchnie pod kołami, ustawienia, ABS, ESP, pad, dotyk,
+`node tests/handling-browser.mjs` sprawdza rzeczywiste klawisze na wszystkich
+czterech odcinkach: normalny skręt (na asfalcie bez śladów poślizgu), spację
+blokującą tylne koła i zwiększającą obrót, a następnie kontrę i wyjazd na gazie.
+Pozostałe testy obejmują cztery odcinki, mieszane nawierzchnie pod kołami, ustawienia, ABS, ESP, pad, dotyk,
 kamery, pauzę i metę. Wyniki i obrazy są w ignorowanym `test-artifacts/`.
 
 ## Nagranie gracza z klawiszami
@@ -121,3 +121,34 @@ z umownie dobranymi czasami, a nie dokładny odczyt czasu trzymania klawiszy
 z nagrania. Samochód odzyskuje napęd tylnej osi i kończy te próby przy
 64–73 km/h z poślizgiem poniżej 0,1°. Wyniki wcześniejszych prób na jednolitym
 asfalcie pozostają niezmienione.
+
+## Sprawdzenie wspólnej mechaniki na czterech nawierzchniach
+
+Model połączonego poślizgu opony, obciążenie każdego koła, przenoszenie momentu
+AWD, kontra, odzyskiwanie kierunku pod gazem i ręczny są wspólne. Asfalt ma
+osobną asystę ograniczającą skręt przednich kół przy nasyceniu przyczepności.
+Luźne nawierzchnie dopuszczają większy kąt poślizgu i dodatkową siłę boczną od
+przemieszczania materiału. Nie otrzymują asfaltowych parametrów przyczepności.
+
+Rozszerzone `tests/assists.mjs` obejmują cztery nawierzchnie, dwa kierunki
+oraz ESP włączone i wyłączone. W każdej próbie ręczny zwiększa obrót względem
+takiego samego skrętu bez ręcznego, blokuje tylko tylną oś, a jej koła znów
+toczą się po puszczeniu. Po 0,5 s kontry gaz zmniejsza kąt poślizgu względem
+jazdy bez gazu: na szutrze o 61–72%, na śniegu o 33–36%, na błocie o 24–27%.
+To wyniki kontrolowanej próby od 64,8 km/h, nie uniwersalne współczynniki ani
+porównanie z nagraniem referencyjnym. Słabsze podłoże odzyskuje trakcję wolniej;
+próg regresji dla błota jest dlatego inny niż dla asfaltu. Nie było potrzeby
+zmiany parametrów fizyki podczas tego sprawdzenia.
+
+Próba przeglądarkowa używa rzeczywistej geometrii odcinków i klawiszy.
+Zwykły skręt i porównanie z ręcznym odbywają się w całości na badanej
+nawierzchni. Dalszy wyjazd na gazie może obejmować pobocze pod częścią kół
+(zapisane w `exitSurfaces`), dlatego nie służy do izolowanego pomiaru tarcia.
+W tym manewrze końcowy kąt poślizgu wyniósł −0,02° na szutrze, 0,13° na
+Korsyce, 0,88° na śniegu i 0,92° na błocie; brak błędów konsoli.
+
+Dodatkowa próba zwykłego zakrętu od 79,2 km/h, 2 s pełnego skrętu i gazu,
+porównuje faktyczny kierunek jazdy zamiast samego obrotu nadwozia. Zmiana
+kierunku wynosi odpowiednio 52,3° / 40,0° / 26,7° / 21,0° dla asfaltu,
+szutru, śniegu i błota. Potwierdza to wyraźne różnice przyczepności przy
+wspólnej mechanice; większy kąt poślizgu na luźnym podłożu jest zamierzony.
