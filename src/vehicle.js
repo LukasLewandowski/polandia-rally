@@ -200,60 +200,6 @@ export class RallyVehicle {
       this.trackIndex,
     ).surface;
 
-    // The front wheels obey Ackermann approximately. Steering authority decreases
-    // with speed, while countersteering gets extra lock when the car is sliding.
-    const speedScale = Math.max(
-      0.18,
-      1 / (1 + (Math.abs(this.forwardSpeed) / 19) ** 1.65),
-    );
-    const slide =
-      Math.abs(this.lateralSpeed) / Math.max(3, Math.abs(this.forwardSpeed));
-    const countersteering = this.controls.steer * this.lateralSpeed > 0;
-    const authority = countersteering
-      ? Math.max(speedScale, clamp(slide * 1.8, 0, 0.85))
-      : speedScale;
-    let targetSteer = this.controls.steer * 0.55 * authority;
-    // On asphalt, feeding full keyboard lock into already saturated front tyres
-    // only makes the car plough straight on. Limit the demanded tyre slip using
-    // the velocity at the front axle; countersteer/handbrake keep the full lock.
-    if (
-      this.surface === "tarmac" &&
-      this.forwardSpeed > 5 &&
-      !countersteering &&
-      this.controls.handbrake < 0.1
-    ) {
-      const frontVelocityAngle = Math.atan2(
-        this.lateralSpeed + this.angularVelocity.dot(bodyUp) * 1.23,
-        this.forwardSpeed,
-      );
-      const peak =
-        SURFACES.tarmac.slipAngle *
-        (0.85 + Math.abs(this.controls.steer) * 0.25);
-      const direction = Math.sign(targetSteer);
-      const limit = Math.max(0.035, peak + frontVelocityAngle * direction);
-      targetSteer = clamp(targetSteer, -limit, limit);
-    }
-    const reversing = targetSteer * this.steer < 0;
-    const steeringRate = reversing ? 15 : 8.5;
-    this.steer +=
-      (targetSteer - this.steer) * (1 - Math.exp(-steeringRate * dt));
-    const inner = Math.atan2(
-      2.5 * Math.tan(Math.abs(this.steer)),
-      2.5 - 0.75 * Math.tan(Math.abs(this.steer)),
-    );
-    const outer = Math.atan2(
-      2.5 * Math.tan(Math.abs(this.steer)),
-      2.5 + 0.75 * Math.tan(Math.abs(this.steer)),
-    );
-    if (this.steer >= 0) {
-      this.wheels[0].steer = outer;
-      this.wheels[1].steer = inner;
-    } else {
-      this.wheels[0].steer = -inner;
-      this.wheels[1].steer = -outer;
-    }
-    this.wheels[2].steer = this.wheels[3].steer = 0;
-
     this._force.set(0, -this.mass * G, 0);
     this._torque.set(0, 0, 0);
     const contactData = [];
@@ -326,6 +272,75 @@ export class RallyVehicle {
         20000,
       );
     }
+
+    // The front wheels obey Ackermann approximately. Steering authority decreases
+    // with speed, while countersteering gets extra lock when the car is sliding.
+    const speedScale = Math.max(
+      0.18,
+      1 / (1 + (Math.abs(this.forwardSpeed) / 19) ** 1.65),
+    );
+    const slide =
+      Math.abs(this.lateralSpeed) / Math.max(3, Math.abs(this.forwardSpeed));
+    const countersteering = this.controls.steer * this.lateralSpeed > 0;
+    const authority = countersteering
+      ? Math.max(speedScale, clamp(slide * 1.8, 0, 0.85))
+      : speedScale;
+    let targetSteer = this.controls.steer * 0.55 * authority;
+    // Weight asphalt assistance by the current front contacts, not the surface
+    // beneath the body. A road edge must not flip the steering response while
+    // the tyres still touch the same material; an unloaded wheel has no vote.
+    let frontLoad = 0,
+      tarmacLoad = 0;
+    for (let i = 0; i < 2; i++) {
+      const wheel = this.wheels[i];
+      if (!wheel.onGround || wheel.load < 1) continue;
+      frontLoad += wheel.load;
+      if (wheel.surface === "tarmac") tarmacLoad += wheel.load;
+    }
+    // On asphalt, feeding full keyboard lock into already saturated front tyres
+    // only makes the car plough straight on. Limit the demanded tyre slip using
+    // the velocity at the front axle; countersteer/handbrake keep the full lock.
+    if (
+      tarmacLoad > 0 &&
+      this.forwardSpeed > 5 &&
+      !countersteering &&
+      this.controls.handbrake < 0.1
+    ) {
+      const frontVelocityAngle = Math.atan2(
+        this.lateralSpeed + this.angularVelocity.dot(bodyUp) * 1.23,
+        this.forwardSpeed,
+      );
+      const peak =
+        SURFACES.tarmac.slipAngle *
+        (0.85 + Math.abs(this.controls.steer) * 0.25);
+      const direction = Math.sign(targetSteer);
+      const limit = Math.max(0.035, peak + frontVelocityAngle * direction);
+      targetSteer = THREE.MathUtils.lerp(
+        targetSteer,
+        clamp(targetSteer, -limit, limit),
+        tarmacLoad / frontLoad,
+      );
+    }
+    const reversing = targetSteer * this.steer < 0;
+    const steeringRate = reversing ? 15 : 8.5;
+    this.steer +=
+      (targetSteer - this.steer) * (1 - Math.exp(-steeringRate * dt));
+    const inner = Math.atan2(
+      2.5 * Math.tan(Math.abs(this.steer)),
+      2.5 - 0.75 * Math.tan(Math.abs(this.steer)),
+    );
+    const outer = Math.atan2(
+      2.5 * Math.tan(Math.abs(this.steer)),
+      2.5 + 0.75 * Math.tan(Math.abs(this.steer)),
+    );
+    if (this.steer >= 0) {
+      this.wheels[0].steer = outer;
+      this.wheels[1].steer = inner;
+    } else {
+      this.wheels[0].steer = -inner;
+      this.wheels[1].steer = -outer;
+    }
+    this.wheels[2].steer = this.wheels[3].steer = 0;
 
     this.shiftCooldown = Math.max(0, this.shiftCooldown - dt);
     const driven =

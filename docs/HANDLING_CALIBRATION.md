@@ -94,3 +94,30 @@ przypisywać wszystkim wciśnięciom dokładnych czasów trzymania i puszczania.
 Bez stanu kamery, obciążeń kół i ustawień asyst z filmu nie wylicza się
 jednoznacznie współczynnika μ ani prędkości obrotu bryły. Materiał uzupełnia
 kontrolowane próby modeli; nie jest ich dokładnym logiem wejściowym.
+
+## Poprawka przejścia między nawierzchniami
+
+Próba po analizie nagrania wykryła zależność asysty skrętu od próbki podłoża
+pod środkiem nadwozia. Wąski pas szutru pomiędzy śladami kół wyłączał limit
+asfaltowy, mimo że wszystkie cztery opony nadal miały identyczny kontakt
+z asfaltem. Po 0,15 s tego samego wejścia skręt wynosił 0,171 rad zamiast
+0,158 rad. Różnica zaczynała się przy identycznych obciążeniach i materiałach
+pod wszystkimi kołami; nie powodowały jej nierówności ani zawieszenie.
+
+Asysta jest teraz obliczana po próbkowaniu bieżących kontaktów i wymianie
+obciążeń przez stabilizatory. Wpływ ograniczenia asfaltowego jest proporcjonalny
+do obciążenia przednich kół na asfalcie względem całej obciążonej przedniej
+osi. Koło bez kontaktu lub bez obciążenia nie uczestniczy w tej decyzji.
+Podłoże pod samym nadwoziem pozostaje informacją dla HUD. Ręczny i kontra
+nadal omijają ten limit.
+
+`node tests/surface-transitions.mjs` odtwarza błąd pasa pomiędzy kołami
+(test nie przechodził przed poprawką), sprawdza reakcję na zmianę podłoża
+przedniej osi w tym samym kroku fizyki oraz kontakt jednego koła z szutrem.
+Obejmuje też hamowanie z około 80 do 35 km/h, 0,5 s ręcznego na luźnym
+fragmencie, puszczenie ręcznego, gaz, kontrę i powrót na asfalt w obu
+kierunkach, z ESP i bez niego. To kontrolowana próba wzorca manewru,
+z umownie dobranymi czasami, a nie dokładny odczyt czasu trzymania klawiszy
+z nagrania. Samochód odzyskuje napęd tylnej osi i kończy te próby przy
+64–73 km/h z poślizgiem poniżej 0,1°. Wyniki wcześniejszych prób na jednolitym
+asfalcie pozostają niezmienione.
