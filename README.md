@@ -1,81 +1,140 @@
-# Rally One
+# RallyBench: Trollvei 84
 
-Przeglądarkowa gra rajdowa w **Three.js**, inspirowana klasycznymi rajdami Colin McRae i zasadami symulacji Rally Legends. Własny model jazdy i proceduralne zasoby; projekt nie zawiera kodu ani modeli tych gier. To grywalna gra niezależna typu simcade, nie produkcja o skali ani fotorealizmie AAA.
+**One rally stage, 1.5 km of wet forest road, in your browser. Nothing to install: open it and drive.**
 
-## Uruchomienie
+![From the seat beside the driver: helmet, hands on the wheel, the wiper on its way, puddles on a road through an autumn forest](docs/pictures/cockpit.jpg)
 
-```bash
-npm ci
-npm run dev
+**Play: <https://rallybenchbymatthewabides.xyz>** · [The film it comes from](https://github.com/matthewthedude/rallybench-film) · [How it works](#how-it-works) · Made by [Matthew Abides](https://x.com/matthewabides)
+
+## Run it yourself
+
+```sh
+git clone https://github.com/matthewthedude/rallybench && cd rallybench
+npm install
+npm run dev        # http://localhost:5199
+npm run build      # -> dist/, plain files for any web server, also in a sub-folder
 ```
 
-Otwórz adres Vite (domyślnie http://localhost:5173). Wersja produkcyjna: `npm run build`, następnie `npm run preview`. Pliki `dist/` można opublikować na dowolnym hostingu statycznym obsługującym katalog główny strony. Gra, czcionki i zasoby są lokalne; działanie nie wymaga zewnętrznego API. Mowa pilota korzysta z głosów dostępnych w przeglądarce/systemie; przy braku polskiego głosu pozostają wskazówki wizualne.
+Node 22.18 or newer. The finished data lie in `public/assets`, so neither Blender nor the film is needed. The server has two parts, the [board of times](docs/scores.md) (`functions/`) and the rooms of the [race for two](docs/race.md) (`tools/rooms.ts`), and without them the game runs just the same. `npm run dev` brings both along, on your computer only. How to put it online: [docs/hosting.md](docs/hosting.md).
 
-## Zawartość
+Two addresses to play with: [`/?film=150`](http://localhost:5199/?film=150) shows frame 150 of the film as the game draws it, [`/?auto=1`](http://localhost:5199/?auto=1) lets the computer drive. More in [docs/app.md](docs/app.md).
 
-| Odcinek | Nawierzchnia | Długość | Otoczenie |
-| --- | --- | --- | --- |
-| Las Północny, Finlandia | Szuter | 1,68 km | Las, ciepłe światło |
-| Col de Vizzavona, Korsyka | Asfalt | 1,67 km | Górski horyzont, oznaczenia jezdni |
-| Zimowy Horyzont, Szwecja | Śnieg | 1,80 km | Zaśnieżony las, opady śniegu |
-| Dolina Cieni, Walia | Błoto | 1,64 km | Deszcz, mgła, kałuże |
+## How it was made
 
-Trasy są fikcyjne. Samochód R1 ma masę 1230 kg, napęd AWD, turbo i sześciobiegowy automat. Fizyka działa w kroku 120 Hz: sprężyny i tłumienie, stabilizatory, przenoszenie obciążenia, ograniczenie łącznej siły opony, poślizg wzdłużny i boczny, ABS oraz ograniczony poślizg dyferencjałów. Każde koło próbkuje własny punkt kontaktu; wjazd połową auta na pobocze daje różną przyczepność na tej samej osi.
+Everything here was made by Claude Opus, Anthropic's AI model, working in Claude Code and directed by [Matthew Abides](https://x.com/matthewabides): the film, the renderer, the physics, the sound, the letters of the menu. There is no game engine behind it.
 
-Obraz interpoluje pozycję, orientację i koła pomiędzy krokami fizyki, również na ekranach 90/144/165 Hz. Kamera pościgowa łączy kierunek nadwozia z kierunkiem ruchu w poślizgu, łagodnie zmienia pole widzenia, patrzy w stronę zakrętu i filtruje nierówności. Reaguje na skok i lądowanie; w początkowej części leśnego odcinka znajduje się prawdziwa hopka. Jej odległość od auta nie rośnie wskutek opóźnienia przy dużej prędkości. Kamera znad maski ma stałe mocowanie i filtrowany kierunek patrzenia.
+It began as a film: 45 seconds, modelled in Blender by scripts and rendered with Cycles, about five seconds for one picture on a desktop with a fast graphics card. This is the same car, the same driver, the same 494,000 plants and the same rain, only that every picture now has 16 milliseconds and that you hold the wheel. Scripts and scenes of the film: [rallybench-film](https://github.com/matthewthedude/rallybench-film).
 
-Ręczny pod spacją rozłącza moment napędowy AWD i blokuje tylne koła, zostawiając przednie koła toczące się. Po puszczeniu ręcznego gaz kieruje więcej momentu na przód i pomaga ustawić nadwozie w kierunku jazdy. Można kontrować kierownicą i przyspieszyć na wyjściu z zakrętu również z wyłączonym ESP. Przy puszczeniu klawiszy skrętu działa łagodna kontra; przy dużej prędkości maksymalny skręt jest mniejszy. Pobocze zwiększa opór jazdy i nierówności oraz obniża przyczepność każdego koła. Poza śnieżną trasą opony trafiają w luźny śnieg o większym oporze.
+## Licence
 
-Na asfalcie limit skrętu uwzględnia prędkość przedniej osi i zakres pracy opony, żeby pełne wciśnięcie klawisza nie powodowało ciągłego wypychania przodu. Jego wpływ zależy od aktualnej nawierzchni i obciążenia obu przednich kół, także przy cięciu zakrętu przez pobocze. Kontra i ręczny zachowują pełny zakres. Normalny skręt ma wyraźnie mocniejszy chwyt niż na szutrze, a ślady i dym pojawiają się przy rzeczywistym poślizgu. [Opis pomiarów i porównanie z Rally Legends](docs/HANDLING_CALIBRATION.md) oddziela zwykłe skręcanie od obrotu inicjowanego ręcznym.
+Code: [MIT](LICENSE). Models, textures, sound data and pictures: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Scans of bark, stone and forest floor and the sky come from [Poly Haven](https://polyhaven.com) and are free for everybody (CC0): thank you! Everything that comes from others is listed in [CREDITS.md](CREDITS.md).
+VARG, KESTREL, NORDLYS and all other brands on the car, the names on its windows and the road itself are invented.
 
-W **Ustawieniach** dostępnych z menu i pauzy można w czasie odcinka zmienić asystę przyczepności (0–100%), siłę silnika (80–140%) oraz włączyć lub wyłączyć ABS i ESP. Wartości zapisują się w przeglądarce. Asysta zwiększa siłę kontaktu każdej opony do 50% względem surowego modelu, zachowując różnice nawierzchni i pobocza. ESP pomaga śledzić łuk wybrany kierownicą i ogranicza nadmierne znoszenie; ręczny je chwilowo wyłącza. Suwak silnika zmienia moment napędowy, a wyłączony ABS pozwala zablokować koła przy mocnym hamowaniu.
+## What to expect
 
-Niebieskie coupé ze złotymi felgami, wlotem na masce i dużym tylnym skrzydłem nawiązuje do Imprezy GC8 z epoki Colin McRae Rally 2. To własny model proceduralny i oryginalne malowanie, nie model wyeksportowany z tamtej gry.
+| | |
+| --- | --- |
+| ![Behind the car, spray from the wheels, the forest rushes past](docs/pictures/chase.jpg) | ![The car on the wet road: white, blue and red, number 84](docs/pictures/car.jpg) |
+| ![The last part of the stage: driving into the low sun through mist](docs/pictures/evening.jpg) | ![The same place from the seat, the sun in the drops on the windscreen](docs/pictures/sun.jpg) |
 
-Pył, błoto i śnieg gromadzą się osobno przy kołach i pokrywają karoserię proceduralnym shaderem. Podłoże steruje także cząsteczkami, śladami i dźwiękiem toczenia. Silnik ma syntezowany dźwięk zależny od obrotów i gazu. Są dwie kamery, odliczanie, wskazówki pilota, minimapa, telemetria opon, pauza, powrót na drogę z karą 5 s i lokalne rekordy każdego odcinka.
+*Pictures of the running game, nothing is retouched.*
 
-## Sterowanie
+One stage, one car, one weather. Drive alone against the board with the best times of the world, or race side by side against a friend who gets a link from you, or against whoever else is looking for a race right now: the same car in green, on a wider road, and if you both want it the two of you can hit each other. You can watch every run again from outside. The first visit loads about 220 MB; after that the browser has everything. Before the first start the entry form asks for a name and to follow the author on X: a plain link, nothing is checked.
 
-| Funkcja | Klawiatura | Pad / dotyk |
+## What you need
+
+| | |
+| --- | --- |
+| **A computer** | with a keyboard or a gamepad. Phones and tablets only get a page that says so |
+| **Chrome, Edge** 113 or newer | Windows, macOS, ChromeOS. Linux from 144 (Intel) and 147 (NVIDIA, Wayland) |
+| **Safari** 26 | macOS 26 |
+| **Firefox** 141 (Windows), 147 (Mac with Apple chip) | |
+| **Graphics** | The game measures the machine and chooses the size of the picture; *Settings* shows what it took. Made on an Apple M4 Pro and a desktop with a fast graphics card, hardly tried on weaker ones: tell us |
+
+A laptop with two graphics units may give the browser the slow one. If the picture stutters on Windows: *Settings → System → Display → Graphics*, add the browser, choose *High performance*.
+
+## Controls
+
+| | Keyboard | Gamepad |
 | --- | --- | --- |
-| Gaz | W / ↑ | Prawy spust / GAZ |
-| Hamulec, po zatrzymaniu wsteczny | S / ↓ | Lewy spust / HAM |
-| Skręt | A/D / ←/→ | Lewa gałka / przyciski kierunku |
-| Ręczny | Spacja | A / RĘCZNY |
-| Kamera | C | — |
-| Pauza | P / Esc | Przycisk II |
-| Restart | R | Menu pauzy |
-| Powrót na drogę (+5 s) | Q | Menu pauzy |
-| Telemetria czterech kół | T | — |
-| Dźwięk | M | Przycisk w menu |
-| Pełny ekran | F | Przycisk w menu |
+| Throttle | `↑` or `W` | right trigger |
+| Brake, reverse | `↓` or `S` | left trigger |
+| Steer | `←` `→` or `A` `D` | left stick |
+| Handbrake | `Space` | A |
+| Gear up, down | `E` `Q` | bumpers |
+| Back to the road (costs 5 s) | `R` | Y |
+| Camera | `C` | X |
+| Look back | `V` | B |
+| Look around, zoom | drag with any mouse button, wheel; from outside all the way round the car | right stick |
+| Instruments, full screen | `H`, `F` | |
+| Pause, restart | `Esc`, `Enter` | Menu, View |
+| Voice chat in an online race: mute yourself, mute the other one | `M`, `N` | cross up, down |
+| … hold to talk, if you want that instead of an open microphone | `T` | right stick pressed |
 
-## Weryfikacja
+An online race does not wait: there `Esc` only opens the menu over it, and there is no restart.
 
-```bash
-npm test
-npx playwright install chromium
-npm run dev
-# w drugim terminalu:
-npm run test:browser
-node tests/motion-browser.mjs # także pomiar rzeczywistych klatek z GPU
-npm run build
+*Three hints.* Brake before the corner, not in it. For the hairpin: brake, turn in, one short pull at the handbrake, throttle. The dark water beside the line is deeper than it looks.
+
+### Steering wheel
+
+From the main menu or pause screen, open **Controls → Set up steering wheel** (or press W on the Controls page). Press a wheel button to make it visible to the browser. Pick the device, then follow the prompts. Hold each position and press Enter or click Capture. Use the steering range you want to drive with. The paddles and handbrake are optional. Switch Gearbox to Manual for paddle shifts.
+
+Check the live bars before saving. Center the wheel and release the pedals before starting or resuming. Disconnecting an active wheel pauses the stage. Calibration stays in this browser until you replace it or choose Forget wheel.
+
+The browser needs to expose steering and pedals on one Gamepad device. Separate pedal axes, opposite halves of a shared axis and analog buttons are supported. A shared axis cannot report braking and throttle together. There is no motor or force feedback output to the wheel.
+
+## How it works
+
+**A picture in two layers.** In a cockpit the world rushes past while the cabin stands still, and no single anti-aliasing or motion blur can do both. So the world behind the windows gets its own, smaller picture with its own history and shutter; cabin, driver and bonnet come over it in full size. Then lens, halation, film curve and grain, all with the numbers of the film's grade. → [ARCHITECTURE](docs/ARCHITECTURE.md)
+
+**The light is baked where it can be and live where it must.** Cycles computed how the sky shines through the wood, with every one of the 494,000 plants in place, into a volume along the road. The cabin is lit through its windows only: for each of 24 directions Cycles baked what a light from there does to every spot inside, all bounces included, and while you drive a small live picture of the surroundings says how bright each direction is right now. That is why the light flickers over the driver's sleeve when trees go past. → [light](docs/light.md), [sun](docs/sun.md)
+
+**Every leaf is geometry.** 80 plants of the film were taken apart into leaves, needles and twigs and rebuilt in three to five levels that cover the same area and have the same colour at every height. Farther away stand pictures of them. The graphics card decides which of them are seen. → [vegetation](docs/vegetation.md)
+
+**Water.** Drops on the windscreen run, merge, are blown up the glass by the wind and wiped away, in a simulation on the graphics card; the picture of the road breaks in them. The road mirrors the wood by its wetness, puddles carry rings, and wheels throw the water that really lies under them. → [road](docs/road.md), [spray](docs/fx.md), [mirrors](docs/probes.md)
+
+**Driving.** One rigid body, four wheels, 480 steps per second: tyre forces over the combined slip, water that lifts the tyre, turbo, three locking differentials. About 140 km/h, and 100 after four seconds. Weight and slides were tuned with rally games in mind and for fingers on a keyboard; how much the steering help catches is in *Settings*. The computer needs just under a minute for the stage. → [physics](docs/physics.md)
+
+**Two cars.** In the race every computer drives the car of its own player, so it answers at once. The other one arrives as numbers that are some hundredths of a second old, and because the physics is the same to the last bit everywhere, it is driven on from there to the present moment. That is why you can lean on your friend's door at 100 km/h. Before the start the two of you choose whether that is allowed; otherwise the connection decides, and when it is too slow the cars pass through each other. → [race](docs/race.md)
+
+**The car is not a recording.** Five cylinders fire one after the other, gears whine, stones hit the floor: the sound is computed while you drive, on 3 % of one processor core. Only crashes and backfires are cut from recordings from Freesound, 229 pieces. → [audio](docs/audio.md), [sources](docs/sounds.md)
+
+**The letters** of menu and signs were drawn by a program for this game. → [ui](docs/ui.md)
+
+## Where is what
+
+| Folder | |
+| --- | --- |
+| `src/app` | start, loading, loop, control of the picture size |
+| `src/render`, `src/core` | WebGPU: passes, shaders (`wgsl/`), textures, packed data |
+| `src/rain`, `src/fx` | windscreen, wiper; spray, mud, smoke |
+| `src/physics`, `src/game` | car, tyres, computer driver; clock, replay, cameras, the race for two |
+| `src/net` | board of times, how many are online, the connection of a race, the search for an opponent |
+| `src/audio` | the synthesiser |
+| `src/ui` | menu, instruments, time card; `author.ts` = name and links of the author |
+| `src/world` | the road as numbers |
+| `functions` | the board of times (Cloudflare Pages) |
+| `pipeline` | turns the film scene into `public/assets` |
+| `test` | one small page per part: `/test/road.html`, `/test/rain.html`, …; without a browser `node test/physics.test.ts`, `track.test.ts`, `scores.test.ts`, `pace.test.ts` (sharpness), `body.test.ts` (the driver's right hand), `wheel.test.ts`, `online.test.ts`, `race.test.ts`, `rooms.test.ts`, `leaks.test.ts` and `steam.test.ts` (steam of a broken engine), `bangs.test.ts` (backfires), `moments.test.ts` (nothing leaps from one picture to the next) |
+| `tools` | pictures, measurements, a robot that plays, the check before a release |
+
+TypeScript and WGSL. The only package inside the game is [meshoptimizer](https://github.com/zeux/meshoptimizer) (it unpacks the triangles).
+
+## From the film to the game
+
+Every file in `public/assets` is made by a script in `pipeline/` from the scene of the film: Blender and Cycles bake the light, Python and C++ reduce the shapes, [docs/ASSETS.md](docs/ASSETS.md) describes each format. To run them you need the [film project](https://github.com/matthewthedude/rallybench-film), Blender 5.2, a graphics card with 12 GB, and two folders:
+
+```sh
+export FILM_DIR=/path/to/the/film  BUILD_DIR=/path/for/intermediate/files     # about 20 GB
+blender -b --factory-startup --python pipeline/light/bake_ground.py -- …      # each document ends with its commands
 ```
 
-Testy fizyki obejmują interpolację przy różnych częstotliwościach ekranu, blokowanie tylnej osi ręcznym, zmniejszenie poślizgu po dodaniu gazu, wpływ ustawień przyczepności, mocy, ABS i ESP, zachowanie kamery na hopce, rzeczywisty skok, ciągłość krawędzi drogi, opory pobocza, napęd, hamowanie, cofanie, różnice nawierzchni, mieszany kontakt kół, przyrost brudu i przejazd całej geometrii każdego odcinka przez sterownik testowy. Testy przeglądarkowe obejmują menu, ustawienia i ich zapis, odliczanie, sterowanie, pad, dotyk, kamery, pauzę, reset, powrót na drogę, rekordy i metę. Test interfejsu mety używa jawnego haka deweloperskiego do ustawienia auta przed metą; przejezdność całej trasy jest sprawdzana niezależnie w testach fizyki.
+`tools/compare.py` puts a frame of the film beside the same frame of the game and writes the difference in numbers. It was the yardstick for the whole work.
 
-Zrzuty i wyniki są zapisywane w ignorowanym `test-artifacts/`. Haki `__rallyTest` są dostępne tylko w trybie deweloperskim. `render_game_to_text()` i `advanceTime(ms)` wspierają deterministyczne testy gry.
+## Your data
 
-## Moduły
+The game has no cookies and no analytics, and alone it loads nothing from other servers. Your settings and your best run stay in your browser. While the page can be seen it says so to the server every half minute, with a random number made up for this one visit, so that the menu can show how many are online. During a drive it adds how far along the stage you are: whoever looks for an opponent sees all drivers as lights on a map. The server forgets both after a minute and writes nothing down. The link to X is only a link: nothing goes there before you click it.
+An online race goes straight from browser to browser where that is possible. So **the two of you learn each other's internet address**, as in every direct connection, also when you do not know each other, and a server of Cloudflare (`stun.cloudflare.com`) is asked under which address you are seen from outside. Send the link only to people you trust. Our server brings the two together, tells each the name of the other one, hands on what they say if there is no direct way, and keeps nothing. Races are not written down anywhere.
 
-- `src/surfaces.js` — wspólne parametry nawierzchni, osadów i efektów.
-- `src/stages.js`, `src/track.js` — cztery konfiguracje tras, geometria, teren i sceneria.
-- `src/vehicle.js` — bryła samochodu, cztery koła, opony, zawieszenie i napęd.
-- `src/motion.js` — interpolacja obrazu oraz dynamiczna kamera pościgowa i znad maski.
-- `src/car.js` — model, malowanie, animacja kół, światła i shader zabrudzeń.
-- `src/effects.js`, `src/audio.js` — cząsteczki, ślady, pogoda, dźwięki i pilot.
-- `src/main.js` — cykl gry, sterowanie, kamery, menu, HUD i rekordy.
-
-Ograniczenia: proceduralna grafika, brak deformacji karoserii i multiplayera; kałuże są efektem wizualnym na błotnistej nawierzchni. Dźwięk i zachowanie auta są autorskim przybliżeniem, a nie pomiarowym modelem prawdziwego samochodu. Kolizje obejmują teren i drzewa przy trasie. Rekordy zapisują się w lokalnej pamięci przeglądarki.
-
-Źródło inspiracji technicznej: [analiza Rally Legends](ANALIZA_RALLY_LEGENDS.md). Fonty Barlow Condensed i DM Sans: SIL Open Font License, dołączone licencje w `public/fonts/`.
+Voice chat is off until both of you switch it on, against a stranger every time anew. The browser asks for the microphone only when you do that yourself. The voices go encrypted from browser to browser, never through our server, and nobody records them; without a direct way there is no voice chat. As long as your microphone is open a sign says so. → [voice chat](docs/voice.md)
+When you reach the finish, your best run goes to the board of times, which everybody can read. The server keeps the **nickname** you typed, the **time** with splits, penalties, top speed, gearbox and steering help, the **day**, for the best hundred also a **recording of wheel and pedals** (it proves the time), and a **random number** that your browser made up, so that your next run replaces the last one. Your internet address is not stored: a one-way number made of it and a secret counts how much one address sends, and is deleted soon after the hour. Nothing says who you are, so better do not take your real name. Menu, *Driver*, "Remove my times from the world table" deletes all of it.
