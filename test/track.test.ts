@@ -1,6 +1,8 @@
 // Compares src/world/track.ts with values of the film's route.py (test/track.ref.json, made by pipeline/stage/check_track.py) and tries its functions.
 //   node test/track.test.ts
 // @ts-nocheck – runs in Node, and the project does without the types of Node
+import { STAGE } from '../src/content/stages.ts';
+import { stageCode } from '../src/render/stage_code.ts';
 import fs from 'node:fs'; import path from 'node:path'; import { performance } from 'node:perf_hooks';
 import { parsePack } from '../src/core/pack.ts';
 import { Track, centrePoint, runPoint, surfacePoint } from '../src/world/track.ts';
@@ -35,7 +37,7 @@ near('project with hint: s', all(i => track.project(ref.x[i], ref.y[i], Math.min
 { const o = { s: 0, d: 0 }; let on = 0; for (const q of track.solids) { track.project(q.x, q.y, NaN, o); const c = track.sample(o.s); if (Math.abs(o.d) - q.r < (o.d < 0 ? c.edgeL : c.edgeR) + .25) on++; } ok('no solid stands on the road', on === 0, `${on}`); }
 
 // behind the start and behind the finish: the same numbers everywhere, no step at the seams, images as high as their originals, solids in the right place (the end of a fallen trunk may reach over the plane)
-{ const text = fs.readFileSync(path.join(here, '../src/render/wgsl/ends.wgsl'), 'utf8'), w = [...text.matchAll(/FINISH_(?:AT|DIR) = vec2f\((.*?), (.*?)\)/g)].flatMap(m => [Number(m[1]), Number(m[2])]), q = PLANES[2], a = track.sample(0), b = track.sample(LENGTH), m = Math.max;
+{ const text = stageCode(STAGE) + fs.readFileSync(path.join(here, '../src/render/wgsl/ends.wgsl'), 'utf8'), w = [...text.matchAll(/FINISH_(?:AT|DIR) = vec2f\((.*?), (.*?)\)/g)].flatMap(m => [Number(m[1]), Number(m[2])]), q = PLANES[2], a = track.sample(0), b = track.sample(LENGTH), m = Math.max;
   ok('ends: shader and game have the same numbers', w.join() === [q.x, q.y, q.tx, q.ty].join() && LENGTH === track.length && Number(/STAGE_LENGTH: f32 = (\d+)/.exec(text)![1]) === LENGTH);
   ok('ends: the mirrors stand across the road', m(Math.abs(a.x), Math.abs(a.y), Math.abs(a.heading), Math.abs(b.x - q.x), Math.abs(b.y - q.y), Math.abs(Math.sin(b.heading) - q.tx), Math.abs(Math.cos(b.heading) - q.ty)) < 5e-5);
   let step = 0, high = 0, place = 0, back = 0; for (const s0 of [0, LENGTH]) for (let d = -30; d <= 30; d += .37) step = m(step, Math.abs(track.height(s0 - 1e-3, d) - track.height(s0 + 1e-3, d)));

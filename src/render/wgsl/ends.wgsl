@@ -1,7 +1,5 @@
-// Behind the start and behind the finish the world goes on as its own mirror image (src/world/ends.ts, the numbers are the same). The mirrors are upright planes across the road at s = 0 (y = 0) and at s = 1604. Comes after frame.wgsl.
-const STAGE_LENGTH: f32 = 1604;
-const FINISH_AT = vec2f(-777.021627, 907.321729);
-const FINISH_DIR = vec2f(-.9495666026, -.3135654114);                              // away from the stage
+// Behind the start and behind the finish the world goes on as its own mirror image (src/world/ends.ts, the numbers are the same). The mirrors are upright planes across the road at s = 0 and at s = STAGE_LENGTH. Comes after frame.wgsl and the constants of the stage (stage_code.ts); START_DIR and FINISH_DIR point away from it.
+// Here the start lies at the origin and leads north, so its mirror is y = 0; for other starts endsCode() in stage_code.ts puts the general form in.
 
 /** Place of which p (world) is the image, p itself beside the stage. For everything that is looked up by its place in the world: sun, openness, noise. */
 fn world_fold(p: vec3f) -> vec3f { let q = vec2f(p.x, abs(p.y)); return vec3f(q - FINISH_DIR * (2 * max(dot(q - FINISH_AT, FINISH_DIR), 0)), p.z); }

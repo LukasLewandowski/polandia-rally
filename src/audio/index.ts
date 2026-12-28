@@ -14,6 +14,7 @@ import { loadPack, parsePack } from '../core/pack.ts';
 import { type Clips, unpackClips } from './clips.ts';
 import { BEEPS, C as COL, Controls, type AudioView } from './controls.ts';
 import { SR } from './dsp.ts';
+import type { GroundSound } from './ground.ts';
 import type { SoundArrays, SoundData, SoundMeta } from './kit.ts';
 import { reach, share } from './pair.ts';
 import type { ToWorklet } from './worklet.ts';
@@ -74,6 +75,9 @@ export class GameAudio {
     const H = this.his, own = this.controls; if (!H) return; const x = own.row, stands = x[COL.still] > .5, hear = !!car && !!view && view.distance < reach(stands) && this.wanted && !this.paused && !this.held && dt > 0 && this.context?.state === 'running'; if (hear) { H.solids = own.solids; H.volumes = own.volumes; H.update(car, events, DRY, view, dt, damage); } else H.reset();
     const hush = !hear || H.still; if (hush !== this.hush) { this.hush = hush; this.send({ hush }); } if (!hush) this.send({ his: H.row.slice(), events: H.events.length ? Float32Array.from(H.events) : null, time: this.time, closed: x[COL.inside] * Math.max(0, 1 - .4 * (x[COL.holeL] + x[COL.holeR])), gain: share(view.distance, stands) }); H.events.length = 0;
   }
+
+  /** Another road than that of audio.pack, after load(). */
+  setGround(g: GroundSound) { for (const C of [this.controls, this.his]) if (C) { C.open = g.open; C.openStep = g.step; C.patch = g.patch; } }
 
   /** 0 … 1 each. master .8 = loudness of the film; 0 = silent. */
   setVolumes(master: number, engine: number, effects: number) { this.controls.volumes = [master, engine, effects]; }

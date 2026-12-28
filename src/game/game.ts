@@ -22,6 +22,7 @@ import { FINISH, newWeather, paceNotes, SPLITS, START, weatherAt, type Note } fr
 import { fingerprint, Recorder, round, type Recorded } from './record.ts';
 import { Ghost, loadBest, saveBest, Tape, TAPE_HZ, type Best } from './tape.ts';
 import { clamp, sst } from './mat.ts';
+import { STAGE } from '../content/stages.ts';
 import { Damage } from '../damage/model.ts';
 import type { DamageNow } from '../damage/types.ts';
 import { cos, hypot, sin } from '../physics/num.ts';
@@ -84,7 +85,7 @@ export class Game {
 
   /** `run` is not needed any more (the track knows the run of the film) and may be null. */
   constructor(track: Track, run: unknown = null, settings: Settings = DEFAULT_SETTINGS) {
-    void run; this.track = track; this.settings = { ...settings }; this.body = new Car(track); this.body.events = this.events; const hurt = this.hurt = new Damage(track); this.damage = { state: hurt, t: 0 }; hurt.onEvent = e => { this.events.push(e); }; this.body.body.onTouch = q => { if (this.phase !== 'menu') hurt.touch(q, this.tick / 480, this.body); }; this.broken = this.body.body.broken; this.driver = new Driver(this.body); this.ai = new Ai(this.body, new Plan(track, PACE, FINISH + 74)); this.cams = new Cameras(track); this.director = new Director(track); this.view = this.cams.view; this.notes = paceNotes(track); this.best = loadBest();
+    void run; this.track = track; this.settings = { ...settings }; this.body = new Car(track); this.body.events = this.events; const hurt = this.hurt = new Damage(track); this.damage = { state: hurt, t: 0 }; hurt.onEvent = e => { this.events.push(e); }; this.body.body.onTouch = q => { if (this.phase !== 'menu') hurt.touch(q, this.tick / 480, this.body); }; this.broken = this.body.body.broken; this.driver = new Driver(this.body); this.ai = new Ai(this.body, new Plan(track, PACE, FINISH + STAGE.runOut)); this.cams = new Cameras(track); this.director = new Director(track); this.view = this.cams.view; this.notes = paceNotes(track); this.best = loadBest();
     this.hud = { phase: 'menu', countdown: COUNT, time: 0, speed: 0, gear: 1, rpm: 0, progress: 0, toGo: FINISH - START, splits: [], best: this.best?.time ?? null, note: null, wrongWay: false, offRoad: false, result: null, fps: 60, penalties: 0, held: false }; this.toMenu(); this.update(0);
   }
 

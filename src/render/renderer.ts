@@ -68,7 +68,7 @@ export class Renderer {
     this.film = await FilmPost.create(this.gpu.device, loader.base, this.gpu.canvasFormat).catch(e => { console.warn('no film look:', String(e)); return null; });
     // The baked light maps are immutable. Each renderer still owns its haze and cockpit uniforms.
     this.ambient = light
-      ? { ...light, params: bufferOf(this.gpu.device, light.numbers, GPUBufferUsage.UNIFORM, 'ambient'), haze: light.numbers[31] }
+      ? { ...light, params: bufferOf(this.gpu.device, light.numbers, GPUBufferUsage.UNIFORM, 'ambient'), haze: light.numbers[31], evening: false }
       : await loadAmbient(this.gpu, loader, this.textures);
     this.bindFrame(); await Promise.all([this.scatter.load(loader, this.textures).catch(e => console.warn('no plants yet:', String(e))), this.car.load(loader)]);
   }
@@ -92,6 +92,7 @@ export class Renderer {
     f.set([...i.sunDir, i.sun, ...i.sunColor, i.sky, c[12], c[13], c[14], i.time, c[0], c[1], c[2], i.rain, c[4], c[5], c[6], 1, c[8], c[9], c[10], i.fog, ...i.road, ...i.wind, 0, i.sd[0], i.sd[1], i.speed, i.dt, i.lamps?.head ?? 0, i.lamps?.aux ?? 0, (i.state?.brake ?? 0) > .04 ? 1 : 0, i.lamps?.tail ?? 0]); this.frameU32[31] = n; this.frameU32[51] = burning(i.damage); const F = this.flames; F.step(i); f[60] = F.light; f[61] = F.place; if (this.rivalBuf) this.two(i, f); q.writeBuffer(this.frameBuf, 0, f);
     const v = this.main.data; for (const p of this.parts) p.prepare?.(i); v.set(i.camera, { tanX: i.tanX, tanY: i.tanY, near: i.near ?? .08 }, this.rw, this.rh, jx, jy, 0, i.lodScale); if (v.jumped) this.reset = true; this.writeView(this.main.slot);
     if (this.ambient.haze !== (i.haze ?? .8)) { this.ambient.haze = i.haze ?? .8; q.writeBuffer(this.ambient.params, 7 * 16 + 12, new Float32Array([this.ambient.haze])); }
+    if (this.ambient.evening !== !!i.evening) { this.ambient.evening = !!i.evening; q.writeBuffer(this.ambient.params, 1 * 16 + 8, new Float32Array([+this.ambient.evening])); }
   }
   /** Two cars: the other one for the shaders of the world, and the whole once more the other way round. */
   private two(i: FrameInput, f: Float32Array) {

@@ -1,5 +1,6 @@
 /** The search for an opponent on the big map: everybody who drives the stage right now is a small light on the road, the others stand in line in front of the start, and headlights run along the road and look at one after the other.
  * When somebody was found, the light stops in front of them, they get their start number and drive to the start. Drawn on a canvas above the map, in its units, sixty times a second and more. */
+import { STAGE } from '../content/stages';
 import { h } from './dom';
 import type { SeekView } from '../net/seek';
 import type { StageMap } from './map';
@@ -7,8 +8,8 @@ import { LANE, MAP_H, MAP_W, type BigMap } from './roadmap';
 
 /** The canvas is larger than the map, units: the line in front of the start and the light of the lamps go beyond it. */
 const LEFT = 240, TOP = 120, RIGHT = 160, BOTTOM = 270, W = LEFT + MAP_W + RIGHT, H = TOP + MAP_H + BOTTOM;
-/** Seconds that the stage usually takes; how many times quicker the search runs; seconds between two of its runs. */
-const USUAL = 74, QUICK = 8.2, REST = 1.1;
+/** How many times quicker the search runs; seconds between two of its runs. */
+const QUICK = 8.2, REST = 1.1;
 /** Metres that the headlights reach, and that the wet road shines behind them; seconds that a light takes to forget them. */
 const REACH = 190, WAKE = 260, GLOW = 1.3;
 /** The line in front of the start: units between two cars, how far the first one is behind the start, how many at most, how far to the left and down the road leads. */
@@ -39,7 +40,7 @@ class Pace {
   private t: Float32Array; private n = 401;
   constructor(readonly map: StageMap) {
     const { n } = this, v = new Float32Array(n).fill(33), L = map.length, t = this.t = new Float32Array(n), speed = [0, 11, 14, 18, 22, 27, 31]; for (const c of map.corners) for (let i = 0; i < n; i++) { const s = i / (n - 1) * L, far = s < c.s0 ? c.s0 - s : s > c.s1 ? (s - c.s1) * 1.4 : 0; v[i] = Math.min(v[i], Math.sqrt(speed[c.grade] ** 2 + 2 * 6.5 * far)); }
-    for (let i = 0; i < n; i++) { const s = i / (n - 1) * L; if (s < map.start + 60) v[i] = Math.min(v[i], 6 + Math.sqrt(2 * 5 * Math.max(0, s - map.start + 4))); } for (let i = 1; i < n; i++) t[i] = t[i - 1] + L / (n - 1) / ((v[i] + v[i - 1]) / 2); const k = USUAL / (this.time(map.finish) - this.time(map.start)); for (let i = 0; i < n; i++) t[i] *= k;
+    for (let i = 0; i < n; i++) { const s = i / (n - 1) * L; if (s < map.start + 60) v[i] = Math.min(v[i], 6 + Math.sqrt(2 * 5 * Math.max(0, s - map.start + 4))); } for (let i = 1; i < n; i++) t[i] = t[i - 1] + L / (n - 1) / ((v[i] + v[i - 1]) / 2); const k = STAGE.usualTime / (this.time(map.finish) - this.time(map.start)); for (let i = 0; i < n; i++) t[i] *= k;
   }
   time(s: number) { const x = clamp(s / this.map.length, 0, 1) * (this.n - 1), k = Math.min(this.n - 2, Math.floor(x)); return this.t[k] + (this.t[k + 1] - this.t[k]) * (x - k); }
   place(t: number) { const { t: T, n } = this; let a = 0, b = n - 1; if (t <= 0) return 0; if (t >= T[b]) return this.map.length; while (b - a > 1) { const m = (a + b) >> 1; if (T[m] <= t) a = m; else b = m; } return (a + (t - T[a]) / (T[b] - T[a])) / (n - 1) * this.map.length; }

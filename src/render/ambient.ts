@@ -5,7 +5,7 @@ import type { Textures } from '../core/textures';
 import { endAt, reflect } from '../world/ends';
 import { shortLight } from './short';
 
-export interface Ambient { params: GPUBuffer; numbers: Float32Array; volume: GPUTexture; open: GPUTexture; sky: GPUTexture; ground: GPUTexture; meta: any; haze: number; /** openness 0..1 at a place of the world */ openAt(x: number, y: number): number }
+export interface Ambient { params: GPUBuffer; numbers: Float32Array; volume: GPUTexture; open: GPUTexture; sky: GPUTexture; ground: GPUTexture; meta: any; haze: number; /** what the shaders were told about the sun of this picture */ evening: boolean; /** openness 0..1 at a place of the world */ openAt(x: number, y: number): number }
 
 /** Several pictures of the same height side by side (volumes) or of the same width under each other (flat pictures) in one texture. */
 function upload(d: GPUDevice, dimension: GPUTextureDimension, format: GPUTextureFormat, bytes: number, label: string, parts: { size: number[]; data: ArrayBufferView }[]) {
@@ -32,6 +32,6 @@ export async function loadAmbient(gpu: Gpu, loader: Loader, textures: Textures):
   // ---- openness and banks of mist side by side in one picture; clouds as numbers of the sky picture (red alone, steps of 1/256)
   const both = new Uint8Array(w * h * 2); for (let i = 0; i < w * h; i++) { both[2 * i] = open[i]; both[2 * i + 1] = banks[i]; } const cover = new Uint32Array(clouds.length), step = new Uint32Array(256); for (let i = 0; i < 256; i++) step[i] = (0x80000000 | Math.round(i * 256 / 255)) >>> 0; for (let i = 0; i < cover.length; i++) cover[i] = step[clouds[i]];
   const at = { x: 0, y: 0 }, openAt = (px: number, py: number) => { at.x = px; at.y = py; reflect(endAt(px, py), at); const u = Math.min(Math.max((at.x - o.x0) / o.step - .5, 0), w - 1.001), v = Math.min(Math.max((at.y - o.y0) / o.step - .5, 0), h - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * w + i; return ((open[k] * (1 - a) + open[k + 1] * a) * (1 - b) + (open[k + w] * (1 - a) + open[k + w + 1] * a) * b) / 255; };
-  return { params, numbers, meta: p.meta, haze: numbers[31], openAt, volume: upload(d, '3d', 'rgb9e5ufloat', 4, 'light volume', [{ size: [x, y, z * 1.5], data: shortLight(closed, [z, y, x]) }, { size: [late, y, z * 1.5], data: shortLight(join(back, await q.get<Uint32Array>('amb'), BACK, late - BACK), [z, y, late]) }]), open: upload(d, '2d', 'rg8unorm', 2, 'openness, mist', [{ size: [w, h, 1], data: both }]),
+  return { params, numbers, meta: p.meta, haze: numbers[31], evening: false, openAt, volume: upload(d, '3d', 'rgb9e5ufloat', 4, 'light volume', [{ size: [x, y, z * 1.5], data: shortLight(closed, [z, y, x]) }, { size: [late, y, z * 1.5], data: shortLight(join(back, await q.get<Uint32Array>('amb'), BACK, late - BACK), [z, y, late]) }]), open: upload(d, '2d', 'rg8unorm', 2, 'openness, mist', [{ size: [w, h, 1], data: both }]),
     sky: upload(d, '2d', 'rgb9e5ufloat', 4, 'sky, clouds', [{ size: [sw, sh, 1], data: await s.get('rgb9e5') }, { size: [sw, clouds.length / sw, 1], data: cover }]), ground: g };
 }

@@ -1,6 +1,7 @@
 /** Cuts of the replay. Before it runs, the whole tape is looked through: which camera really shows the car on every stretch, which long stops nobody wants to see, where slow motion is worth it. */
 import type { Solid, Track } from '../world/track.ts';
 import { newCarState } from '../physics/state.ts';
+import { STAGE } from '../content/stages.ts';
 import { CHASE, CABIN, SHOTS, STOP, shotPlace, type Shot } from './cameras.ts';
 import { clamp, sst } from './mat.ts';
 import { FINISH, START } from './stage.ts';
@@ -93,7 +94,7 @@ export class Director {
   private free(q: Shot): Shot { for (const m of MOVES) if (!this.blocked(q, q.s! + m)) return m ? { ...q, s: q.s! + m } : q; return q; }
   /** The car drives from q.from to q.to on the road, or is at the places a … b of the tape. */
   private blocked(q: Shot, s: number, a = 0, b = 0): boolean {
-    const T = this.track, p = this.p, taped = b > a, first = taped ? a : Math.max(q.from, START), end = taped ? b : Math.min(q.to, FINISH + 78), step = taped ? 1 : 1.5; T.toWorld(s, q.d!, p); const cx = p.x, cy = p.y, z = p.z + q.h!, far = (q.near ?? 10) * 3.2; T.solidsNear(cx, cy, OVER, this.near);
+    const T = this.track, p = this.p, taped = b > a, first = taped ? a : Math.max(q.from, START), end = taped ? b : Math.min(q.to, FINISH + STAGE.runOut + 4), step = taped ? 1 : 1.5; T.toWorld(s, q.d!, p); const cx = p.x, cy = p.y, z = p.z + q.h!, far = (q.near ?? 10) * 3.2; T.solidsNear(cx, cy, OVER, this.near);
     for (const o of this.near) {
       if (o.top < z - .25) continue; const dx = o.x - cx, dy = o.y - cy, l = Math.hypot(dx, dy), wide = o.type === 'sign' || o.type === 'board' ? .38 : Math.max(o.r, .03); if (l > OVER || (l > CLOSE && o.kind === 'fixed')) continue; if (l < .8 + o.r) return true;
       for (let t = first; t < end; t += step) {

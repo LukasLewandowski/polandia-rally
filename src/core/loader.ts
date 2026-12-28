@@ -1,4 +1,5 @@
 /** Downloads with one common progress and a lasting cache, so that the second visit starts fast. */
+import { nameOf, placeOf } from '../content/files';
 import { fetchBytes, parsePack, Pack } from './pack';
 
 export interface FileInfo { path: string; bytes: number; hash?: string }
@@ -10,7 +11,7 @@ export class Loader {
 
   /** The list of files is written by tools/manifest.mjs. Without it everything works, only the progress is rough. */
   async init() {
-    try { const m = await (await fetch(this.base + 'manifest.json', { cache: 'no-cache' })).json() as { files: FileInfo[] }; for (const f of m.files) { this.sizes.set(f.path, f.bytes); if (f.hash) this.hashes.set(f.path, f.hash); } } catch { /* development without a list */ }
+    try { const m = await (await fetch(this.base + 'manifest.json', { cache: 'no-cache' })).json() as { files: FileInfo[] }; for (const f of m.files) { const name = nameOf(f.path); if (name === null) continue; this.sizes.set(name, f.bytes); if (f.hash) this.hashes.set(name, f.hash); } } catch { /* development without a list */ }
     try { if (this.hashes.size && 'caches' in self) this.cache = await caches.open('trollvei-84'); } catch { this.cache = null; }
   }
   get total() { let t = 0; for (const v of this.sizes.values()) t += v; return t; }
@@ -19,7 +20,7 @@ export class Loader {
     let p = this.running.get(path); if (!p) { p = this.fetch(path); this.running.set(path, p); const end = () => { this.running.delete(path); }; p.then(end, end); } return p;
   }
   private async fetch(path: string): Promise<Uint8Array> {
-    const url = this.base + path, hash = this.hashes.get(path), key = `${url}?h=${hash}`;
+    const url = this.base + placeOf(path), hash = this.hashes.get(path), key = `${url}?h=${hash}`;
     if (this.cache && hash) { const hit = await this.cache.match(key).catch(() => undefined); if (hit) { const b = new Uint8Array(await hit.arrayBuffer()); this.report(path, b.length); return b; } }
     let last: unknown; for (let k = 0; k < 3; k++) try {
       const b = await fetchBytes(url + (hash ? '?v=' + hash : ''), n => this.report(path, n)); this.report(path, b.length);

@@ -5,6 +5,7 @@ import { bufferOf, shader } from '../core/gpu';
 import { depthState, entry, layoutOf } from './layouts';
 import type { Renderer } from './renderer';
 import type { FrameInput, WorldPart, WorldView } from './parts';
+import { STAGE } from '../content/stages';
 import { SHARED_GROUND } from './shared';
 import { Track } from '../world/track';
 import { WIDE as RACE_STAGE } from '../world/wide';
@@ -143,7 +144,7 @@ export class Props implements WorldPart {
   private fly(i: FrameInput) {
     const c = i.state; if (!c) return; let d = this.last === this.last ? c.t - this.last : 0; const way = len(c.x - this.lx, c.y - this.ly), was = this.clock;
     // the clock of the car starts again when it is put back on the road: ours goes on, unless this is another run
-    if (Math.abs(d) > .5) { if (way > 60 || (d < 0 && c.s < 12)) { this.reset(); d = 0; } else d = Math.sign(-d) * i.dt; } else if (d < -1e-4 || d > 2.5 * i.dt + .002) this.wound = true; if (this.last !== this.last) this.clock = c.t; this.last = c.t; this.lx = c.x; this.ly = c.y; this.clock += d; const now = this.clock;
+    if (Math.abs(d) > .5) { if (way > 60 || (d < 0 && c.s < STAGE.start + 2)) { this.reset(); d = 0; } else d = Math.sign(-d) * i.dt; } else if (d < -1e-4 || d > 2.5 * i.dt + .002) this.wound = true; if (this.last !== this.last) this.clock = c.t; this.last = c.t; this.lx = c.x; this.ly = c.y; this.clock += d; const now = this.clock;
     const other = this.R.his, h = other?.state ?? c; for (const e of i.events ?? []) this.hit(e, c, false); if (other) for (const e of other.events ?? []) this.hit(e, h, true);
     // the replay is wound: no events come, but the hits are known
     for (const q of this.memory) { const o = q.his ? h : c; if (now < q.t0) { if (this.thrown.delete(q.solid)) this.setPiece(q.solid, null); } else if (this.wound && !this.thrown.has(q.solid) && was <= q.t0 + .1 && len(o.x - q.x, o.y - q.y) < 3 + 1.5 * Math.abs(now - q.t0) * o.speed) { this.thrown.set(q.solid, q); q.moves = true; } }

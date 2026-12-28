@@ -10,6 +10,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { STAGE } from '../src/content/stages.ts';
 import { parsePack } from '../src/core/pack.ts';
 import { checkRun } from '../src/game/check.ts';
 import { fingerprint } from '../src/game/record.ts';
@@ -18,7 +19,7 @@ import { MAKE } from '../src/net/table.ts';
 import { Track } from '../src/world/track.ts';
 
 const [site, ...rest] = process.argv.slice(2), o = Object.fromEntries(rest.map(a => a.split('='))), n = Number(o.n ?? 100), out = o.out ?? 'check.sql', away = new Set((o.remove ?? '').split(',').filter(Boolean).map(Number)); if (!/^https?:/.test(site ?? '')) { console.log('node tools/check_runs.mjs https://address-of-the-game/ [n=100] [out=check.sql] [remove=3,17]'); process.exit(2); }
-const stage = path.join(import.meta.dirname, '../public/assets/stage/'), read = f => parsePack(new Uint8Array(fs.readFileSync(stage + f)), f), track = await Track.from(read('track.pack'), read('run.pack')), board = fingerprint(track);
+const stage = path.join(import.meta.dirname, '../public/assets', STAGE.assets.stage + '/'), read = f => parsePack(new Uint8Array(fs.readFileSync(stage + f)), f), track = await Track.from(read('track.pack'), read('run.pack')), board = fingerprint(track);
 const get = async q => { const r = await fetch(new URL('api/scores?board=' + board + q, site)); if (!(r.headers.get('content-type') ?? '').includes('json')) throw new Error('no leaderboard at ' + r.url); return r.json(); };
 const { top, n: all } = await get(''), sql = [], text = s => `'${String(s).replace(/'/g, "''")}'`, clock = t => (t / 1000).toFixed(3); let wrong = 0; console.log(`board ${board}, ${all} drivers, checking ${Math.min(n, top.length)}`);
 for (const [i, l] of top.slice(0, n).entries()) {

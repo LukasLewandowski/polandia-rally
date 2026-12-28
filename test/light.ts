@@ -4,6 +4,9 @@ import { FULLSCREEN, bufferOf, initGpu, shader, type Gpu } from '../src/core/gpu
 import { loadPack } from '../src/core/pack';
 import frame from '../src/render/wgsl/frame.wgsl?raw';
 import ambient from '../src/render/wgsl/ambient.wgsl?raw';
+import ends from '../src/render/wgsl/ends.wgsl?raw';
+import { STAGE } from '../src/content/stages';
+import { endsCode, stageCode } from '../src/render/stage_code';
 import { loadLight, type LightData } from './light_data';
 
 const q = new URLSearchParams(location.search), log = (...a: unknown[]) => console.log(...a), num = (k: string, v: number) => q.has(k) ? Number(q.get(k)) : v;
@@ -31,7 +34,7 @@ class Bench {
     this.write(); const e = d.createCommandEncoder(), c = e.beginComputePass(); c.setPipeline(p); c.setBindGroup(0, this.group); c.setBindGroup(1, d.createBindGroup({ layout: l1, entries: [out, ...more].map((buffer, binding) => ({ binding, resource: { buffer } })) })); const g = Math.ceil(n / 64); c.dispatchWorkgroups(Math.min(g, 65535), Math.ceil(g / 65535)); c.end();
     e.copyBufferToBuffer(out, 0, rb, 0, n * 16); d.queue.submit([e.finish()]); await rb.mapAsync(1); const r = new Float32Array(rb.getMappedRange().slice(0)); rb.destroy(); out.destroy(); return r;
   }
-  strip() { return '\n' + ambient + '\n'; }
+  strip() { return '\n' + stageCode(STAGE) + endsCode(ends, STAGE) + '\n' + ambient + '\n'; }
 }
 
 /** Canvas made of tiles of linear RGB numbers. */

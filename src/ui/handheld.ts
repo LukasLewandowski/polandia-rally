@@ -2,13 +2,15 @@
 import './typeface.css';
 import './handheld.css';
 import { AUTHOR, LOGO } from './author';
+import { addressOf } from '../content/address';
+import { STAGE } from '../content/stages';
 import { cleanCode } from '../net/code';
 import { h, markup } from './dom';
 import { sign } from './sign';
 
-const img = new Image(); img.alt = ''; img.className = 'photo'; img.onload = () => img.classList.add('on'); img.src = 'assets/ui/still.avif';
-const title = h('div', 'title', sign(592, 108, 42), h('span', '', 'Trollvei'), h('span', '', '84'));
-const room = cleanCode(new URLSearchParams(location.search).get('race')), address = location.origin + location.pathname + (room && '?race=' + room);
+const img = new Image(); img.alt = ''; img.className = 'photo'; img.onload = () => img.classList.add('on'); img.src = 'assets/' + STAGE.still;
+const title = h('div', 'title', sign(592, 108, 42), h('span', '', STAGE.texts.name), h('span', '', STAGE.texts.km));
+const room = cleanCode(new URLSearchParams(location.search).get('race')), address = addressOf(room && 'race=' + room);
 /** The first thing to do is a sign, the second one is only written below it. */
 const act = (tag: 'a' | 'button', first: boolean, ...words: (Node | string)[]) => h(tag, first ? 'follow' : 'share', ...(first ? [sign(560, 96), h('span', '', ...words)] : words)), told = h('b', '', 'share' in navigator ? 'Send the link to your PC' : 'Copy the link');
 const follow = act('a', !room, markup(LOGO), 'Follow ' + AUTHOR.name) as HTMLAnchorElement; follow.href = AUTHOR.follow; follow.target = '_blank'; follow.rel = 'noopener';

@@ -7,6 +7,8 @@
  *
  * The pages follow hud.phase. While one is open (ui.modal) the interface reads keyboard and gamepad itself and keeps the keys away from the game.
  */
+import { STAGE } from '../content/stages';
+import { ABOUT, NAME } from './names';
 import './typeface.css';
 import './ui.css';
 import type { HudState, Phase, Settings } from '../types';
@@ -138,7 +140,7 @@ export class UI {
       { label: 'Start stage', note: this.way, run: () => { if (this.test || this.driver.entered) this.on.start(); else this.open(this.entryPage(true)); } }, ...(this.rooms ? [this.toRace] : []),
       { label: 'Best times', note: s.best ? clock(s.best, 2, true) : '', run: () => this.open(this.timesPage()) }, { label: 'Driver', note: ' ', run: () => this.open(this.entryPage(!this.test && !this.driver.entered)) },
       { label: 'Settings', run: () => this.open(this.settingsPage()) }, { label: 'Controls', run: () => this.open(this.controls()) }]), credits = h('button', 'tocredits', 'Credits'), k = list.items.findIndex(q => q.label === at); if (k > 0) list.select(k, false); credits.type = 'button'; credits.addEventListener('mousedown', e => e.preventDefault()); credits.addEventListener('click', () => this.open(this.plain('credits plate', creditsPage())));
-    const page = this.side('menu', h('header', '', h('h1', '', 'Trollvei 84'), h('p', '', 'Special stage 7, wet tarmac'), h('p', 'touch', 'Driving needs a keyboard or a gamepad.'), people.el), list, () => {}, [this.gpu ? slowGpuNote(this.gpu) : null], [credits, this.made, ...this.full()]), open = page.open; page.el.querySelector('.hints')!.append(credits);
+    const page = this.side('menu', h('header', '', h('h1', '', NAME), h('p', '', ABOUT), h('p', 'touch', 'Driving needs a keyboard or a gamepad.'), people.el), list, () => {}, [this.gpu ? slowGpuNote(this.gpu) : null], [credits, this.made, ...this.full()]), open = page.open; page.el.querySelector('.hints')!.append(credits);
     page.open = () => { list.note(list.items.findIndex(q => q.label === 'Driver'), this.driver.entered ? this.driver.name : ''); open(); }; page.live = () => { people.live(); if (this.rooms) list.note(1, this.racers); }; page.live(s); return page;
   }
   // ---- somebody to race against: who shall it be, the search, the question when somebody was found in the middle of something else
@@ -212,7 +214,7 @@ export class UI {
   /** first = in front of the first start, else somebody only changes the name */
   private entryPage(first: boolean, then?: () => void, text?: string): Page {
     if (first) this.guard = performance.now() + 500;                                                    // a second, impatient Enter must not open the page of the author
-    return new EntryForm(this.driver, first, [['Car', 'VARG R4'], ['Stage', this.way || 'SS7'], ['Road', 'Wet tarmac']], { text: text ?? (this.race ? 'Ready' : undefined), save: name => { this.driver = { ...this.driver, name, entered: true }; if (!this.test) saveDriver(this.driver); this.race?.called(name); }, go: () => { if (then) { this.close(); then(); return; } if (first && !this.race) { this.on.start(); return; } this.close(); if (first) this.race!.ready(true); }, back: () => this.close() }, this.el.dataset.input !== 'touch', this.scores.any ? () => this.scores.remove(this.driver.id) : undefined);
+    return new EntryForm(this.driver, first, [['Car', 'VARG R4'], ['Stage', this.way || STAGE.texts.number], ['Road', STAGE.texts.surface]], { text: text ?? (this.race ? 'Ready' : undefined), save: name => { this.driver = { ...this.driver, name, entered: true }; if (!this.test) saveDriver(this.driver); this.race?.called(name); }, go: () => { if (then) { this.close(); then(); return; } if (first && !this.race) { this.on.start(); return; } this.close(); if (first) this.race!.ready(true); }, back: () => this.close() }, this.el.dataset.input !== 'touch', this.scores.any ? () => this.scores.remove(this.driver.id) : undefined);
   }
   private pausePage(s: HudState): Page {
     const people = this.crowd(), items = (): Item[] => { const v = this.seek?.view, on = !!v && seeks(v); return [{ label: 'Continue', run: () => this.on.resume() }, { label: 'Restart stage', run: () => this.on.restart() }, ...(on ? [{ label: 'Stop looking', note: waited(v.time), run: () => this.seek!.stop() }] : []), { label: 'Settings', run: () => this.open(this.settingsPage()) }, { label: 'Controls', run: () => this.open(this.controls()) }, { label: 'Leave stage', run: () => this.on.menu() }]; }, list = new List(items());

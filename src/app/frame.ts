@@ -5,18 +5,18 @@ import type { DamageNow } from '../damage/types';
 import type { Past } from '../fx/steam';
 import type { FrameInput, RivalInput } from '../render/parts';
 import { FINAL, HERO, OUTSIDE, mixLooks, type FilmLook } from '../render/post/looks';
+import { STAGE } from '../content/stages';
+import { curve } from '../game/mat';
+import { sunOf } from '../game/stage';
 import { baked } from '../world/wide';
 import { centrePoint, type StagePoint, type Track, type Vec3 as Point } from '../world/track';
 
 const RAD = Math.PI / 180;
 /** Exposure time of the film camera in seconds: half of a picture (1/30 s) in the car, .3 of it outside. The length of the blur per second of movement stays that of the film at every frame rate. */
 export const SHUTTER = { inside: .5 / 30, outside: .3 / 30 };
-/** The two holes in the clouds: irradiance of the sun at normal incidence and strength of the haze in front of it (cockpit shot, last shot). */
-const SUNS = [[3.4, 3.4 * .72, 3.4 * .44], [3.6, 3.6 * .67, 3.6 * .37]] as const, HAZE = [.8, .45], HAZE_FROM = 520, HAZE_TO = 1172;
-/** Heading that lies between the two suns. */
-const SECOND_SUN = -58 * RAD;
-/** Mean wind of the film (its rain drifts with it), m/s. */
-const WIND = [1.4, .5], /** without its gusts, as `build` makes them */ BREEZE: Vec3 = [.62 * WIND[0], .62 * WIND[1], 0];
+const HAZE = STAGE.weather.haze;
+/** Mean wind of the stage (its rain drifts with it), m/s. */
+const WIND = STAGE.weather.wind, /** without its gusts, as `build` makes them */ BREEZE: Vec3 = [.62 * WIND[0], .62 * WIND[1], 0];
 
 export interface Lens { tanX: number; tanY: number }
 /**
@@ -73,9 +73,9 @@ export class FrameBuilder {
 
   /** time = seconds of the picture (wind, water, grain), dt = since the last one, aspect = width / height, lod = coarseness of the plants. */
   build(g: Moment, st: Settings, time: number, dt: number, aspect: number, lod: number, calm = false): FrameInput {
-    const i = this.input, c = g.car, w = g.weather, v = g.view, o = this.over, late = w.sunAzimuth < SECOND_SUN ? 1 : 0, S = SUNS[late], ce = Math.cos(w.sunElevation);
+    const i = this.input, c = g.car, w = g.weather, v = g.view, o = this.over, sun = sunOf(w), late = sun.evening, S = sun.color, ce = Math.cos(w.sunElevation);
     i.time = time; i.dt = dt; mat4.copy(i.camera as Mat4, v.matrix); lensFor(v.fov, aspect, this.lens); i.tanX = this.lens.tanX; i.tanY = this.lens.tanY;
-    i.sun = o.sun ?? w.sun; i.sunDir[0] = Math.sin(w.sunAzimuth) * ce; i.sunDir[1] = Math.cos(w.sunAzimuth) * ce; i.sunDir[2] = Math.sin(w.sunElevation); i.sunColor[0] = S[0]; i.sunColor[1] = S[1]; i.sunColor[2] = S[2]; i.haze = Math.round((HAZE[0] + (HAZE[1] - HAZE[0]) * Math.min(Math.max((c.s - HAZE_FROM) / (HAZE_TO - HAZE_FROM), 0), 1)) * 100) / 100; i.sky = w.sky; i.fog = o.fog ?? w.fog; i.rain = o.rain ?? w.rain;
+    i.sun = o.sun ?? w.sun; i.sunDir[0] = Math.sin(w.sunAzimuth) * ce; i.sunDir[1] = Math.cos(w.sunAzimuth) * ce; i.sunDir[2] = Math.sin(w.sunElevation); i.sunColor[0] = S[0]; i.sunColor[1] = S[1]; i.sunColor[2] = S[2]; i.haze = Math.round(curve(HAZE, c.s) * 100) / 100; i.evening = late; i.sky = w.sky; i.fog = o.fog ?? w.fog; i.rain = o.rain ?? w.rain;
     // gusts: the plants bend and tremble with the wind, in the still pictures of the film they stand still
     const gust = calm ? 0 : Math.max(.15, .62 + .34 * drift(time * .21, 1) + .22 * drift(time * .67, 2)), turn = calm ? 0 : .35 * drift(time * .13, 3); i.wind[0] = gust * (WIND[0] * Math.cos(turn) - WIND[1] * Math.sin(turn)); i.wind[1] = gust * (WIND[0] * Math.sin(turn) + WIND[1] * Math.cos(turn)); i.breeze = calm ? i.wind : BREEZE;
     mat4.copy(i.car, v.car); i.speed = c.speed; i.sd[0] = c.s; i.sd[1] = baked(c.d); i.road = this.plane.update(v.matrix, c.s);
