@@ -53,6 +53,16 @@ export const CAR = {
 
   /** grip of the rear tyres against the front ones */
   rearGrip: .94,
+  /** a wheel that slides through loose ground pushes a wedge of it ahead: braking force that this adds, as a share of the load, for a wheel that stands still. 0 on tarmac */
+  dig: 0,
+
+  // ---- what the driver knows about this ground (driver.ts, ai.ts)
+  /** how much more slip than on tarmac the left foot allows, and how much further the tail may come round before the hands steer against it */
+  foot: 1, room: 1,
+  /** side acceleration, in g, that the road can give: for the hands while the tail comes back, the most that following the road may ask for, and what counts as all of it */
+  sideMost: .9, laneMost: .5, laneFull: .8,
+  /** the computer driver: grip that he counts on, side and braking acceleration that he asks for at most (m/s²), wheelspin and locking that he allows */
+  ai: { grip: .97, side: 10.5, stop: 11.5, spin: .14, lock: .16 },
 
   // ---- engine: five cylinders, 2.1 litres, turbo
   idle: 1050, limiter: 8180, engineInertia: .17,
@@ -89,6 +99,21 @@ export const CAR = {
   halfW: .89, nose: 2.0, tail: -1.83,
 };
 export type CarParams = typeof CAR;
+
+/** Gravel and snow: the same car on other ground. `tarmac` is the hard part of the road there (packed earth, polished snow), `dirt` the loose one (stones, loose snow), `soft` what lies beside it (docs/grounds.md).
+ *  Loose ground has its best grip at far more slip, and past it hardly any is lost (shape near 1): the car lets go early and gently, and a slide can be held. */
+export const GRAVEL_CAR: CarParams = {
+  ...CAR,
+  tarmac: { mu: .74, peakX: .17, peakY: .235, shape: 1.20, roll: .022 }, dirt: { mu: .68, peakX: .27, peakY: .32, shape: 1.07, roll: .046 }, soft: { mu: .56, peakX: .30, peakY: .34, shape: 1.06, roll: .125 },
+  rearGrip: .99, dig: .10, foot: 1.3, room: 1.25, sideMost: .68, laneMost: .40, laneFull: .62, ai: { grip: .72, side: 8, stop: 8.8, spin: .26, lock: .34 },
+};
+export const SNOW_CAR: CarParams = {
+  ...CAR,
+  tarmac: { mu: .46, peakX: .14, peakY: .215, shape: 1.16, roll: .017 }, dirt: { mu: .50, peakX: .28, peakY: .33, shape: 1.05, roll: .042 }, soft: { mu: .50, peakX: .32, peakY: .36, shape: 1.04, roll: .085 }, brush: 38,
+  rearGrip: 1, dig: .03, foot: 1.4, room: 1.3, sideMost: .45, laneMost: .33, laneFull: .50, ai: { grip: .47, side: 5.2, stop: 5.8, spin: .20, lock: .26 },
+};
+/** The car for a ground. Whatever has no ground (the endless plane of the tests) is tarmac. */
+export const carOn = (ground: unknown): CarParams => ground === 'gravel' ? GRAVEL_CAR : ground === 'snow' ? SNOW_CAR : CAR;
 
 /** Hands and feet of the driver, see driver.ts. "help" below is the steering help of the settings, 0 … 1. */
 export const HANDS = {

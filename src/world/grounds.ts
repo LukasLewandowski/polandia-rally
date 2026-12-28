@@ -38,12 +38,12 @@ export const GRAVEL = {
 export const SNOW = {
   /** packed snow on the road, and how far the tracks are polished into it */
   road: .045, rut: .018, rutWide: .32, ridge: .016,
-  /** bank of the plough: height, how much it changes, clods on it; it begins at the edge, is highest `bankAt` beyond it and has run out at `bankEnd` */
-  bank: .25, bankMore: .15, clod: .05, bankAt: .42, bankEnd: 1.5,
+  /** bank of the plough: height, how much it changes, clods on it; it begins at the edge and is highest `bankAt` beyond it. Behind it the ditch is full of old snow: a share `fill` of the height is left at `bankEnd` and runs out at `fillEnd` */
+  bank: .25, bankMore: .15, clod: .05, bankAt: .42, bankEnd: 1.4, fill: .45, fillEnd: 4.5,
   /** snow on the land and how much it changes */
   land: .11, landMore: .09,
-  /** share of bank and land snow that carries a wheel */
-  firm: .32,
+  /** share of the land snow and of the bank that carries a wheel: the bank is pressed hard, a car leans on it */
+  firm: .32, bankFirm: .65,
 };
 
 // ---------------------------------------------------------------- noise out of whole numbers
@@ -71,8 +71,8 @@ export function lift(kind: GroundKind, s: number, d: number, x: number, over: nu
     o.seen = hard + loose; o.firm = hard + loose * g.firm; return o;
   }
   const w = SNOW, off = sst(-.20, .35, over), rut = hill((a - WORN) / w.rutWide), road = w.road - (w.rut * (.6 + .8 * noise1(s / 8, 11 + right))) * rut + w.ridge * hill(x / .42) + .012 * (noise2(s / 1.5, d / .8, 13) - .5);
-  let bank = 0; if (over > -.22 && over < w.bankEnd) { const t = over < w.bankAt ? sst(-.22, w.bankAt, over) : 1 - sst(w.bankAt, w.bankEnd, over); bank = t * (w.bank + w.bankMore * (noise1(s / 7, 14 + side) + .35 * (noise1(s / 1.4, 16 + side) - .5)) + w.clod * (noise2(s / .42, over / .30, 18) - .4)); }
-  const land = off > 0 ? w.land + w.landMore * noise2(s / 3.1, d / 2.3, 19) : 0, soft = off * land + bank; o.seen = (1 - off) * road + soft; o.firm = (1 - off) * road + soft * w.firm; return o;
+  let bank = 0; if (over > -.22 && over < w.fillEnd) { const t = over < w.bankAt ? sst(-.22, w.bankAt, over) : 1 - (1 - w.fill) * sst(w.bankAt, w.bankEnd, over) - w.fill * sst(w.bankEnd, w.fillEnd, over); bank = t * (w.bank + w.bankMore * (noise1(s / 7, 14 + side) + .35 * (noise1(s / 1.4, 16 + side) - .5)) + (over < 1.5 ? w.clod * (noise2(s / .42, over / .30, 18) - .4) * (1 - sst(.6, 1.5, over)) : 0)); }
+  const land = off > 0 ? off * (w.land + w.landMore * noise2(s / 3.1, d / 2.3, 19)) : 0; o.seen = (1 - off) * road + land + bank; o.firm = (1 - off) * road + land * w.firm + bank * w.bankFirm; return o;
 }
 
 // ---------------------------------------------------------------- what the wheels meet
