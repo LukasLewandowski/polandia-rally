@@ -9,6 +9,7 @@ import { GLASS_WGSL } from '../rain/glass';
 import { carOfPlane, normalOfPlane, planeOfCar } from '../rain/surface';
 import { Rain, type GlassView, type RainInput } from '../rain/rain';
 import { WiperView } from '../rain/wiper_view';
+import { GROUND } from '../world/grounds';
 import { HDR, MOVE, depthState } from './layouts';
 import type { FrameInput } from './parts';
 import type { Renderer } from './renderer';
@@ -28,6 +29,8 @@ const BEND = [13, 7, -720, -6, 120, 137] as const, REST = Array.from({ length: B
 const PANES = [ID.doorL, ID.doorR, ID.quarterL, ID.quarterR, ID.rear];
 type Side = 'pane' | 'shell'; type Pipes = Record<Side | `${Side}_broken` | `${Side}_crack` | `${Side}_crumb`, GPURenderPipeline>;
 
+/** Flakes bring little water: this share of it is on the glass when it snows. */
+const MELT = GROUND === 'snow' ? .22 : 1;
 /** What has become of one windscreen: its cracks, how far its frame has given way, since when it is out. In a race that of the opponent has one of its own. */
 export class Broken {
   private web = new Web(); private known: Star[] = []; /** the star with which the whole pane went, −1 = none; the older star from which it went later */ private whole = -1; private later = -1; readonly pieces: GPUBuffer; private tiles: GPUTexture; private stars: GPUBuffer; readonly group: GPUBindGroup; private starData = new Float32Array(HEAD + REST.length * 4); private bends = this.starData.subarray(HEAD); private bentBy = 0; private bent = false; /** how far the upper edge of the frame has folded, m */ private fold = 0; /** pieces of cracks */ count = 0; /** seconds since the windscreen fell out, < 0 = it is there */ out = -1; /** to be drawn with the shaders for broken glass */ on = false;
@@ -80,13 +83,13 @@ export class Windscreen {
   park() { this.wiper.park(); }
 
   /** New run: the glass is wet as if the car had stood or driven in this rain for a while. */
-  restart(rain: number, speed = 0) { this.rain.reset(); if (rain > .01) this.rain.warm(7, { rain, speed, ax: 0, ay: 0, az: 0 }); }
+  restart(rain: number, speed = 0) { rain *= MELT; this.rain.reset(); if (rain > .01) this.rain.warm(7, { rain, speed, ax: 0, ay: 0, az: 0 }); }
   /** 0 … 1, see src/rain/wiper.ts: for the sound */
   get wiperPhase() { return this.rain.wiper.phase; }
 
   /** Once per picture, before anything is drawn. Seen from outside the glass is not visible, so its water rests. */
   private update(enc: GPUCommandEncoder, i: FrameInput) {
-    const trial = this.practice = this.trial > 0 && this.trial-- % 2 === 1; this.own.update(i.damage, i.cockpit, trial); if (this.R.his) this.R.car.rival?.glass?.update(this.R.his.damage, false); this.burst(i.damage, trial); if (!i.cockpit) return; const s = i.state, q = this.step; q.dt = i.dt; q.rain = i.rain; q.speed = i.speed; q.ax = s?.ax ?? 0; q.ay = s?.ay ?? 0; q.az = s?.az ?? 0; q.splash = q.splashSide = 0; q.bare = this.own.out > .2; q.wake = this.R.his && i.rival!.show > .5 ? this.wake(this.R.his, i.car) : 0;
+    const trial = this.practice = this.trial > 0 && this.trial-- % 2 === 1; this.own.update(i.damage, i.cockpit, trial); if (this.R.his) this.R.car.rival?.glass?.update(this.R.his.damage, false); this.burst(i.damage, trial); if (!i.cockpit) return; const s = i.state, q = this.step; q.dt = i.dt; q.rain = i.rain * MELT; q.speed = i.speed; q.ax = s?.ax ?? 0; q.ay = s?.ay ?? 0; q.az = s?.az ?? 0; q.splash = q.splashSide = 0; q.bare = this.own.out > .2; q.wake = this.R.his && i.rival!.show > .5 ? this.wake(this.R.his, i.car) : 0;
     for (const e of i.events ?? []) if (e.type === 'splash' && e.strength > q.splash!) { q.splash = e.strength; q.splashSide = e.side; }
     const t = this.R.timer; this.rain.update(enc, q, 0, { sim: t.pass('rain sim') as GPUComputePassTimestampWrites | undefined, splat: t.pass('rain drops'), mips: t.pass('rain levels') as GPUComputePassTimestampWrites | undefined });
   }

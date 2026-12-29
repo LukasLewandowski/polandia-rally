@@ -12,6 +12,7 @@ import type { Pack } from '../core/pack.ts';
 import { endAt, foldS, reflect, reflectDir } from './ends.ts';
 import { cos, sin } from '../physics/num.ts';
 import { narrow, widen } from './wide.ts';
+import { GROUND, lay, lift, newLift, type GroundKind } from './grounds.ts';
 
 /** One place of the centre line. */
 export interface CentrePoint {
@@ -33,7 +34,7 @@ export interface CentrePoint {
 }
 export interface StagePoint { s: number; d: number }
 export interface Vec3 { x: number; y: number; z: number }
-/** What lies on the ground: standing water in metres, loose dirt 0…1, 0 = tarmac … 1 = soft ground, repair patch (> 0.5 = inside) */
+/** What lies on the ground: standing water in metres, loose dirt 0…1, 0 = tarmac … 1 = soft ground, repair patch (> 0.5 = inside). On gravel and snow: see lay() in grounds.ts */
 export interface SurfacePoint { water: number; dirt: number; soft: number; patch: number }
 
 export type SolidKind = 'fixed' | 'breaks' | 'bends';
@@ -94,6 +95,8 @@ export class Track {
   /** length of the stage in metres */
   readonly length: number;
   readonly solids: Solid[] = [];
+  /** what the road is made of, see grounds.ts */
+  readonly ground: GroundKind;
   /** seconds that the film's car needs for the stage */
   readonly runTime: number;
   /** the stage that was loaded last, for things that only need the height of the ground */
@@ -102,14 +105,17 @@ export class Track {
   private ds: number; private n: number;
   private X: Float32Array; private Y: Float32Array; private Z: Float32Array; private H: Float32Array; private K: Float32Array; private B: Float32Array;
   private EL: Float32Array; private ER: Float32Array; private OP: Float32Array; private LD: Float32Array; private LV: Float32Array;
+  /** driven line and edges for the relief; the wide road keeps those of the narrow one here */
+  private lineAt: Float32Array; private sideL: Float32Array; private sideR: Float32Array;
   private road: Int16Array; private land: Int16Array; private surf: Uint8Array; private map: Int16Array;
   private run: Partial<Record<RunKey, Float32Array>> = {}; private wz: Float32Array | null = null; private hz = 120; private runN = 0;
   private cams: Record<string, Float32Array> = {};
   // solids in square cells: items[start[c] … start[c + 1]]
   private gx = 0; private gy = 0; private gw = 1; private gh = 1; private start = new Int32Array(2); private items = new Int32Array(0); private rMax = 0;
 
-  constructor(meta: TrackMeta, a: Record<string, any>, runMeta: RunMeta | null, r: Record<string, any>) {
-    this.meta = meta; this.length = meta.length; this.ds = meta.ds; this.n = a.x.length; this.X = a.x; this.Y = a.y; this.Z = a.z; this.H = a.head; this.K = a.k; this.B = a.bank; this.EL = a.edgeL; this.ER = a.edgeR; this.OP = a.open; this.LD = a.line_d; this.LV = a.line_v;
+  /** ground: what the road is made of (grounds.ts); without it the one of the scene */
+  constructor(meta: TrackMeta, a: Record<string, any>, runMeta: RunMeta | null, r: Record<string, any>, ground: GroundKind = GROUND) {
+    this.ground = ground; this.lineAt = a.lineAt ?? a.line_d; this.sideL = a.sideL ?? a.edgeL; this.sideR = a.sideR ?? a.edgeR; this.meta = meta; this.length = meta.length; this.ds = meta.ds; this.n = a.x.length; this.X = a.x; this.Y = a.y; this.Z = a.z; this.H = a.head; this.K = a.k; this.B = a.bank; this.EL = a.edgeL; this.ER = a.edgeR; this.OP = a.open; this.LD = a.line_d; this.LV = a.line_v;
     this.road = a.h_road; this.land = a.h_land; this.surf = a.surf; this.map = a.sdmap; this.runMeta = runMeta; this.runTime = runMeta?.duration ?? 0;
     if (runMeta) { this.hz = runMeta.hz; this.runN = runMeta.n; this.wz = r.wz; for (const k of RUN_KEYS) this.run[k] = r[RUN[k]]; for (const k in r) if (/^(cam|fov|focus)_/.test(k)) this.cams[k] = r[k]; }
     this.indexSolids(this.placed(a.solids)); Track.last = this;
@@ -120,14 +126,14 @@ export class Track {
   side(d: number): number { return d; }
 
   /** From packs that are read already (Node: read the files, then parsePack of core/pack.ts). Without the run, runAt and runAtS stay at zero. */
-  static async from(track: Pack<TrackMeta>, run?: Pack<RunMeta>): Promise<Track> {
-    return (await Track.prepare(track, run))(this);
+  static async from(track: Pack<TrackMeta>, run?: Pack<RunMeta>, ground?: GroundKind): Promise<Track> {
+    return (await Track.prepare(track, run))(this, ground);
   }
   /** Decode once. The wide road makes its own copies of the arrays it moves. */
   static async prepare(track: Pack<TrackMeta>, run?: Pack<RunMeta>) {
     const [a, r] = await Promise.all([track.all(...Object.keys(track.entries)), run ? run.all(...Object.keys(run.entries)) : {}]);
     const meta = track.meta, runMeta = run?.meta ?? null;
-    return (Road: typeof Track) => new Road(meta, a, runMeta, r);
+    return (Road: typeof Track, ground?: GroundKind) => new Road(meta, a, runMeta, r, ground);
   }
   get centreLine() {
     return [this.X, this.Y, this.Z, this.length] as const;
@@ -189,7 +195,19 @@ export class Track {
   }
 
   /** World height of the ground that carries a wheel. */
-  height(s: number, d: number): number {
+  height(s: number, d: number): number { return this.ground === 'tarmac' ? this.bare(s, d) : this.bare(s, d) + this.relief(s, d).firm; }
+
+  /** What gravel and snow add to the measured road at (s, d), metres: what the eye sees and what carries a wheel. The object is used again by the next call. d is measured on the road of the film, also on the wide one (narrow()). */
+  relief(s: number, d: number) {
+    s = foldS(s); const f = clamp(s / this.ds, 0, this.n - 1.000001), i = Math.floor(f), u = f - i, w = 1 - u, E = d < 0 ? this.sideL : this.sideR, L = this.lineAt;
+    this.offLine = d - (L[i] * w + L[i + 1] * u); this.over = Math.abs(d) - (E[i] * w + E[i + 1] * u); return lift(this.ground, s, d, this.offLine, this.over, this.lifted);
+  }
+  private lifted = newLift();
+  /** of the last relief(): metres to the right of the driven line, metres beyond the edge of the road */
+  offLine = 0; over = 0;
+
+  /** Height of the road and the land as they were measured. */
+  private bare(s: number, d: number): number {
     s = foldS(s); const a = Math.abs(d), z = this.profile(s); if (a <= BLEND0) return z + this.grid(this.road, this.meta.road, s, d); if (a >= BLEND1) return z + this.grid(this.land, this.meta.land, s, d);
     const k = (a - BLEND0) / (BLEND1 - BLEND0); return z + this.grid(this.road, this.meta.road, s, d) * (1 - k) + this.grid(this.land, this.meta.land, s, d) * k;
   }
@@ -204,7 +222,8 @@ export class Track {
   /** Water, dirt, softness at (s, d). Further than 8 m from the centre line the values of the border are used. */
   surface(s: number, d: number, out: SurfacePoint = surfacePoint()): SurfacePoint {
     s = foldS(s); const g = this.meta.surf, a = this.surf, f = clamp(s / g.ds, 0, g.ns - 1.000001), i = Math.floor(f), u = f - i, e = clamp((d - g.d0) / g.dd, 0, g.nd - 1.000001), j = Math.floor(e), v = e - j, p = 4 * (i * g.nd + j), q = p + 4 * g.nd, w00 = (1 - u) * (1 - v), w01 = (1 - u) * v, w10 = u * (1 - v), w11 = u * v, k = 1 / 255;
-    out.water = (a[p] * w00 + a[p + 4] * w01 + a[q] * w10 + a[q + 4] * w11) * g.waterUnit; out.dirt = (a[p + 1] * w00 + a[p + 5] * w01 + a[q + 1] * w10 + a[q + 5] * w11) * k; out.soft = (a[p + 2] * w00 + a[p + 6] * w01 + a[q + 2] * w10 + a[q + 6] * w11) * k; out.patch = (a[p + 3] * w00 + a[p + 7] * w01 + a[q + 3] * w10 + a[q + 7] * w11) * k; return out;
+    out.water = (a[p] * w00 + a[p + 4] * w01 + a[q] * w10 + a[q + 4] * w11) * g.waterUnit; out.dirt = (a[p + 1] * w00 + a[p + 5] * w01 + a[q + 1] * w10 + a[q + 5] * w11) * k; out.soft = (a[p + 2] * w00 + a[p + 6] * w01 + a[q + 2] * w10 + a[q + 6] * w11) * k; out.patch = (a[p + 3] * w00 + a[p + 7] * w01 + a[q + 3] * w10 + a[q + 7] * w11) * k;
+    if (this.ground !== 'tarmac') { const seen = this.relief(s, d).seen; lay(this.ground, s, this.offLine, this.over, seen, out); } return out;
   }
 
   // ---------------------------------------------------------------- solid things
@@ -247,7 +266,7 @@ export class Track {
 
 /** The stage of the online races, see wide.ts. Lengths and bends are the same; d is measured on the wide road. */
 export class WideTrack extends Track {
-  constructor(meta: TrackMeta, a: Record<string, any>, runMeta: RunMeta | null, r: Record<string, any>) { super(meta, { ...a, edgeL: a.edgeL.map(widen), edgeR: a.edgeR.map(widen), line_d: a.line_d.map(widen) }, runMeta, r); }
+  constructor(meta: TrackMeta, a: Record<string, any>, runMeta: RunMeta | null, r: Record<string, any>, ground?: GroundKind) { super(meta, { ...a, lineAt: a.line_d, sideL: a.edgeL, sideR: a.edgeR, edgeL: a.edgeL.map(widen), edgeR: a.edgeR.map(widen), line_d: a.line_d.map(widen) }, runMeta, r, ground); }
   protected placed(a: Float32Array): Float32Array { const b = a.slice(), p = { x: 0, y: 0 }; for (let o = 0; o < b.length; o += 5) if (this.spread(b[o], b[o + 1], p)) { b[o] = p.x; b[o + 1] = p.y; } return b; }
   side(d: number): number { return widen(d); }
   height(s: number, d: number): number { return super.height(s, narrow(d)); }

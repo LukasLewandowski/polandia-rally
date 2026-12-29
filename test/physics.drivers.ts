@@ -45,7 +45,7 @@ export interface Report { name: string; time: number; done: boolean; resets: num
 
 /** Eyes, head and fingers of a driver: returns a function that is called 60 times a second and gives the keys. */
 export function keys(car: Car, plan: Plan, st: Style): (() => any) & { count: number; back: boolean; blind(): void } {
-  const T = car.track, i = newInput(), N = Math.max(1, Math.round(st.delay * 60)), P = { s: 0, d: 0 }, aim = { x: 0, y: 0, z: 0 }; let seen: number[][] = [], n = 0, thumb = 0, key = 0, held = 0, sum = 0, misjudge = 1, gas = 1, brk = 0, seed = 7; const rnd = () => (seed = seed * 48271 % 2147483647) / 2147483647;
+  /** what a pressed key gives, m/s²: everybody has a feeling for the ground after a few bends */ const full = 8.6 * (car.p.ai.grip / .97), T = car.track, i = newInput(), N = Math.max(1, Math.round(st.delay * 60)), P = { s: 0, d: 0 }, aim = { x: 0, y: 0, z: 0 }; let seen: number[][] = [], n = 0, thumb = 0, key = 0, held = 0, sum = 0, misjudge = 1, gas = 1, brk = 0, seed = 7; const rnd = () => (seed = seed * 48271 % 2147483647) / 2147483647;
   const look: any = () => {
     seen.push([car.pos[0], car.pos[1], car.vel[0], car.vel[1], car.yaw, -car.rot[2], car.s, car.speed]); const o = seen[Math.max(0, seen.length - 1 - N)], ago = Math.min(N, seen.length - 1) / 60 * st.skill; if (seen.length > 60) seen.shift();
     // ---- what the driver believes: old picture, moved on in the head
@@ -53,7 +53,7 @@ export function keys(car: Car, plan: Plan, st: Style): (() => any) & { count: nu
     if (n++ % 45 === 0) misjudge = 1 + (st.error ?? 0) * (2 * rnd() - 1);
     // ---- steering: which way does the car go, where should it go
     const far = Math.min(Math.max(5 + V * st.sight, 7), 30); T.toWorld(P.s + far, plan.offset(P.s + far), aim); const course = V > 3 ? Math.atan2(vx, vy) : o[4]; let a = Math.atan2(aim.x - x, aim.y - y) - course; a = Math.atan2(Math.sin(a), Math.cos(a)); look.back = Math.abs(Math.atan2(Math.sin(o[4] - course), Math.cos(o[4] - course))) > 1.9;
-    const slide = Math.max(-1.2, Math.min(1.2, Math.atan2(Math.sin(o[4] - course), Math.cos(o[4] - course)))), u = Math.max(-1.3, Math.min(1.3, 2 * Math.max(V, 5) ** 2 * Math.sin(a) / far / 8.6 - (V > 6 ? st.feel * 3 * Math.sign(slide) * Math.max(0, Math.abs(slide) - .20) : 0))); held += 1 / 60; let want = key;
+    const slide = Math.max(-1.2, Math.min(1.2, Math.atan2(Math.sin(o[4] - course), Math.cos(o[4] - course)))), u = Math.max(-1.3, Math.min(1.3, 2 * Math.max(V, 5) ** 2 * Math.sin(a) / far / full - (V > 6 ? st.feel * 3 * Math.sign(slide) * Math.max(0, Math.abs(slide) - .20) : 0))); held += 1 / 60; let want = key;
     if (st.taps) { sum += (u - key) / 60; if (held >= st.tap) { if (Math.abs(u) < st.dead) { want = 0; sum *= .8; } else if (key === 0) { if (sum * Math.sign(u) > .030 * (1.15 - Math.min(1, Math.abs(u)))) want = Math.sign(u); } else if (key !== Math.sign(u) || sum * key < -.030) want = 0; } sum = Math.max(-.08, Math.min(.08, sum)); }
     else if (held >= st.tap) want = Math.abs(u) < st.dead ? 0 : Math.sign(u);
     if (st.stick) { want = 0; thumb += (Math.sign(u) * Math.min(1, Math.abs(u)) ** .8 - thumb) * .24; i.steer = look.back ? 0 : Math.round(thumb * 40) / 40; } else { if (want !== key) { if (want) look.count++; key = want; held = 0; } i.steer = look.back ? 0 : key; }

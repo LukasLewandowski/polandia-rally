@@ -1,4 +1,5 @@
 /** From the state of the car to what the synthesiser listens to. Runs in the page, once per picture: the result is one row of numbers and a list of events for the audio thread. No Web Audio in here. */
+import type { GroundKind } from '../world/grounds.ts';
 import { CAR } from '../physics/params.ts';
 import type { CameraMode, CarEvent, CarState, Weather } from '../types.ts';
 import { ID, type DamageNow, type PartName } from '../damage/types.ts';
@@ -46,7 +47,7 @@ export const MADE = { earth: 0, wood: 1, stone: 2, metal: 3, thin: 4, tree: 5, s
 const MADE_OF: Record<string, number> = { stump: MADE.wood, log: MADE.wood, stack: MADE.wood, boulder: MADE.stone, culvert: MADE.stone, sign: MADE.metal, post: MADE.thin, pole: MADE.thin, fence: MADE.thin, board: MADE.thin, bush: MADE.soft, tape: MADE.soft };
 
 /** What a blow lands on. Without a solid it is the ground: tarmac up to 3 m from the middle of the road, soil beside it (a car on its roof has no wheel that could tell). */
-const madeOf = (e: CarEvent, d: number, solids: ArrayLike<{ type: string }> | null) => e.solid !== undefined && e.solid >= OTHER ? MADE.metal : e.solid === undefined ? (Math.abs(d) < 3 ? MADE.road : MADE.earth) : MADE_OF[solids?.[e.solid]?.type ?? ''] ?? MADE.tree;
+const madeOf = (e: CarEvent, d: number, solids: ArrayLike<{ type: string }> | null, hard: boolean) => e.solid !== undefined && e.solid >= OTHER ? MADE.metal : e.solid === undefined ? (hard && Math.abs(d) < 3 ? MADE.road : MADE.earth) : MADE_OF[solids?.[e.solid]?.type ?? ''] ?? MADE.tree;
 
 /** Load of a wheel at rest, N; half track and axles, m; sweep of the wiper, rad, and its highest speed, rad/s. */
 const STATIC = CAR.bodyMass * 9.81 / 4, HALF = CAR.trackHalf, AXLE = CAR.yFront, SWEEP = 2.4664, FASTEST = 1.272 * SWEEP / .54;
@@ -59,7 +60,7 @@ export class Controls {
   /** how open the wood is along the stage, one value every `openStep` metres; repair patches of the road, one bit per 25 × 12.5 cm */
   open: Float32Array | null = null; openStep = 10; patch: Uint8Array | null = null;
   /** the things beside the road, for `solid` of the events */ solids: ArrayLike<{ type: string }> | null = null;
-  volumes = [.8, 1, 1];
+  volumes = [.8, 1, 1]; /** what the road is made of: a car on its side scrapes over tarmac, and digs into gravel and snow */ ground: GroundKind = 'tarmac';
   /** the car of the opponent in an online race: heard from outside only, as loud as the distance makes it. What the two cars do to each other is heard from the own one */ other = false;
   /** speed of the pictures, from the clock of the car: 1, less in the slow motion of a replay */ rate = 1; /** a replay is held or winds: nothing to be heard */ still = false; private odd = 0; private slow = 0; private ran = false;
   private x = 0; private y = 0; private z = 0; private mode = ''; private s = 0; private d = 0; private t = 0; private cx = 0; private cy = 0; private hand = 0; private phase = 0; private own = 0; private first = true; private shot = 0; private jump = 0; private bend = 0; private pass = 0; private up = true; private az = 0; private rat = [0, 0]; private mx = 0; private my = 0;
@@ -88,7 +89,7 @@ export class Controls {
     r[C.rain] = clip01(weather.rain); this.wiper(view.wiperPhase ?? (weather as Weather & { wiperPhase?: number }).wiperPhase, weather.rain, dt);
     if (this.open) { const q = clamp(car.s / this.openStep, 0, this.open.length - 1.001), i = q | 0; r[C.open] = this.open[i] + (this.open[i + 1] - this.open[i]) * (q - i); } else r[C.open] = .3;
     this.broken(damage); this.listener(car, view, dt); if (this.other) { r[C.inside] = 0; r[C.still] = 1; } r[C.master] = this.volumes[0]; r[C.engine] = this.volumes[1]; r[C.effects] = this.volumes[2];
-    for (const e of events) { const k = EV[e.type]; if (k === undefined) continue; if (e.type === 'bang' && e.wheel >= 0) this.quiet[e.wheel] = .07; const blow = k === EV.hit || k === EV.scrape || k === EV.crunch; if (this.other && blow && e.solid !== undefined && e.solid >= OTHER) continue; ev.push(k, clamp(k === EV.crunch && e.strength >= 1 ? this.lost(e.t, damage) : e.strength, 0, 2), k === EV.backfire ? clamp(car.t - e.t, 0, .1) : clamp(e.side, -1, 1), blow ? madeOf(e, car.d, this.solids) + (e.top ? ROOF : 0) : e.part ?? e.wheel); }
+    for (const e of events) { const k = EV[e.type]; if (k === undefined) continue; if (e.type === 'bang' && e.wheel >= 0) this.quiet[e.wheel] = .07; const blow = k === EV.hit || k === EV.scrape || k === EV.crunch; if (this.other && blow && e.solid !== undefined && e.solid >= OTHER) continue; ev.push(k, clamp(k === EV.crunch && e.strength >= 1 ? this.lost(e.t, damage) : e.strength, 0, 2), k === EV.backfire ? clamp(car.t - e.t, 0, .1) : clamp(e.side, -1, 1), blow ? madeOf(e, car.d, this.solids, this.ground === 'tarmac') + (e.top ? ROOF : 0) : e.part ?? e.wheel); }
     if (car.handbrake > .3 && this.hand <= .3) ev.push(EV.lever, .7, 0, -1); this.hand = car.handbrake; this.t = car.t; this.cx = car.x; this.cy = car.y; this.s = car.s; this.d = car.d; this.first = false;
   }
 

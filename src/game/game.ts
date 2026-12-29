@@ -11,7 +11,7 @@ import { DEFAULT_SETTINGS } from '../types.ts';
 import { centrePoint, type Track } from '../world/track.ts';
 import { Car, type Controls } from '../physics/car.ts';
 import { Driver, newInput, type DriverMode } from '../physics/driver.ts';
-import { Ai, PACE, Plan } from '../physics/ai.ts';
+import { Ai, paceOn, Plan } from '../physics/ai.ts';
 import { lerpCar, newCarState, turn } from '../physics/state.ts';
 import { CAR, DT } from '../physics/params.ts';
 import { Cameras, reach, lowest, GRID, LINE, MENU, PAIR, POSTER, ROOM, STOP, stopFor, type Shot, type View } from './cameras.ts';
@@ -85,7 +85,7 @@ export class Game {
 
   /** `run` is not needed any more (the track knows the run of the film) and may be null. */
   constructor(track: Track, run: unknown = null, settings: Settings = DEFAULT_SETTINGS) {
-    void run; this.track = track; this.settings = { ...settings }; this.body = new Car(track); this.body.events = this.events; const hurt = this.hurt = new Damage(track); this.damage = { state: hurt, t: 0 }; hurt.onEvent = e => { this.events.push(e); }; this.body.body.onTouch = q => { if (this.phase !== 'menu') hurt.touch(q, this.tick / 480, this.body); }; this.broken = this.body.body.broken; this.driver = new Driver(this.body); this.ai = new Ai(this.body, new Plan(track, PACE, FINISH + STAGE.runOut)); this.cams = new Cameras(track); this.director = new Director(track); this.view = this.cams.view; this.notes = paceNotes(track); this.best = loadBest();
+    void run; this.track = track; this.settings = { ...settings }; this.body = new Car(track); this.body.events = this.events; const hurt = this.hurt = new Damage(track); this.damage = { state: hurt, t: 0 }; hurt.onEvent = e => { this.events.push(e); }; this.body.body.onTouch = q => { if (this.phase !== 'menu') hurt.touch(q, this.tick / 480, this.body); }; this.broken = this.body.body.broken; this.driver = new Driver(this.body); this.ai = new Ai(this.body, new Plan(track, paceOn(track.ground), FINISH + STAGE.runOut)); this.cams = new Cameras(track); this.director = new Director(track); this.view = this.cams.view; this.notes = paceNotes(track); this.best = loadBest();
     this.hud = { phase: 'menu', countdown: COUNT, time: 0, speed: 0, gear: 1, rpm: 0, progress: 0, toGo: FINISH - START, splits: [], best: this.best?.time ?? null, note: null, wrongWay: false, offRoad: false, result: null, fps: 60, penalties: 0, held: false }; this.toMenu(); this.update(0);
   }
 

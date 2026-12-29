@@ -1,5 +1,6 @@
 /** What pipeline/audio/bake.py has prepared (audio.pack), unpacked for the synthesiser: responses of pipes and rooms, short sounds, spectra of noises, balance of the film. */
 import { CARS, type EngineSound } from '../content/cars.ts';
+import type { GroundKind } from '../world/grounds.ts';
 import type { Clips } from './clips.ts';
 import { clamp, LOOP, noiseLoop, patterLoop, Rand, Tape } from './dsp.ts';
 
@@ -8,12 +9,12 @@ export interface SoundMeta {
   wood: { scale: number }[]; openStep: number; shake: { f: number[]; tau: number[]; a: number[] }; sampleRate: number;
 }
 export type SoundArrays = Record<string, { shape: number[]; data: Float32Array | Int16Array | Uint8Array }>;
-export interface SoundData { meta: SoundMeta; arrays: SoundArrays; /** the recordings of crashes and of backfires, if they are there already */ clips?: Clips; bangs?: Clips; /** the engine that is heard; without a word that of the first car */ engine?: EngineSound }
+export interface SoundData { meta: SoundMeta; arrays: SoundArrays; /** the recordings of crashes and of backfires, if they are there already */ clips?: Clips; bangs?: Clips; /** the engine that is heard; without a word that of the first car */ engine?: EngineSound; /** what the tyres roll on; without a word tarmac */ ground?: GroundKind }
 
 export class Kit {
   readonly meta: SoundMeta; /** factors of the film's mix */ readonly g: Record<string, number>; private arrays: SoundArrays; private loops = new Map<string, Float32Array>(); private rand = new Rand(11);
-  readonly engine: EngineSound;
-  constructor(d: SoundData) { this.engine = d.engine ?? CARS[0].sound; this.meta = d.meta; this.g = d.meta.gains; this.arrays = d.arrays; }
+  readonly engine: EngineSound; readonly ground: GroundKind;
+  constructor(d: SoundData) { this.ground = d.ground ?? 'tarmac'; this.engine = d.engine ?? CARS[0].sound; this.meta = d.meta; this.g = d.meta.gains; this.arrays = d.arrays; }
   private array(name: string) { const a = this.arrays[name]; if (!a) throw new Error('audio.pack has no ' + name); return a; }
 
   /** Impulse response, one array per channel (or per exhaust runner). */

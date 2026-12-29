@@ -7,6 +7,7 @@ import type { FrameInput } from '../render/parts.ts';
 import type { CarState } from '../types.ts';
 import { CAR } from '../physics/params.ts';
 import { surfacePoint, Track } from '../world/track.ts';
+import { GROUND } from '../world/grounds.ts';
 
 export const TICK = 1 / 240, JOB = 24, DROP_JOBS = 640, PUFF_JOBS = 320;
 /** What a job makes. 1 – 5 drops: off the tread, beside the tyre, out of puddles, beside the bonnet, in front of a sliding wheel. 6 and 8 solid bits: dirt, leaves. From 10 on mist: behind the wheels, off the sheets, off the water beside the bonnet, tyre steam, exhaust, dark puff. */
@@ -24,6 +25,12 @@ interface Aim { fx?: number; fy?: number; v?: number; hx?: number; hy?: number; 
 
 /** How much of everything, 1 = as chosen below. The film shows about a third of the water that such a car moves; the game shows more of it. */
 export const AMOUNT = { tread: 3, side: 3, sheet: .9, bow: 5, mist: .85, veil: .45, skin: .30, skinMist: 4.2, frontMist: 2.2, plough: 1.6, steam: 1, haze: 2.6, soot: 1 };
+
+/** Gravel and snow, against the same thing on tarmac or per second. mist: dust when it is dry, brown spray when it is wet, powder; `slide` and `loose` = how much more of it a sliding wheel and loose ground make. bits: stones and mud, clods of snow. */
+export const LOOSE = {
+  gravel: { dust: 24, damp: 1.0, slide: 1.6, loose: .9, thin: .14, drops: .42, bits: 1500, fan: .55 },
+  snow: { dust: 22, damp: 22, slide: 2.2, loose: 1.5, thin: .14, drops: .22, bits: 1100, fan: 1.0 },
+};
 
 export class Emitter {
   readonly f = new Float32Array((DROP_JOBS + PUFF_JOBS) * JOB); readonly u = new Uint32Array(this.f.buffer);
@@ -56,7 +63,7 @@ export class Emitter {
     this.dropJobs = this.puffJobs = this.drops = this.puffs = 0; this.fresh0 = this.fresh1 = this.moment; const c = i.state; if (!c) return; this.now = t; this.fresh = false;
     if (!(t >= this.last && t - this.last < .4)) { this.fresh = true; for (const q of this.sd) q.s = NaN; this.look(i, this.a); this.last = t; this.dry(t); this.trail(c, 1e9); return; }
     if (t === this.last) return; this.look(i, this.b); const a = this.a, b = this.b, span = t - this.last; if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 25) { this.fresh = true; a.set(b); this.last = t; this.dry(t); this.trail(c, 1e9); return; }
-    this.film = .55 + .45 * clamp(i.rain * 1.6); const k1 = Math.floor(t / TICK), k0 = Math.floor(this.last / TICK);
+    this.damp = clamp((i.rain - .02) / .33); this.film = .55 + .45 * clamp(i.rain * 1.6); const k1 = Math.floor(t / TICK), k0 = Math.floor(this.last / TICK);
     for (let k = k0 + 1; k <= k1; k++) { const e = (k * TICK - this.last) / span, e0 = e - TICK / span; for (let w = 0; w < 4; w++) { if (k > k1 - 24) this.wheel(k, w, Math.max(e0, 0), e, a, b); if (!(k & 1)) this.slot((k / 2 % MOMENTS) * 4 + w, w, k * TICK, e, a, b); } if (!(k & 1)) this.moment = k / 2; if (k > k1 - 24) this.car(k, i, Math.max(e0, 0), e, a, b); this.veil += (this.haze - this.veil) * TICK / .22; this.haze = 0; }
     this.fresh1 = this.moment; for (let w = 0; w < 4; w++) this.slot(MOMENTS * 4 + w, w, t, 1, a, b); this.sheets(t); this.last = t; this.a = b; this.b = a; this.trail(c, span);
   }
@@ -74,7 +81,7 @@ export class Emitter {
 
   /** One wheel at one moment. The way it has made since the start tells which part of the pattern it throws. */
   private slot(n: number, w: number, t: number, e: number, a: Float64Array, b: Float64Array) {
-    const f = this.slots, o = n * SLOT, at = w * W, g = (n: number) => a[at + n] + (b[at + n] - a[at + n]) * e, fx = g(3), fy = g(4), l = 1 / (Math.hypot(fx, fy) || 1), v = g(5), h = g(7), now = n >= MOMENTS * 4, before = (this.moment % MOMENTS * 4 + w) * SLOT;
+    const f = this.slots, o = n * SLOT, at = w * W, g = (n: number) => a[at + n] + (b[at + n] - a[at + n]) * e, fx = g(3), fy = g(4), l = 1 / (Math.hypot(fx, fy) || 1), v = g(5), h = this.stands(g(7)), now = n >= MOMENTS * 4, before = (this.moment % MOMENTS * 4 + w) * SLOT;
     const deep = clamp((h - .002) / .024, 0, 1.6) * clamp((Math.abs(v) - 2) / 9) * (g(10) < .5 ? 0 : 1) * (1 - .8 * g(9)), step = v * (t - f[before + 3]), way = f[before + 15] + (step > -2 && step < 8 ? step : 0);
     f[o] = g(0); f[o + 1] = g(1); f[o + 2] = g(2); f[o + 3] = t; f[o + 4] = fx * l; f[o + 5] = fy * l; f[o + 6] = v; f[o + 7] = h; f[o + 8] = g(11); f[o + 9] = g(12); f[o + 10] = g(6); f[o + 11] = deep * AMOUNT.skin * (w > 1 ? 1.1 : 1); f[o + 12] = w & 1 ? 1 : -1; f[o + 13] = w > 1 ? 1 : 0; f[o + 14] = 0; f[o + 15] = now ? way : way % 1000;
   }
@@ -91,9 +98,10 @@ export class Emitter {
 
   private wheel(k: number, w: number, e0: number, e1: number, a: Float64Array, b: Float64Array) {
     const at = w * W, g = (n: number) => a[at + n] + (b[at + n] - a[at + n]) * e1; if (g(10) < .5) return;
-    const v = g(5), U = g(6), speed = Math.max(Math.abs(v), Math.abs(U) * .7), h = g(7), soft = g(9), wet = this.film * (1 - .85 * soft), rear = w > 1 ? 1 : 0; if (speed < 1.5) return;
+    const v = g(5), U = g(6), speed = Math.max(Math.abs(v), Math.abs(U) * .7), h = this.stands(g(7)), soft = g(9), wet = this.film * (1 - .85 * soft), rear = w > 1 ? 1 : 0; if (speed < 1.5) return;
     const q = Math.min(speed / 30, 1.5) ** 1.6, deep = clamp((h - .0025) / .024, 0, 1.8), film = ((.0011 + h) / .0011) ** .4;
     const put = (kind: number, area: number, count: number, aim?: Aim) => this.job(kind, k, w, area * TICK, count * TICK, e0, e1, a, b, aim), slipL = Math.abs(g(15)), slipQ = Math.abs(g(16)), slide = Math.hypot(slipL, slipQ), dirt = g(8);
+    if (GROUND !== 'tarmac') { this.offTarmac(put, w, k, { v, U, q, h, deep, film, soft, dirt, slide, slipQ, rear, speed }); return; }
     // m² of drops per second and how many of them are drawn
     put(KIND.tread, .30 * (rear ? 1.3 : 1) * q * film * wet * AMOUNT.tread, 2300 * Math.min(q, 1.2) * (1 + .15 * film));
     put(KIND.side, .44 * q * wet * AMOUNT.side, 2000 * Math.min(q, 1.2));
@@ -109,13 +117,31 @@ export class Emitter {
     const src = clamp(dirt + soft * 1.2) + .05 * wet; put(KIND.mud, .01, 900 * src * Math.min(1.4, .25 + speed / 26 + slide / 9) * (.55 + .9 * hash(k >> 4, w + this.salt) / 4294967296)); if (soft > .25) put(KIND.leaf, .01, 26 * soft * Math.min(1, speed / 14));
   }
 
+  /** A wheel on gravel or snow. What the shaders call mist is dust or powder here (fxCode() in src/render/ground_code.ts gives it its colour). */
+  private offTarmac(put: (kind: number, area: number, count: number, aim?: Aim) => void, w: number, k: number, o: { v: number; U: number; q: number; h: number; deep: number; film: number; soft: number; dirt: number; slide: number; slipQ: number; rear: number; speed: number }) {
+    const snow = GROUND === 'snow', L = LOOSE[snow ? 'snow' : 'gravel'], { v, U, q, h, deep, soft, dirt, slide, slipQ, rear, speed } = o, wet = snow ? 0 : this.damp, dry = 1 - wet, loose = clamp(Math.max(dirt, soft)), rub = clamp((slide - 1.2) / 9, 0, 1.4), across = clamp((slipQ - 1.2) / 8);
+    // drops: brown water out of wet gravel and puddles; on snow the grains that the tread throws
+    const drops = snow ? L.drops * (.35 + loose) : L.drops * wet * (1 - .6 * soft); if (drops > .01) { put(KIND.tread, .30 * (rear ? 1.3 : 1) * q * AMOUNT.tread * drops, 2300 * Math.min(q, 1.2) * drops); put(KIND.side, .44 * q * AMOUNT.side * drops, 2000 * Math.min(q, 1.2) * drops); }
+    if (deep > 0) { put(KIND.sheet, (rear ? 5.1 : 8.9) * q * deep * AMOUNT.sheet, (rear ? 6000 : 10000) * Math.min(q, 1.2) * Math.min(deep, 1.2)); put(KIND.skin, (rear ? .6 : 1) * q * deep * AMOUNT.skinMist, (rear ? 900 : 1600) * Math.min(q * 1.3, 1) * Math.min(deep, 1)); if (deep > .12 && !rear) { put(KIND.bow, .5 * q * deep * AMOUNT.bow, 12000 * Math.min(q, 1.2) * Math.min(deep, 1.2)); put(KIND.front, q * deep * AMOUNT.frontMist, 300 * Math.min(q * 1.3, 1) * Math.min(deep, 1)); } }
+    // dust or powder: hangs behind the car, much more of it when a wheel digs
+    const over = q + rub * .5, fine = 3.9 * over * (rear ? 1.25 : .75) * (L.dust * dry + L.damp * wet * (1 + 2.2 * clamp(h / .025, 0, 1.3))) * (.45 + L.loose * loose) * (1 + L.slide * rub * (snow ? 1 : dry)); this.haze += fine * AMOUNT.veil * L.thin; put(KIND.mist, fine * AMOUNT.mist, 900 * Math.min(over * 1.3, 1.2) * (.5 + .5 * loose + .5 * rub));
+    // a sliding wheel pushes a low fan of it to the side
+    if (across > 0) { const fan = L.fan * (snow ? .4 + loose : wet); if (fan > .05) put(KIND.plough, 1.5 * across * fan * AMOUNT.plough, 5200 * across * fan, { water: Math.min(slipQ, 16) }); }
+    // stones, mud, clods
+    put(KIND.mud, .01, L.bits * (.16 + .84 * loose) * Math.min(1.6, .15 + speed / 30 + slide / 7) * (.55 + .9 * hash(k >> 4, w + this.salt) / 4294967296) * (Math.abs(U) > 1 || Math.abs(v) > 3 ? 1 : 0)); if (!snow && soft > .25) put(KIND.leaf, .01, 26 * soft * Math.min(1, speed / 14));
+  }
+  /** Water under a wheel that can fly, m. In dry weather only the deepest hollows of a gravel road hold some (as road_gravel.wgsl draws it), on snow none does. */
+  private stands(h: number) { return GROUND === 'tarmac' ? h : GROUND === 'snow' ? 0 : Math.max(h - .004 - .040 * (1 - this.damp), 0); }
+  /** how wet the gravel is, 0 … 1 */
+  private damp = 0;
+
   private gas = 0;
   /** Exhaust and what the air behind the car lifts from the road. */
   private car(k: number, i: FrameInput, e0: number, e1: number, a: Float64Array, b: Float64Array) {
     const c = i.state!, at = (n: number, e: number) => a[n] + (b[n] - a[n]) * e, v = Math.hypot(c.vx, c.vy), dx = v > .5 ? c.vx / v : 0, dy = v > .5 ? c.vy / v : 1, bx = -at(TIP + 6, e1), by = -at(TIP + 7, e1), gas = c.throttle, tip = [0, 1, 2].map(n => at(TIP + n, e0)).concat([0, 1, 2].map(n => at(TIP + n, e1)));
     const kick = Math.max(0, gas - this.gas); this.gas += (gas - this.gas) * TICK * 9; const jet = 1.6 + 5 * gas * clamp(c.rpm / 6000), aim = { p: tip, fx: bx, fy: by, spin: jet, hx: dx, hy: dy, v: v * .85 };
     this.job(KIND.haze, k, 4, (.10 + .20 * gas) * TICK * AMOUNT.haze, (46 + 90 * gas) * TICK, e0, e1, a, b, aim); if (kick > .25 && c.rpm > 1500) this.job(KIND.soot, k, 4, 1.1 * kick * TICK * AMOUNT.soot, 150 * kick * TICK, e0, e1, a, b, aim);
-    if (v > 9) { const tail = [3, 4, 5].map(n => at(TIP + n, e0)).concat([3, 4, 5].map(n => at(TIP + n, e1))); this.job(KIND.leaf, k, 4, .01 * TICK, 11 * clamp((v - 9) / 14) * TICK, e0, e1, a, b, { p: tail, fx: dx, fy: dy, v }); }
+    if (v > 9 && GROUND !== 'snow') { const tail = [3, 4, 5].map(n => at(TIP + n, e0)).concat([3, 4, 5].map(n => at(TIP + n, e1))); this.job(KIND.leaf, k, 4, .01 * TICK, (GROUND === 'gravel' ? 4 : 11) * clamp((v - 9) / 14) * TICK, e0, e1, a, b, { p: tail, fx: dx, fy: dy, v }); }
   }
 
   private job(kind: number, k: number, w: number, area: number, want: number, e0: number, e1: number, a: Float64Array, b: Float64Array, aim?: Aim) {

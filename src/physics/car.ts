@@ -3,7 +3,7 @@
  * World: X east, Y north, Z up. Car space: X right, Y forward, Z up, origin on the ground between the axles. Fixed step of 1/480 s, semi-implicit Euler, no memory is allocated while driving, the same input always gives the same drive. */
 import type { CarEvent, CarEventType, CarState } from '../types.ts';
 import { centrePoint, surfacePoint, type CentrePoint, type StagePoint, type Track } from '../world/track.ts';
-import { CAR, DT, G, type CarParams } from './params.ts';
+import { carOn, DT, G, type CarParams } from './params.ts';
 import { Rim, rimAngle } from './hands.ts';
 import { Grip, mixGrip, tyreForce } from './tyre.ts';
 import { Powertrain } from './powertrain.ts';
@@ -57,7 +57,7 @@ export class Car {
   // ---- work space
   private grip = new Grip(); private sd: StagePoint = { s: 0, d: 0 }; private f2 = new Float64Array(2); private sf = surfacePoint(); private rest = F4(); private free = F4(); private roadT = F4(); private brakeT = F4(); private wet = F4(); private bang = F4(); private scrapeT = 0; private lifted = false; private fz = F4(); private fs = F4(); private fall = 0;
 
-  constructor(track: Track, p: CarParams = CAR) {
+  constructor(track: Track, p: CarParams = carOn(track.ground)) {
     this.track = track; this.p = p; this.drive = new Powertrain(p); this.body = new Collider(this);
     const a = p.yFront - p.cgY, b = p.cgY - p.yRear, W = p.bodyMass * G; for (let i = 0; i < 4; i++) { this.wx[i] = i & 1 ? p.trackHalf : -p.trackHalf; this.wy[i] = i < 2 ? p.yFront : p.yRear; this.rest[i] = W * (i < 2 ? b : a) / (a + b) / 2; this.free[i] = p.tyreR + (this.rest[i] + p.cornerMass * G) / p.tyreRate; }
   }
@@ -128,6 +128,7 @@ export class Car {
         // the rubber bends until it slides: the force follows after some rolled distance, and a standing car leans on its tyres like on springs
         const X = this.bendX[i] = (this.bendX[i] + DT * slipX) / (1 + DT * Vt / p.relaxX), Y = this.bendY[i] = (this.bendY[i] - DT * Vy) / (1 + DT * Vt / p.relaxY), sx = X / p.relaxX, sy = Y / p.relaxY;
         tyreForce(p, this.grip, sx, sy, N, this.f2); let F1 = this.f2[0], F2 = this.f2[1]; const ax_ = this.useX[i] = sx / this.grip.peakX, ay_ = this.useY[i] = sy / this.grip.peakY; this.use[i] = Math.sqrt(ax_ * ax_ + ay_ * ay_);
+        if (p.dig > 0) { const plough = clamp((-ax_ - 1) * .4, 0, 1); if (plough > 0) F1 -= p.dig * plough * N * (.4 + .6 * Math.max(G_.dirt, G_.soft)) * Math.min(1, Vt * .25); }     // a locked wheel digs in
         if (Vt < 4) { const k = 1 - Vt / 4, lim = this.grip.mu * N; F1 = clamp(F1 + 1500 * slipX * k, -lim, lim); F2 = clamp(F2 - 5000 * Vy * k, -lim, lim); }                  // inner friction of the rubber, matters only when standing
         this.roadT[i] = -F1 * p.tyreR;
         // rolling through mud and water: a push against the movement at the contact

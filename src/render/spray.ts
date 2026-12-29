@@ -1,4 +1,5 @@
 /** What one car throws into the air: the jobs of its wheels (src/fx/emit.ts), what the graphics card holds of the drops and of the mist, the dust after its blows, the flame at its exhaust and the small picture of its mist. The shaders and the passes are in fx.ts. In an online race the opponent has a spray of his own: the same shaders, but "the car" is his (Renderer.rival). */
+import { GROUND } from '../world/grounds';
 import { target } from '../core/gpu';
 import { DROP_JOBS, Emitter, JOB, MOMENTS, SLOT, SLOTS, STRIPS } from '../fx/emit';
 import { CLOUD, CLOUDS, Clouds } from '../fx/clouds';
@@ -8,7 +9,7 @@ import { HDR } from './layouts';
 import type { FrameInput } from './parts';
 import type { Renderer } from './renderer';
 
-export const DROPS = 65536, PUFFS = 16384, STREAKS = 163840, DROP_LIFE = 1.6, PUFF_LIFE = 2.7, WHERE: GPUTextureFormat = 'rg16float', LOW = 6;
+export const DROPS = 65536, PUFFS = 16384, STREAKS = 163840, DROP_LIFE = 1.6, PUFF_LIFE = GROUND === 'gravel' ? 4.3 : GROUND === 'snow' ? 3.5 : 2.7, WHERE: GPUTextureFormat = 'rg16float', LOW = 6;
 
 /** Layouts, and the pictures that all sprays share: the pattern in which the sheets tear, the same smeared, "no bonnet in front". */
 export interface Kit { birth: GPUBindGroupLayout; move: GPUBindGroupLayout; air: GPUBindGroupLayout; draw: GPUBindGroupLayout; pattern: GPUTexture; smeared: GPUTexture; wrap: GPUSampler; none: GPUTexture }

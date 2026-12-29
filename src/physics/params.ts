@@ -9,6 +9,9 @@ export const DT = 1 / HZ;
 
 /** The car (src/content/cars.ts). */
 export const CAR: CarParams = MODEL.physics;
+const onLoose = (kind: 'gravel' | 'snow'): CarParams => ({ ...CAR, ...CAR.on[kind], ai: { ...CAR.ai, ...CAR.on[kind].ai } }), GRAVEL_CAR = onLoose('gravel'), SNOW_CAR = onLoose('snow');
+/** The car on a ground (src/world/grounds.ts). Whatever has no ground (the endless plane of the tests) is tarmac. */
+export const carOn = (ground: unknown): CarParams => ground === 'gravel' ? GRAVEL_CAR : ground === 'snow' ? SNOW_CAR : CAR;
 /** Hands and feet of the driver, see driver.ts. */
 export const HANDS: HandParams = MODEL.hands;
 

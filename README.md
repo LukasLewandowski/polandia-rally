@@ -6,7 +6,7 @@ Rajd w przeglądarce: cztery odcinki po 1,5 km, jeden samochód. Bez instalacji 
 
 | Nordskog | Vinterhei | Skyggedal |
 | --- | --- | --- |
-| ![Nordskog: przez hopę pod niskie słońce](docs/pictures/nordskog_crest.jpg) | ![Vinterhei: otwarty płaskowyż](docs/pictures/vinterhei_view.jpg) | ![Skyggedal: nawrót we mgle o zmierzchu](docs/pictures/skyggedal_hairpin.jpg) |
+| ![Nordskog: szuter, błoto i kamienie spod kół](docs/pictures/gravel_mud.jpg) | ![Vinterhei: ubity śnieg na otwartym płaskowyżu](docs/pictures/snow_far.jpg) | ![Skyggedal: nawrót we mgle o zmierzchu](docs/pictures/skyggedal_hairpin.jpg) |
 
 ## Skąd to jest
 

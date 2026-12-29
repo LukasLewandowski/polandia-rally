@@ -34,6 +34,9 @@ export const OUTSIDE: Readonly<FilmLook> = { ...FILM, ev: 2.48, key: -5.5, contr
 /** The last shot: against the low sun, brighter and warmer. */
 export const FINAL: Readonly<FilmLook> = { ...FILM, ev: -.1, key: -1.5, contrast: 1.45, sat: 1.12, temp: .08, tint: .03, flare: 1, bloom: .045 };
 
+/** The same look for white land: less exposure (stops), a softer print, colder. */
+export const wintry = (l: Readonly<FilmLook>, ev: number): Readonly<FilmLook> => ({ ...l, ev: l.ev + ev, contrast: l.contrast * .86, temp: l.temp - .09, sat: l.sat * .96 });
+
 const KEYS = Object.keys(FILM) as (keyof FilmLook)[];
 
 /** t = 0: a, t = 1: b, in between every number moves evenly. */
