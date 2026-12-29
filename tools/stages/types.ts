@@ -21,6 +21,8 @@ export interface StageDef {
   relief?: number; land?: (s: number, d: number) => number;
   /** share of the plants of a class (1 = as in Trollvei, 2 = twice as many); `s` as second argument for changes along the road */
   plants: Record<string, number | ((s: number, d: number) => number)>;
+  /** low plants on open land, 20 to 130 m beside the road: how many on 100 m², and their size */
+  cover?: Record<string, readonly [number, number]>;
   /** size of the plants of a class */
   size?: Record<string, number>;
   /** 0 = light of the wood as it was baked … 1 = open sky, where trees have gone */
