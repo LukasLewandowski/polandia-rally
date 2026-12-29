@@ -142,7 +142,7 @@
 
 /* ---------------------------------------------------------------- pages */
 .ui::before { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity .3s; background: linear-gradient(90deg, rgba(8, 11, 10, .88), rgba(8, 11, 10, .62) 26%, rgba(8, 11, 10, 0) 60%); }
-.ui:is([data-page=menu], [data-page=pause], [data-page=settings], [data-page=controls], [data-page=besttimes], [data-page=credits], [data-page=finish], [data-page=entry], [data-page=online], [data-page=asked], [data-page=closed])::before { opacity: 1; }
+.ui:is([data-page=menu], [data-page=cup], [data-page=pause], [data-page=settings], [data-page=controls], [data-page=besttimes], [data-page=credits], [data-page=finish], [data-page=entry], [data-page=online], [data-page=asked], [data-page=closed])::before { opacity: 1; }
 .page { position: absolute; pointer-events: auto; animation: page .16s ease-out both; }
 .page.under { display: none; }
 @keyframes page { from { opacity: 0; transform: translateX(-.1rem); } }
@@ -382,6 +382,12 @@
 .card .diff.total { font-size: .42rem; }
 .card .red { color: var(--red); }
 .card .diff small { color: var(--ink); }
+/* the championship: a total can have eight figures */
+.cup > header p { max-width: 7.6rem; font-size: .27rem; line-height: .38rem; text-wrap: balance; }
+.narrow .cup > header p { max-width: 6.7rem; }
+.cupsheet .rows, .cupsheet .foot { grid-template-columns: 1fr 3.4rem 1.1rem; }
+.cupsheet .rows > .next { background: rgba(19, 22, 21, .08); }
+.cupsheet .stamp { top: 1.3rem; }
 .fresh .card .inked { animation: ink .13s calc(.95s + var(--n) * .11s) ease-in both; }
 @keyframes ink { from { opacity: 0; transform: scale(1.18); } }
 .foot { display: grid; grid-template-columns: 1fr 3.1rem 1.5rem; margin-top: .22rem; }

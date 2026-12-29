@@ -49,6 +49,17 @@ The row *Stage and car* stands under *Start stage* and under *Drive again* after
 * The line of the road comes from `public/assets/ui/roads.json`, because `track.pack` of a stage is too large for a card. `node tools/roads.ts` writes it; `npm run stages` does that by itself.
 * A picture that is missing leaves the colours and the number of the car, or the road of the stage on a dark ground.
 
+## Championship
+
+All stages in the order of `STAGES`, in one car, each of them once. The rules are in `src/game/cup.ts` (no page, `test/cup.test.ts`), the pages in `ui.ts`, the paper in `cupsheet.ts`.
+
+* **Kept** in `localStorage` as `rally-one.cup`: car, order of the stages, a time for each one that is over, and `begun` while one is driven. The order is written down at the beginning, so a stage that is added to the game later does not get into a championship that is on. `rally-one.cup.best` holds the best total of every car.
+* **A stage begins with the start clock** and ends at the finish or on the way back to the menu. Left is `MISSED`, 5:00, and nobody who arrives gets more. A page that is loaded again finds `begun` and counts the stage as left (`kept()`), so nothing can be driven twice and a crash does not end the championship.
+* **No restart**: the pause has no entry for it, and `Game.once` switches off the key. *Leave stage* asks first.
+* **After the finish** the list has *Next stage* and *Championship* instead of *Drive again* and *Stage and car*. The time also counts for the best times of the stage.
+* The next stage is another page: `choose(stage, car, true)` loads it with `go=1&cup=1`.
+* `test/ui.html?screen=cup&cup=varg-r4:61.4,x,!`: a time, `x` = not finished, `!` = begun.
+
 ## The race for two
 
 *Race online* in the menu asks: a random opponent or a friend? The entry is only there when the server has rooms.
@@ -113,6 +124,7 @@ Menu, pause and *Race online* say under the title, in low windows in the corner,
 | `times.ts` | best times: the world and this computer |
 | `race.ts` | race for two: the other one on the loading screen, start list, line under the clock, result, *Race again?* |
 | `seek.ts`, `lights.ts`, `roadmap.ts` | the page of the search, the people and the headlights on the map, the big map itself (also on the loading screen) |
+| `cupsheet.ts` | the paper of the championship |
 | `pick.ts`, `pickpage.ts` | the choice of stage and car: its logic without a page (what is chosen, best times, power and weight out of the physics), and the page |
 | `contact.ts`, `bell.ts` | the choice of contact, the sound of the interface |
 | `voice.ts`, `voice_rows.ts`, `voice.css` | voice chat: switch, what the paper says, signs, keys; its settings |
