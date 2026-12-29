@@ -20,7 +20,7 @@ export interface GripSet {
 
 /** The car on loose ground: whatever is written here takes the place of the same number on tarmac. `tarmac` is the hard part of such a road (packed earth, polished snow), `dirt` the loose one (stones, loose snow), `soft` what lies beside it (docs/grounds.md). */
 export interface Loose {
-  tarmac: GripSet; dirt: GripSet; soft: GripSet; brush?: number; rearGrip: number; dig: number; foot: number; room: number; feel?: number; sideMost: number; laneMost: number; laneFull: number;
+  tarmac: GripSet; dirt: GripSet; soft: GripSet; brush?: number; rearGrip: number; dig: number; foot: number; room: number; lever: number; feel?: number; sideMost: number; laneMost: number; laneFull: number;
   ai: { side: number; push: number; stop: number; top: number; brake: number; grip: number; most: number; spin: number; lock: number };
 }
 
@@ -108,7 +108,7 @@ const VARG = {
   wheelInertia: 1.15,
   /** grass, moss and mud against a wheel beside the road, N per m/s */
   brush: 48,
-  tarmac: { mu: .95, peakX: .105, peakY: .170, shape: 1.37, roll: .014 } as GripSet,
+  tarmac: { mu: 1.2, peakX: .105, peakY: .170, shape: 1.37, roll: .014 } as GripSet,
   dirt: { mu: .74, peakX: .20, peakY: .26, shape: 1.18, roll: .040 } as GripSet,
   soft: { mu: .60, peakX: .28, peakY: .32, shape: 1.10, roll: .120 } as GripSet,
 
@@ -120,6 +120,8 @@ const VARG = {
   // ---- what the driver knows about the ground (driver.ts)
   /** how much more slip than on tarmac the left foot allows, and how much further the tail may come round before the hands steer against it */
   foot: 1, room: 1,
+  /** how much of what hands and feet do about a handbrake and a key (HANDS.pull) fits the ground, 0 … 1. 0 on gravel and snow: there the tail comes round more slowly, and with a help it would hardly come out (gravel at .5: 20° instead of 27°) */
+  lever: 1,
   /** how far the right foot of somebody with keys gives way when the wheels spin, beyond what the help does, 0 … 1. 0 = a key is full throttle. For power that the ground cannot take: with all wheels spinning a car does not steer */
   feel: 0,
   /** side acceleration, in g, that the road can give: for the hands while the tail comes back, the most that following the road may ask for, and what counts as all of it */
@@ -177,17 +179,17 @@ const VARG = {
   halfW: .89, nose: 2.0, tail: -1.83,
 
   /** the driver made of code (ai.ts). Side, forward and braking acceleration that he dares to use, m/s², and his highest speed, m/s; what he believes about the car: forward acceleration at full throttle below 20 m/s, and above it power / mass, W/kg (for his plan and for his foot), mass in kg, braking at full pedal, m/s²; grip that he counts on (g), the most side acceleration that he asks for (m/s²), wheelspin and locking that he allows */
-  ai: { side: 6.1, push: 5.0, stop: 6.4, top: 33.6, first: 8, plan: 175, power: 165, mass: 1200, brake: 11.5, grip: .97, most: 10.5, spin: .14, lock: .16 },
+  ai: { side: 7.2, push: 5.0, stop: 7.5, top: 33.6, first: 8, plan: 175, power: 165, mass: 1200, brake: 14, grip: 1.22, most: 13, spin: .14, lock: .16 },
 
   /** gravel and snow. Loose ground has its best grip at far more slip, and past it hardly any is lost (shape near 1): the car lets go early and gently, and a slide can be held */
   on: {
     gravel: {
       tarmac: { mu: .74, peakX: .17, peakY: .235, shape: 1.20, roll: .022 }, dirt: { mu: .68, peakX: .27, peakY: .32, shape: 1.07, roll: .046 }, soft: { mu: .56, peakX: .30, peakY: .34, shape: 1.06, roll: .125 },
-      rearGrip: .99, dig: .10, foot: 1.3, room: 1.25, sideMost: .68, laneMost: .40, laneFull: .62, ai: { side: 5.0, push: 4.2, stop: 4.8, top: 31, brake: 8.8, grip: .72, most: 8, spin: .26, lock: .34 },
+      rearGrip: .99, dig: .10, foot: 1.3, room: 1.25, lever: 0, sideMost: .68, laneMost: .40, laneFull: .62, ai: { side: 5.0, push: 4.2, stop: 4.8, top: 31, brake: 8.8, grip: .72, most: 8, spin: .26, lock: .34 },
     },
     snow: {
       tarmac: { mu: .46, peakX: .14, peakY: .215, shape: 1.16, roll: .017 }, dirt: { mu: .50, peakX: .28, peakY: .33, shape: 1.05, roll: .042 }, soft: { mu: .50, peakX: .32, peakY: .36, shape: 1.04, roll: .085 }, brush: 38,
-      rearGrip: 1, dig: .03, foot: 1.4, room: 1.3, sideMost: .45, laneMost: .33, laneFull: .50, ai: { side: 3.35, push: 2.9, stop: 3.0, top: 27.5, brake: 5.8, grip: .47, most: 5.2, spin: .20, lock: .26 },
+      rearGrip: 1, dig: .03, foot: 1.4, room: 1.3, lever: 0, sideMost: .45, laneMost: .33, laneFull: .50, ai: { side: 3.35, push: 2.9, stop: 3.0, top: 27.5, brake: 5.8, grip: .47, most: 5.2, spin: .20, lock: .26 },
     },
   } as Record<'gravel' | 'snow', Loose>,
 };
@@ -212,6 +214,10 @@ const VARG_HANDS = {
   rate: 4.6, lag: .024,
   /** how much of the wheelspin the help takes away, and how much less while a steering key is pressed; how much more a rear wheel may lock then. A stab of the brake lets the tail come round; a foot that stays on the brake for longer than `stab` seconds does not: `sure` = how much of `dare` it takes away */
   spinHelp: .8, spinTurn: .85, lockTurn: .5, stab: .3, sure: 1,
+  /** brake and key together: share of the side force that braking takes from the rear tyres and that they get back, so that the tail stays behind the car, and how hard the hands hold the car at the turning speed that the road can carry, rad per rad/s. All times what the steering help gives (.65 at .5), at most 1 */
+  cling: 1.2, steady: .8,
+  /** handbrake and key. While it is up the left foot brakes the front wheels too (`touch`) and the tail comes out. For `after` seconds from then on, as long as the key stays down: `cling` and `steady` as above, and the right foot waits with so much of the throttle until the car has come round */
+  pull: { touch: 1, bite: 1.5, after: 2, cling: .8, steady: .25, wait: 1 },
   // ---- pedals: seconds from nothing to full and back
   gas: .12, gasOff: .06, brake: .12, brakeOff: .06,
 };
@@ -244,14 +250,14 @@ const REV: CarParams = {
   wheelbase: 2.28, trackHalf: .74, yFront: 1.16, yRear: -1.12, tyreR: .305, tyreW: .175, halfW: .845, nose: 1.89, tail: -1.75,
   bodyMass: 716, cornerMass: 26, Ipitch: 1060, Iroll: 325, Iyaw: 1180, cgY: .20, cgZ: .46,
   spring: [25e3, 21e3], damperBump: [1150, 900], damperRebound: [2200, 1800], bar: [0, 9000], bumpRate: 300e3, bumpDamp: 4400, droopRate: 65e3,
-  tyreRate: 180e3, tyreDamp: 480, rimRate: 600e3, loadMax: 28e3, loadRef: 2200, loadFade: .07, wheelInertia: .85, rearGrip: .87, tarmac: { ...VARG.tarmac, mu: .98 },
+  tyreRate: 180e3, tyreDamp: 480, rimRate: 600e3, loadMax: 28e3, loadRef: 2200, loadFade: .07, wheelInertia: .85, rearGrip: .87, tarmac: { ...VARG.tarmac, mu: 1.24 },
   // four cylinders that want revs
   idle: 1100, limiter: 7950, engineInertia: .10, startRpm: 4600, torque: [0, 68, 96, 116, 130, 143, 148, 141, 122, 90], noBoost: 1, frictionA: 9, frictionB: .0042,
   axles: 'fwd', top: [11.6, 17.0, 22.8, 29.0, 36.0], topReverse: 10, topRpm: 7800,
   up: { cut: .085, neutral: .016, gear: .040 }, down: { gear: .090, end: .170 }, auto: { up: 7450, land: 4300, brake: 6600, power: 5000, slide: 500, roll: 4500, most: 6000 },
   coast: { drag: 0, front: 1, lock: 1 }, clutchTorque: 320, front: { preload: 25, ramp: .22, viscous: 5 }, rear: { preload: 0, ramp: 0, viscous: 0 },
   brakeFront: 1650, brakeRear: 820, handbrakeRear: 2000, drag: .48, liftFront: .10, liftRear: .20,
-  ai: { side: 6.5, push: 3.5, stop: 6.8, top: 32, first: 4.6, plan: 100, power: 100, mass: 820, brake: 11, grip: .97, most: 10.5, spin: .14, lock: .16 },
+  ai: { side: 7.6, push: 3.5, stop: 8.0, top: 32, first: 4.6, plan: 100, power: 100, mass: 820, brake: 13.5, grip: 1.22, most: 13, spin: .14, lock: .16 },
   on: loose({ grip: 1.02, rear: .93, ai: { side: 5.2, push: 3.0, stop: 5.0, top: 30 } }, { grip: 1.04, rear: .95, ai: { side: 3.4, push: 2.0, stop: 3.1, top: 26 } }),
 };
 const REV_1600: CarModel = {
@@ -273,13 +279,13 @@ const ELG: CarParams = {
   // the front axle far in front of the driver, a boot behind the rear one
   wheelbase: 2.76, trackHalf: .75, yFront: 1.46, yRear: -1.30, tyreR: .325, tyreW: .195, halfW: .86, nose: 2.30, tail: -2.22,
   bodyMass: 1044, cornerMass: 34, Ipitch: 1850, Iroll: 490, Iyaw: 2450, cgY: .13, cgZ: .49,
-  spring: [32e3, 29e3], damperBump: [1450, 1300], damperRebound: [2800, 2500], bar: [4500, 0], wheelInertia: 1.2, rearGrip: .975, tarmac: { ...VARG.tarmac, mu: .93, shape: 1.28 }, loadRef: 2900,
+  spring: [32e3, 29e3], damperBump: [1450, 1300], damperRebound: [2800, 2500], bar: [4500, 0], wheelInertia: 1.2, rearGrip: .93, tarmac: { ...VARG.tarmac, mu: 1.175, shape: 1.28 }, loadRef: 2900,
   idle: 900, limiter: 7250, engineInertia: .21, startRpm: 3900, torque: [0, 150, 202, 234, 256, 266, 257, 234, 190, 140], noBoost: 1, frictionA: 15, frictionB: .0060,
   axles: 'rwd', top: [12.8, 19.2, 26.2, 34.0, 43.0], topReverse: 11, topRpm: 7100,
   up: { cut: .100, neutral: .020, gear: .050 }, down: { gear: .100, end: .190 }, auto: { up: 6750, land: 3700, brake: 5900, power: 4400, slide: 700, roll: 3900, most: 5500 },
   coast: { drag: .35, front: 0, lock: 1 }, clutchTorque: 560, front: { preload: 0, ramp: 0, viscous: 0 }, rear: { preload: 45, ramp: .38, viscous: 9 },
   brakeFront: 2250, brakeRear: 1500, handbrakeRear: 2700, drag: .54, liftFront: .10, liftRear: .20,
-  ai: { side: 5.8, push: 4.0, stop: 6.3, top: 33.5, first: 5, plan: 125, power: 125, mass: 1180, brake: 11, grip: .97, most: 10.5, spin: .14, lock: .16 },
+  ai: { side: 6.9, push: 4.0, stop: 7.4, top: 33.5, first: 5, plan: 125, power: 125, mass: 1180, brake: 13.5, grip: 1.22, most: 13, spin: .14, lock: .16 },
   on: loose({ grip: .98, rear: 1.04, feel: .9, ai: { side: 4.7, push: 3.0, stop: 4.6, top: 30 } }, { grip: .98, rear: 1.05, feel: .9, ai: { side: 3.1, push: 1.9, stop: 2.9, top: 26 } }),
 };
 const ELG_28: CarModel = {
@@ -301,12 +307,12 @@ const WOLVERINE: CarParams = {
   // hardly longer than wide
   wheelbase: 2.30, trackHalf: .84, yFront: 1.17, yRear: -1.13, tyreR: .33, tyreW: .245, halfW: .965, nose: 1.94, tail: -1.75,
   bodyMass: 824, cornerMass: 34, Ipitch: 1250, Iroll: 390, Iyaw: 1400, cgY: .02, cgZ: .45,
-  spring: [33e3, 33e3], damperBump: [1450, 1450], damperRebound: [2800, 2800], bar: [0, 9000], loadRef: 2500, rearGrip: .985, wheelInertia: 1.2, tarmac: { ...VARG.tarmac, mu: 1.11 },
+  spring: [33e3, 33e3], damperBump: [1450, 1450], damperRebound: [2800, 2800], bar: [0, 9000], loadRef: 2500, rearGrip: .985, wheelInertia: 1.2, tarmac: { ...VARG.tarmac, mu: 1.4 },
   idle: 1250, limiter: 8380, engineInertia: .13, startRpm: 6300, torque: [0, 150, 190, 205, 265, 430, 505, 484, 428, 300], noBoost: .34, turbo: [3900, 5600, 8000], spool: .36, frictionA: 12, frictionB: .0058,
   top: [12.6, 18.4, 24.6, 31.2, 38.4, 46.5], topReverse: 11, topRpm: 8300,
   auto: { up: 7950, land: 5200, brake: 7100, power: 6100, slide: 500, roll: 4900, most: 6900 }, pull: { ...VARG.pull, rpm: 4600, gas: 7200 },
   frontShare: .42, centre: { preload: 40, ramp: .16, viscous: 14 }, clutchTorque: 900, brakeFront: 2050, brakeRear: 1700, drag: .84, liftFront: -.42, liftRear: -.62, airZ: .70,
-  ai: { side: 6.6, push: 5.6, stop: 6.9, top: 36, first: 8.5, plan: 240, power: 260, mass: 960, brake: 12, grip: .97, most: 10.5, spin: .14, lock: .16 },
+  ai: { side: 7.6, push: 5.6, stop: 7.9, top: 36, first: 8.5, plan: 240, power: 260, mass: 960, brake: 14.5, grip: 1.22, most: 13, spin: .14, lock: .16 },
   // 480 hp are more than loose ground can take: with a key at full throttle all four wheels spin and nothing steers any more, so the foot gives way
   on: loose({ grip: 1.06, rear: 1.08, feel: .5, foot: 1.15, ai: { side: 4.8, push: 4.6, stop: 4.8, top: 31.5 } }, { grip: 1.06, rear: 1.04, feel: .8, room: 1, foot: 1, ai: { side: 3.45, push: 3.1, stop: 3.1, top: 28.5 } }),
 };

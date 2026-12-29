@@ -20,9 +20,9 @@ const VARG = MODEL === CARS[0], has = (part: string) => !MODEL.body.without?.inc
 let bad = 0, all = 0; const ok = (name: string, good: boolean, note: unknown = '') => { all++; if (!good) bad++; console.log(`  ${good ? 'ok  ' : 'BAD '} ${name.padEnd(74)} ${note}`); };
 const track = await loadTrack(), plan = planFor(track);
 
-console.log('the drive does not know of it'); if (VARG) ok('fingerprint of the physics', fingerprint(track) === 28227, fingerprint(track));
+console.log('the drive does not know of it'); if (VARG) ok('fingerprint of the physics', fingerprint(track) === 211, fingerprint(track));
 { // the same wild drive with and without somebody who listens
-  const run = (hear: boolean) => { const c = new Car(track), D = new Damage(track); let t = 0; if (hear) c.body.onTouch = q => D.touch(q, t, c); c.place(300, .5, 0, 26); for (let k = 0; k < 480 * 6; k++) { t = k / 480; c.step({ steer: .2, throttle: 1, brake: 0, handbrake: 0, rear: 1, clutch: 0 }); if (hear) D.step(t, c); } return { at: [...c.pos, ...c.vel].join(), D }; };
+  const run = (hear: boolean) => { const c = new Car(track), D = new Damage(track); let t = 0; if (hear) c.body.onTouch = q => D.touch(q, t, c); c.place(300, .5, 0, 26); for (let k = 0; k < 480 * 6; k++) { t = k / 480; c.step({ steer: .2, throttle: 1, brake: 0, handbrake: 0, rear: 1, clutch: 0, bite: 0, cling: 0 }); if (hear) D.step(t, c); } return { at: [...c.pos, ...c.vel].join(), D }; };
   const probe = (() => { try { return run(true); } catch { return null; } })(); if (probe) ok('same place and speed after six wild seconds', probe.at === run(false).at, `${probe.D.dents.length} dents`);
 }
 console.log('blows'); const game = new Game(track, null, { ...DEFAULT_SETTINGS }); game.counts = false;

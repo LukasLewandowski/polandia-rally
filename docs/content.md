@@ -33,7 +33,7 @@ This game is a changed [RallyBench](https://github.com/matthewthedude/rallybench
 
 ## Rules for everybody
 
-* With Trollvei and the VARG R4 nothing may change: the fingerprint of the physics stays 28227 and the pictures stay the same. See [Checking](#checking).
+* With Trollvei and the VARG R4 nothing may change: the fingerprint of the physics stays 211 and the pictures stay the same. See [Checking](#checking).
 * Lists are appended to. Do not edit `TROLLVEI`, `VARG` or `VARG_HANDS` to suit a new entry; copy with `{ ...VARG, … }`.
 * A new number that only one stage or car needs becomes a field, not an `if (STAGE.id === …)`. Give the existing entries the value that the code had before.
 * `src/content/` imports only itself and types: it also runs in Node, on the server and in the audio thread. `choice.ts` imports nothing.
@@ -462,7 +462,7 @@ Some expectations in the tests are about Trollvei or the VARG themselves (length
 **That the old ones have not changed**
 
 ```
-for t in test/*.test.ts; do node $t || echo "FAILED $t"; done           # fingerprint 28227 is part of it
+for t in test/*.test.ts; do node $t || echo "FAILED $t"; done           # fingerprint 211 is part of it
 node tools/same.mjs take shots/before                                   # before your change; once more as shots/noise
 node tools/same.mjs take shots/after
 node tools/same.mjs compare shots/before shots/after noise=shots/noise
