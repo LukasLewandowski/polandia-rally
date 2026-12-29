@@ -2,7 +2,7 @@
 import { MODEL } from '../content/cars';
 import { STAGE } from '../content/stages';
 import type { HudState } from '../types';
-import { AUTHOR, LOGO } from './author';
+import { AUTHOR } from './author';
 import { Txt, h, markup } from './dom';
 import { clock, delta, distance, speed, type Units } from './format';
 import type { StageMap } from './map';
@@ -17,10 +17,8 @@ import { keys, pads } from './widgets';
 
 const p = (cls: string, ...t: (string | Node)[]) => h('p', cls, ...t);
 
-/** Link to the page of the author; `before` = words in front of the logo. */
-export function authorLink(before = ''): HTMLAnchorElement { const a = h('a', 'author', before && h('span', '', before), markup(LOGO), h('span', 'who', AUTHOR.name)); a.href = AUTHOR.page; a.target = '_blank'; a.rel = 'noopener'; return a; }
-/** The same link as two lines, large enough for a picture of the screen. ui.ts leaves it on every page and during the drive. */
-export function madeBy(): HTMLAnchorElement { const a = authorLink(); a.classList.add('made'); a.replaceChildren(h('small', '', 'Autor gry'), h('span', 'line', ...a.childNodes)); return a; }
+/** A link in a text; it opens beside the game. */
+const link = (text: string, to: string) => { const a = h('a', '', text); a.href = to; a.target = '_blank'; a.rel = 'noopener'; return a; };
 
 /** The road sign with the name of the stage. */
 export const titleSign = () => signFor(STAGE.texts.name);
@@ -63,7 +61,7 @@ export function controlsPage(race = false, more: Keys[1] = []): HTMLElement {
 }
 
 // ------------------------------------------------------------------ credits
-const CREDITS: [string, string | (() => Node)][] = [['Autor gry', () => authorLink()], ['Film i gra', 'Powstały razem z Claude: najpierw krótki film w Blenderze, potem ten sam odcinek w przeglądarce.'], ['Powierzchnie i niebo', 'Skany z Poly Haven, domena publiczna (CC0). Dziękujemy.'],
+const CREDITS: [string, string | (() => Node)][] = [['Oryginał', () => h('span', '', `Ta gra używa tego, co zrobił ${AUTHOR.fullName}: to zmieniona wersja jego RallyBench. `, link('Zagraj w oryginał', AUTHOR.game), ' albo zobacz ', link('jego repozytorium', AUTHOR.repo), '.')], ['Film i gra', 'Powstały razem z Claude: najpierw krótki film w Blenderze, potem ten sam odcinek w przeglądarce.'], ['Powierzchnie i niebo', 'Skany z Poly Haven, domena publiczna (CC0). Dziękujemy.'],
   ['Cała reszta', 'Auto, kierowca, droga, las, deszcz i dźwięk są narysowane, wymodelowane albo policzone dla tej gry.'], ['Zmyślone', `${MODEL.texts.name}, KESTREL, NORDLYS, HALDEN, ISBRE i FJELLRADIO nie istnieją. Trasa odcinka też: prawdziwa jest tylko nazwa ${STAGE.texts.name}.`]];
 export function creditsPage(): HTMLElement { const l = h('dl'); for (const [who, what] of CREDITS) l.append(h('dt', '', who), h('dd', '', typeof what === 'string' ? what : what())); return h('div', 'body', h('header', '', h('h2', '', 'Twórcy')), l); }
 
@@ -83,7 +81,7 @@ export function card(s: HudState, map: StageMap | null, units: Units, driver = '
   r.splits.forEach((t, i) => { const d = s.splits[i]?.delta; row('', 'Międzyczas ' + (i + 1), map ? distance(map.splits[i] - map.start, units) : '', figures(clock(t, 2, true), n), d == null ? '' : delta(d)); }); if (r.penalties) row('red', 'Kara', '', [inked(h('b', '', `+${r.penalties.toFixed(0)} s`), n)], h('small', '', 'wliczona w czas'));
   row('total', 'Meta', distance(way, units), figures(clock(r.time, 2, true), n), r.previousBest !== null ? delta(r.time - r.previousBest) : '');
   const foot = (a: string, b: string) => h('div', '', h('small', '', a), h('b', '', b)), stamp = r.best ? h('div', 'stamp', r.previousBest === null ? 'Debiut' : 'Rekord') : null; stamp?.style.setProperty('--n', String(n + 1)); const place = ranked ? [foot('Miejsce na świecie', ''), foot('Do pierwszego', ''), foot('Do następnego', '')] : [];
-  paper(document.documentElement); const el = h('div', 'paper card', head('Karta drogowa', driver ? h('span', 'who', 'Kierowca', inked(h('bdi', '', driver), 3)) : STAGE.texts.title, h('span', 'box', NUMBER)), rows, h('div', 'foot', foot('Prędkość maks.', `${speed(r.topSpeed, units)} ${units}`), foot('Średnia', whole ? `${speed(way / Math.max(1, r.time - r.penalties), units)} ${units}` : '–'), foot('Najlepszy czas', best === null ? '–' : clock(best, 2, true)), ...place), h('footer', '', FULL, authorLink('Autor gry')), stamp);
+  paper(document.documentElement); const el = h('div', 'paper card', head('Karta drogowa', driver ? h('span', 'who', 'Kierowca', inked(h('bdi', '', driver), 3)) : STAGE.texts.title, h('span', 'box', NUMBER)), rows, h('div', 'foot', foot('Prędkość maks.', `${speed(r.topSpeed, units)} ${units}`), foot('Średnia', whole ? `${speed(way / Math.max(1, r.time - r.penalties), units)} ${units}` : '–'), foot('Najlepszy czas', best === null ? '–' : clock(best, 2, true)), ...place), h('footer', '', FULL), stamp);
   const fill = (i: number, a: string, b: string) => { place[i].firstElementChild!.textContent = a; place[i].lastElementChild!.replaceChildren(...b ? [inked(h('span', '', b), i + 5)] : []); };
   return { el, text: asText(r, way, units, driver), world(w, known = false) {
     if (!ranked) return; if (!w) { place[0].replaceChildren(h('small', 'later', 'Tabela świata jest teraz niedostępna, najlepszy przejazd wyślemy później.')); place[1].remove(); place[2].remove(); return; }

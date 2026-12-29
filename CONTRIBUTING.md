@@ -8,6 +8,8 @@ Bug reports with a picture are gold. Please add your browser, its version, the g
 npm install
 npm run dev                          # http://localhost:5199, or PORT=5201 npm run dev
 npm run typecheck
+npm run lint
+npm test                             # all tests without a browser; one alone:
 node test/physics.test.ts            # 140 measurements of car, clock and replay, without a browser
 node test/track.test.ts              # the road against the numbers of the film
 node test/scores.test.ts             # the board of times: names, rules, server
@@ -23,7 +25,6 @@ A computer with a stronger graphics card can take the pictures too: see the head
 
 * The numbers of the car: `src/physics/params.ts`. Drive, then run the tests.
 * Look of the picture: `src/render/post/looks.ts`.
-* Your own version of the game: put your name into `src/ui/author.ts`.
 * A page for one part: every part has one in `test/`, so that nobody has to load the whole game to look at a puddle.
 * Phones: the page sends them away, because there are no buttons on the screen and 220 MB are a lot of a data plan. Both can be changed.
 
@@ -37,7 +38,7 @@ A computer with a stronger graphics card can take the pictures too: see the head
 
 ## Before a pull request
 
-1. `npm run typecheck` and the tests above.
+1. `npm run typecheck`, `npm run lint` and `npm test`. GitHub runs them again, and the build. `node test/ui_keys.ts` (the pages of the interface, in Chrome) runs only on your computer.
 2. For anything that can be seen: one picture before, one after, the same address.
 3. `node tools/check_release.mjs`: looks for names, addresses of computers, keys, paths and hidden data in pictures. Your own words can go into `.release-private` (one per line, stays with you).
 4. New data in `public/assets` need the script in `pipeline/` that made them, and a line in [docs/ASSETS.md](docs/ASSETS.md). Data of others need a free licence and a line in [CREDITS.md](CREDITS.md). Files stay below 100 MB, better below 20.

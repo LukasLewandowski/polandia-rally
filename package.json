@@ -18,6 +18,8 @@
     "stages": "node tools/stages/run.ts",
     "dev": "node tools/stages/run.ts needed && vite",
     "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "test": "node tools/stages/run.ts needed && node --test \"test/*.test.ts\"",
     "build": "node tools/stages/run.ts needed && tsc --noEmit && vite build && node tools/manifest.mjs dist/assets drop=car_dummy && node tools/check_release.mjs dist",
     "preview": "vite preview",
     "shot": "node tools/shot.mjs",
@@ -27,6 +29,7 @@
   },
   "devDependencies": {
     "@webgpu/types": "^0.1.74",
+    "oxlint": "^1.99.0",
     "puppeteer-core": "^26.3.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.5"

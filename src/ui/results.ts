@@ -21,5 +21,5 @@ export const day = (t: number) => new Date(t).toLocaleDateString('pl-PL', { day:
 /** The time card as plain text, for the clipboard. */
 export function asText(r: RunResult, way: number, units: Units, name = ''): string {
   const best = r.previousBest !== null ? ` (${r.best ? 'nowy rekord, ' : ''}${delta(r.time - r.previousBest)})` : '';
-  return [`${NAME.toUpperCase()}, ${distance(way, 'km/h')}`, name && `Kierowca ${name}`, `Czas ${clock(r.time, 2, true)}${best}`, r.splits.length ? `Międzyczasy ${r.splits.map(t => clock(t, 2, true)).join('  ')}` : '', r.penalties ? `Kara +${r.penalties.toFixed(0)} s` : '', `Prędkość maks. ${speed(r.topSpeed, units)} ${units}`, `Autor gry: ${AUTHOR.name}`, location.protocol === 'https:' ? addressOf() : ''].filter(Boolean).join('\n');
+  return [`${NAME.toUpperCase()}, ${distance(way, 'km/h')}`, name && `Kierowca ${name}`, `Czas ${clock(r.time, 2, true)}${best}`, r.splits.length ? `Międzyczasy ${r.splits.map(t => clock(t, 2, true)).join('  ')}` : '', r.penalties ? `Kara +${r.penalties.toFixed(0)} s` : '', `Prędkość maks. ${speed(r.topSpeed, units)} ${units}`, `Autor oryginału: ${AUTHOR.fullName}`, location.protocol === 'https:' ? addressOf() : ''].filter(Boolean).join('\n');
 }

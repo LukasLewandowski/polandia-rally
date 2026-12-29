@@ -10,6 +10,7 @@ import { Game } from '../src/game/game.ts';
 import { CARS, MODEL } from '../src/content/cars.ts';
 import { bend, MOVED } from '../src/content/shape.ts';
 import { DEFAULT_SETTINGS } from '../src/types.ts';
+import { SLACK } from './slack.lib.ts';
 
 /** Places are written down as on the VARG; on another car (RALLY_CAR) they lie where bend() puts them. */
 const VARG = MODEL === CARS[0], NOSE = bend(0, 1.938, .676)[1] - 1.938;
@@ -36,7 +37,7 @@ console.log('the bonnet'); { const shut = after('front:5'), a = leaksOf(shut.S, 
 { const { S, t } = after('front:28'), g = S.fate[ID.bonnet].gone, L = leaksOf(S, t), before = leaksOf(S, g - 1e-3); ok('off after a heavy blow: the open bay, upwards', g <= t && !kind(L, 'bonnet').length && sum(kind(L, 'open bay'), 'stand') > .7 && kind(L, 'open bay').every(l => l.out[2] > .9 && l.a[2] > .6 && l.a[2] < .85), `${kind(L, 'open bay').length} rows, ${n(sum(kind(L, 'open bay'), 'stand'))}`); ok('… and not before it is off', kind(before, 'front edge').length === 4 && !kind(before, 'open bay').length); }
 
 console.log('time'); { const { S, t } = after('front:16:.2'), once = JSON.stringify(leaksOf(S, t)); leaksOf(S, .2); ok('the same at the same moment, whatever was asked before', JSON.stringify(leaksOf(S, t)) === once); const T = S.dents[0].t0, y = (t: number) => Math.min(...kind(leaksOf(S, t), 'front edge').map(l => Math.min(l.a[1], l.b[1]))); ok('they move with the metal while the dent grows', y(T - .01) > 1.88 + NOSE && y(T + .03) > y(T + .5) + .02 && y(T + .03) < 1.88 + NOSE, `${n(y(T - .01))} → ${n(y(T + .03))} → ${n(y(T + .5))} m`);
-  const from = performance.now(); for (let k = 0; k < 300; k++) leaksOf(S, t); const ms = (performance.now() - from) / 300; ok('quick enough for every blow', ms < 3, `${n(ms, 2)} ms with ${S.dents.length} dents`); }
+  const from = performance.now(); for (let k = 0; k < 300; k++) leaksOf(S, t); const ms = (performance.now() - from) / 300; ok('quick enough for every blow', ms < 3 * SLACK, `${n(ms, 2)} ms with ${S.dents.length} dents`); }
 
 console.log('the upper side of the car'); {
   const { nx, ny, x0, y0, step } = TOP, file = (path: string) => new Uint8Array(fs.readFileSync(new URL('../' + path, import.meta.url))), pack = (name: string) => parsePack<any>(file(`public/assets/car/${name}.pack`), name);
@@ -66,6 +67,6 @@ console.log('the upper side of the car'); {
   // the glass, out of the numbers of the wiper
   { const { S, t } = after(''), o = topOf(S, t), G = JSON.parse(new TextDecoder().decode(file('src/rain/surface.json'))), row = (c: number[], b: number) => c.reduceRight((s, x) => s * b + x, 0), value = (p: { kind: string; c: number[][] }, a: number, b: number) => { const s = p.c.map(c => row(c, b)).reduceRight((s, x) => s * (p.kind === 'full' ? a : a * a) + x, 0); return p.kind === 'odd' ? s * a : s; }; let worst = 0; for (let a = -550; a < 551; a += 50) for (let b = 80; b < 721; b += 40) { const [x, y, z] = G.pos.map((p: any) => value(p, a / G.scale[0], b / G.scale[1])); worst = Math.max(worst, Math.abs(height(o, x, y) - z)); } ok('the windscreen lies on its glass', worst < .03, `${n(worst * 100, 1)} cm at most`); }
   { const { S, t } = after('front:5'), o = new Float32Array(nx * ny).fill(9), late = topOf(S, Infinity), now = topOf(S, t, o); ok('writes into the given array; t may be Infinity: what has not happened by then never does', now === o && late.every((z, k) => Math.abs(z - o[k]) < 1e-3) && kind(leaksOf(S, Infinity), 'front edge').length === 4); }
-  { const { S } = after('front:16:.2'), o = new Float32Array(nx * ny); topOf(S, Infinity, o); const from = performance.now(); for (let k = 0; k < 300; k++) topOf(S, Infinity, o); const ms = (performance.now() - from) / 300; ok('quick enough for every blow', ms < 1.5, `${n(ms, 2)} ms with ${S.dents.length} dents`); }
+  { const { S } = after('front:16:.2'), o = new Float32Array(nx * ny); topOf(S, Infinity, o); const from = performance.now(); for (let k = 0; k < 300; k++) topOf(S, Infinity, o); const ms = (performance.now() - from) / 300; ok('quick enough for every blow', ms < 1.5 * SLACK, `${n(ms, 2)} ms with ${S.dents.length} dents`); }
 }
 console.log(`\n${all - bad} of ${all} fine`); if (bad) (globalThis as any).process.exitCode = 1;

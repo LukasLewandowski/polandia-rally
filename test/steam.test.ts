@@ -7,6 +7,7 @@ import { TOP, leaksOf, type Leak } from '../src/fx/leaks.ts';
 import { BLOCK, CELLS, LIFE, NOZZLE, PARCELS, PAST, RATE, ROWS, SETS, STRANDS, Steam, type Broken } from '../src/fx/steam.ts';
 import { Game } from '../src/game/game.ts';
 import { DEFAULT_SETTINGS } from '../src/types.ts';
+import { SLACK } from './slack.lib.ts';
 
 let bad = 0, all = 0; const ok = (name: string, good: boolean, note: unknown = '') => { all++; if (!good) bad++; console.log(`  ${good ? 'ok  ' : 'BAD '} ${name.padEnd(74)} ${note}`); }, n = (x: number, k = 2) => x.toFixed(k);
 const track = await loadTrack(), game = new Game(track, null, { ...DEFAULT_SETTINGS }), G = game as any, I = game.input as any, steam = new Steam(), wind = [.8, .3, 0], eye = mat4.create(), tan = [.9, .51] as const, POSE = 12, HEAD = BLOCK - PAST * POSE; game.counts = false; I.poll = () => { I.actions.clear(); };
@@ -57,5 +58,5 @@ console.log('time'); { start(18, 'front:12'); go(1.4, .5); go(3, 0, 1); const en
 { let other = 0, count = 0; for (const [v, blow] of [[0, 'front:12'], [18, 'front:12'], [8, 'front:28']] as const) { start(v, blow); go(3.2, v ? .4 : 0, 0, () => { const c = own(), a = see(c), fresh = new Steam(); if (!a || !fresh.set(c, wind, look(c), tan[0], tan[1], false)) return; count++; if (!same(a, [fresh.f, fresh.nozzles, fresh.top])) other++; }); } ok('nothing is left over from the picture before', !other && count > 400, `${count} pictures`); }
 { start(18, 'front:12'); go(1.5, .5); const t = game.tape.seconds; game.reset(); go(.4); const f = see()?.[0]; ok('put back on the road: no trail to the old place', !!f && f[14] < .5, `it begins anew ${n(f?.[14] ?? 9)} s ago, ${game.tape.jumps.length} leaps on the tape of ${n(t, 1)} s`); }
 { const c = { ...own(), past: null }; ok('a car without a tape steams too', see(c) !== null); }
-{ start(18, 'front:12'); go(2, .5); const c = own(), L = look(c); steam.set(c, wind, L, tan[0], tan[1], false); let ms = 99; for (let j = 0; j < 20; j++) { const t0 = performance.now(); for (let k = 0; k < 20; k++) steam.set(c, wind, L, tan[0], tan[1], false); ms = Math.min(ms, (performance.now() - t0) / 20); } ok('it takes next to no time', ms < .3, `${n(ms, 3)} ms per picture`); }
+{ start(18, 'front:12'); go(2, .5); const c = own(), L = look(c); steam.set(c, wind, L, tan[0], tan[1], false); let ms = 99; for (let j = 0; j < 20; j++) { const t0 = performance.now(); for (let k = 0; k < 20; k++) steam.set(c, wind, L, tan[0], tan[1], false); ms = Math.min(ms, (performance.now() - t0) / 20); } ok('it takes next to no time', ms < .3 * SLACK, `${n(ms, 3)} ms per picture`); }
 console.log(`\n${all - bad} of ${all} fine`); if (bad) (globalThis as any).process.exitCode = 1;
