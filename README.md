@@ -32,6 +32,7 @@ The *Stage and car* row is right under *Start stage* in the menu. It opens a pag
 | Sto Zakrętów ("a hundred bends") | wet tarmac |
 | Salmopol | dry tarmac |
 | Biebrza | mud |
+| Jura | dry gravel |
 
 The names come from Poland, the roads themselves are invented. In addresses and in the code the stages keep their old identifiers: `trollvei`, `nordskog`, `vinterhei`, `skyggedal`.
 
@@ -53,7 +54,7 @@ This is a modified version of RallyBench, which Matthew Abides made together wit
 What we changed:
 
 * stages and cars are data in `src/content/`, so more can be added: [docs/content.md](docs/content.md);
-* five new stages put together from the data of the first one: Stańczyki, Jakuszyce, Sto Zakrętów, Salmopol and Biebrza ([docs/stages.md](docs/stages.md));
+* six new stages put together from the data of the first one: Stańczyki, Jakuszyce, Sto Zakrętów, Salmopol, Biebrza and Jura ([docs/stages.md](docs/stages.md));
 * the interface is in English and Polish, and the stages have Polish names;
 * best time, ghost and record are separate for every stage and car;
 * the world table of times, the online race and the request to follow the author are hidden (`src/content/features.ts`), and the link to the author's profile is gone from the screen: the *Credits* page names the original game and its repository. Times stay on your computer.
@@ -104,7 +105,7 @@ npm run stages           # makes the three new stages again (dev, test and build
 
 Useful addresses:
 
-* `/?stage=ID&car=ID` chooses stage and car without the menu: `trollvei`, `nordskog`, `vinterhei`, `skyggedal`, `salmopol`, `biebrza` and `varg-r4`, `rev`, `elg`, `jerv`,
+* `/?stage=ID&car=ID` chooses stage and car without the menu: `trollvei`, `nordskog`, `vinterhei`, `skyggedal`, `salmopol`, `biebrza`, `jura` and `varg-r4`, `rev`, `elg`, `jerv`,
 * `/?lang=pl` or `/?lang=en` sets the language,
 * `/?auto=1` lets the computer drive,
 * `/?film=150` shows frame 150 of the film that the game grew out of.
