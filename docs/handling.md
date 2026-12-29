@@ -11,6 +11,7 @@ Nobody can judge a car by numbers alone, but a hundred beginners cannot be asked
 | `node test/feel.ts [n=100] [help=0,.5,1] [fps=30] [jitter=.5] [gearbox=manual]` | who arrives, time, resets, hits, metres beside the road, spins, the longest stand; `map=1`: where |
 | `node test/feel.slides.ts [help=.5]` | five ways into a slide on an endless plane: angle, how long, does it swing over to the other side afterwards |
 | `node test/feel.slides.ts bends=1` | a robot with keys that wants to go through six bends of the stage sideways |
+| `node test/feel.bend.ts [car=varg-r4,rev,elg,jerv] [v=70,100]` | too fast into a bend: how many metres until the car goes 30° and 60° another way, with the foot off, brake, handbrake or gas; says whether the goals below are met |
 | `node test/feel.steps.ts` | what a short tap and a held key do, at six speeds |
 | `node test/feel.input.ts` | keyboard and gamepad, from the event to the front wheels |
 
@@ -18,7 +19,75 @@ All of them take `set=h.catch:.5,p.tarmac.mu:.9` to try other numbers of `HANDS`
 
 ## Before and after
 
-The same 100 people per line. "Before" is the first car: safe, but it ran as if on rails.
+Two rounds. The first one made slides possible, the second one gave more grip and made brake and handbrake help.
+
+### Second round: grip on tarmac, brake and handbrake
+
+A player said: too little grip on tarmac, very easy to fly off the road in a bend, and neither the brake nor the handbrake helps much to stay on it. `feel.bend.ts` agreed: with brake and key the VARG needed more road for the first 30° than with the foot off, and with the handbrake 60 to 80 % more for 60°.
+
+Goals, for every car, on tarmac, with keys and help .5, from 70 and from 100 km/h (`cars.test.ts` holds them):
+
+* brake and key: 30° in at most 90 % and 60° in at most 80 % of the metres with the foot off, without a spin
+* handbrake for half a second, then gas: 60° in fewer metres than with the foot off, and the tail does not swing over. Whoever goes on holding it turns the car round
+
+Metres of the VARG until its way has turned by 30° / 60°:
+
+| | 70 km/h before | after | 100 km/h before | after |
+|---|---|---|---|---|
+| foot off | 22 / 32 | 19 / 27 | 44 / 66 | 37 / 55 |
+| brake held | 24 / 26 | 16 / 20 | 47 / 53 | 32 / 40 |
+| handbrake .5 s, then gas | 26 / 56 | 17 / 25 | 60 / 106 | 35 / 53 |
+
+All cars, in % of the metres with the foot off (brake: 30° / 60°, handbrake: 60°):
+
+| | `tarmac.mu` | brake, 70 km/h | brake, 100 km/h | handbrake, 70 km/h | handbrake, 100 km/h |
+|---|---|---|---|---|---|
+| goal | | 90 / 80 | 90 / 80 | below 100 | below 100 |
+| VARG | .95 → 1.2 | 107 / 83 → 84 / 74 | 107 / 80 → 86 / 73 | 179 → 94 | 160 → 96 |
+| REV | .98 → 1.24 | 89 / 76 → 81 / 67 | 116 / 81 → 85 / 68 | 150 → 87 | 144 → 90 |
+| ELG | .93 → 1.175 | 97 / 79 → 82 / 71 | 108 / 82 → 88 / 76 | 122 → 90 | 120 → 96 |
+| JERV | 1.11 → 1.4 | 89 / 80 → 83 / 71 | 105 / 80 → 85 / 71 | 216 → 90 | 252 → 87 |
+
+People, 100 per line, VARG on Trollvei:
+
+| help | people | middle time | in 110 s | resets | beside the road |
+|---|---|---|---|---|---|
+| 0 | never played | 121 → 110 s | 25 → 46 % | 1.3 → 1.1 | 448 → 352 m |
+| 0 | sometimes | 98 → 83 s | 84 → 99 % | 1.0 → .6 | 363 → 227 m |
+| 0 | good | 92 → 74 s | 92 → 100 % | 1.2 → .8 | 288 → 149 m |
+| .5 (as set) | never played | 85 → 67 s | 89 → 99 % | .7 → .1 | 200 → 49 m |
+| .5 | sometimes | 74 → 57 s | 100 → 100 % | .4 → 0 | 180 → 6 m |
+| .5 | good | 69 → 54 s | 100 → 100 % | .5 → .1 | 149 → 32 m |
+| 1 | never played | 80 → 67 s | 96 → 100 % | .4 → .1 | 152 → 38 m |
+| 1 | sometimes | 69 → 57 s | 100 → 100 % | .4 → 0 | 136 → 5 m |
+| 1 | good | 62 → 54 s | 100 → 100 % | .3 → 0 | 112 → 30 m |
+
+Why 1.2: people who never played spend 119 m beside the road at .95, 89 at 1.05, 71 at 1.1, 63 at 1.15, 56 at 1.2, 47 at 1.25 and 52 at 1.3 (help .5, other people than above). From 1.2 on hardly anything is won. The numbers of hands and feet do as much as the grip: 1.2 without them gives 125 m.
+
+Slides on purpose are still there. Largest angle at 60 / 80 / 100 km/h, help .5, VARG:
+
+| | before | after |
+|---|---|---|
+| key and full throttle | 26 / 24 / 21° | 30 / 27 / 25° |
+| foot off the throttle and key | 13 / 19 / 20° | 13 / 22 / 24° |
+| stab of the brake and key | 18 / 17 / 16° | 19 / 16 / 16° |
+| flick to the other side first | 15 / 18 / 21° | 14 / 18 / 22° |
+| handbrake for .4 s and key | 29 / 33 / 37° | 25 / 31 / 30° |
+
+The robot that goes through 30 bends sideways enters them at a speed set for the old grip (`press=.72`). At the same share of the new one (`press=.9`):
+
+| | through on the road | spins | angle on average |
+|---|---|---|---|
+| VARG | 26 → 21 | 0 → 3 | 25 → 29° |
+| REV | 18 → 15 | 0 → 2 | 20 → 24° |
+| ELG | 24 → 23 | 1 → 3 | 30 → 28° |
+| JERV | 18 → 15 | 3 → 7 | 27 → 33° |
+
+So a slide through a bend is a little harder to place than it was. At the old speed only 13 of 30 work with the VARG: it turns tighter than the robot expects and leaves the road on the inside.
+
+### First round: slides
+
+The same 100 people per line. "Before" is the first car: safe, but it ran as if on rails. These numbers are from before the second round.
 
 | help | people | middle time | in 110 s | resets | beside the road |
 |---|---|---|---|---|---|
@@ -45,24 +114,32 @@ Slides on purpose at 80 km/h with help .5, largest angle:
 | handbrake for .4 s and key | 22° | 33° |
 | bends of the stage, sideways and on the road | 22 of 30, 13° on average | 26 of 30, 25° |
 
-After letting go the tail is back in .7 to .9 s and does not swing over to the other side.
+After letting go the tail was back in .7 to .9 s, today in .5 to .8 s, and it does not swing over to the other side.
 
 ## What made the difference
 
 1. **A key asks for side force, not for a turning speed.** The first car held the turning speed that the road could carry, which is exactly what keeps a tail from coming out. Now the front wheels point where the front axle goes, the key adds the slip.
 2. **The help catches late and gently.** It steers against the slide only from an angle on (`catchFrom`, more with a key into the slide: `dare`) and does the rest by calming the car once no key is pressed (`calmHelp`). Strong catching looked safe and was worse for everybody: it threw the car over to the other side.
 3. **The front axle holds against the rear one while the tail comes back** (`hold`, `back`, `meet`), so it does not whip.
-4. **A stab of the brake turns the car in, a brake that stays down keeps it straight** (`stab`, `sure`). Beginners keep brake and key down together: that used to turn the car by up to 60°, now it stays under 30°.
+4. **A stab of the brake lets the tail come round, a brake that stays down does not** (`stab`, `sure`). Beginners keep brake and key down together: that used to turn the car by up to 60°.
 5. **The wheel in the picture is slower than the front wheels** (`src/physics/hands.ts`): the car answers in the first picture after the key, hands and arms follow as fast as hands can.
+6. **A nose that comes round too fast makes the way longer.** That was why brake and handbrake did not help: the nose turned faster than the way of the car could follow, the tail went out, the hands steered against it, and for half a second the car went straight on. So with brake and key the rear tyres get back the side force that braking takes from them (`cling`), and the hands never turn the car faster than the road can carry (`steady`). Both together: with neither, 30° takes 110 % of the metres with the foot off, with one of them 91 or 100 %, with both 86 % (VARG, 100 km/h). More bite for the front tyres while braking was tried and was not needed.
+7. **The handbrake brakes in front too, and the gas waits** (`pull`). While it is up the left foot brakes the front wheels, which keep their side force, and the tail comes out. Afterwards the tail is held as in 6, and the right foot stays off for up to two seconds, as long as the key is down: full throttle at once pushed the car wide. A key against the slide, or none, ends that. It is physics bent for fun; without help (0) none of 6 and 7 is there.
+8. **Only on tarmac does the handbrake get that help** (`lever`: 1, on gravel and snow 0). There the tail comes round more slowly, and with the help it hardly came out: 20° instead of 27° on gravel with half of it. The help of the brake works on all grounds.
 
 ## Turning the numbers
 
 | the car … | try |
 |---|---|
-| does not want to slide | `slip` up to 1.35; after a stab of the brake `lockTurn` up (1.5: 24° instead of 17°) |
+| does not want to slide | `slip` up to 1.35; after a stab of the brake `lockTurn` up (1.5: 23° instead of 16°) |
 | comes round too far with the handbrake | `catchFrom` and `dare` down |
 | snaps back, or floats after the slide | `back`, seconds until the tail is in line: 1.2 turns it back at 18°/s, .8 at 25, .5 at 36 |
 | turns round when the brake is held in a bend | `sure` up, `stab` down |
+| goes straight on with brake and key | `cling` and `steady` up |
+| does not come round with the handbrake | `pull.touch` and `pull.bite` up |
+| runs wide after the handbrake | `pull.wait` up, `pull.after` longer; `pull.cling` and `pull.steady` when the tail stays out |
+| feels like on rails after the handbrake | `lever` of the car, or of the ground, down |
+| flies off the road everywhere | `tarmac.mu` of the car. The computer does not notice by itself: `ai.side`, `stop`, `brake`, `grip`, `most` go along |
 | weaves while no key is pressed | `calmHelp` up |
 | jumps at short taps | `press`, `pressFast` up |
 

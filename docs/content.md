@@ -281,6 +281,7 @@ const KITE: CarModel = {
 | `tarmac`, `dirt`, `soft` | a `GripSet` for each ground: `mu` friction, `peakX` and `peakY` slip at the peak along and across, `shape` loss beyond it (1 none, 1.5 a third), `roll` rolling resistance as a share of the load. `track.pack` says how much of each is under a wheel |
 | `dig` | a sliding wheel pushes a wedge of loose ground ahead: braking force that this adds, as a share of the load, for a wheel that stands still. 0 on tarmac |
 | `foot`, `room` | what the driver allows: wheelspin, and how far the tail comes round before the hands steer against it. 1 on tarmac |
+| `lever` | how much hands and feet help with a handbrake and a key (`HANDS.pull`), 0 … 1. 1 on tarmac, 0 on gravel and snow |
 | `sideMost`, `laneMost`, `laneFull` | side acceleration in g: what the road can give while the tail comes back; the most that following the road may ask for; what counts as all of it |
 | `ai.grip`, `most`, `spin`, `lock` | the computer: grip it counts on (g), most side acceleration it asks for (m/s²), wheelspin and locking it allows |
 | `on.gravel`, `on.snow` | the same fields for the other two grounds, see [below](#on-gravel-and-snow) |

@@ -15,7 +15,7 @@ One word per stage, `ground` in `src/content/stages.ts`, says what the road is m
 
 ## How it works
 
-**Tarmac is not touched.** Its shaders are the same letter for letter, its grip numbers, its random numbers and its sound too. Tests hold all of that. A change that is meant for gravel or snow and moves tarmac is a mistake.
+**Gravel and snow do not touch tarmac.** Its shaders are the same letter for letter, its random numbers and its sound too, and its grip numbers stand apart from theirs. Tests hold all of that. A change that is meant for gravel or snow and moves tarmac is a mistake. The other way round as well: when tarmac got more grip later (`tarmac.mu` 1.2 instead of .95, see [handling.md](handling.md)), the grip of the loose grounds stayed. Snow has less than half the grip of tarmac since then.
 
 **Shape.** `lift()` in `src/world/grounds.ts` lays a relief on the stage: worn tracks, ridge, berms, or packed snow and banks. It gives two heights: `seen` for the eye and `firm` for the wheels, which sink into loose things. `src/render/shape.ts` moves the meshes once while loading; `Track.height` adds `firm`. The function uses only + − × ÷ and whole numbers, so every browser gets the same physics.
 
@@ -39,6 +39,7 @@ One word per stage, `ground` in `src/content/stages.ts`, says what the road is m
 | more bite under braking with standing wheels | `dig` |
 | a tail that comes round more easily | `rearGrip` below 1 |
 | longer slides before the hands steer against them | `room`; `foot` for wheelspin |
+| a handbrake that turns the car in as on tarmac | `lever`, 0 … 1. It is 0 here: with it the tail hardly comes out |
 | a faster or braver computer | `on.….ai`: `side`, `stop`, `top`, `grip`. Check with `test/grounds.test.ts` that it still arrives without a hit |
 | more dust or powder; how long it hangs | `LOOSE.….dust`; `PUFF_LIFE` in `src/render/spray.ts` |
 | more stones and mud | `LOOSE.….bits`, `drops` |
@@ -54,11 +55,11 @@ VARG R4 on Trollvei, `node test/grounds.test.ts`:
 
 | | tarmac | gravel | snow |
 |---|---|---|---|
-| computer, whole stage | 57.1 s | 63.9 s | 75.7 s |
-| 100 to 0 km/h with the brake key | 43.0 m | 53.7 m | 79.5 m |
-| steady circle | 0.78 g | 0.55 g | 0.37 g |
-| how fast a slide grows | 51 °/s | 38 °/s | 28 °/s |
-| back in line after a slide | 0.82 s | 0.89 s | 1.12 s |
+| computer, whole stage | 53.8 s | 63.9 s | 75.7 s |
+| 100 to 0 km/h with the brake key | 35.0 m | 53.7 m | 79.5 m |
+| steady circle | 0.97 g | 0.55 g | 0.37 g |
+| how fast a slide grows | 57 °/s | 38 °/s | 28 °/s |
+| back in line after a slide | 0.65 s | 0.89 s | 1.12 s |
 
 What a picture costs the graphics card, Trollvei from s = 10 to 300, 1920 × 1080, quality high, Apple M4 Pro, 20 pictures a second, `node tools/bench.mjs hz=20 scale=1 s=10 to=300 seconds=11 cam=cockpit "more=&ground=gravel"`:
 

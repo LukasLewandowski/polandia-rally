@@ -1,5 +1,5 @@
 /** Too fast into a bend: what still helps? Somebody with keys comes along straight on, holds the key from t = 0 on and does something with the feet, on an endless plane. Metres forward until the way of the car (not its nose) has turned by 30° and by 60°: that is the road one needs.
- *    node test/feel.bend.ts [help=.5] [v=70,100] [car=varg-r4,rev,elg,jerv] [ground=tarmac] [set=p.tarmac.mu:.95,h.bite:0]     every car in a process of its own
+ *    node test/feel.bend.ts [help=.5] [v=70,100] [car=varg-r4,rev,elg,jerv] [ground=tarmac] [set=p.tarmac.mu:.95,h.cling:0]     every car in a process of its own
  * slide = largest angle between the nose and the way until 60°; km/h = speed then. over = the key is let go at 60°: how far the tail swings over to the other side; back = seconds until the slide is under 3°
  * What has to be so: brake and key 30° in at most 90 % and 60° in at most 80 % of the metres with the foot off, handbrake for half a second and then gas 60° in fewer of them, and neither spins; `goals` says it, cars.test.ts holds it. */
 // @ts-nocheck – runs in Node, and the project does without the types of Node
