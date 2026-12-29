@@ -249,7 +249,7 @@ const WOLVERINE: CarParams = {
   ...VARG,
   bodyMass: 824, cornerMass: 34, Ipitch: 1250, Iroll: 390, Iyaw: 1400, cgY: .02, cgZ: .45,
   spring: [33e3, 33e3], damperBump: [1450, 1450], damperRebound: [2800, 2800], bar: [0, 3000], loadRef: 2500, rearGrip: .985, wheelInertia: 1.2, tarmac: { ...VARG.tarmac, mu: 1.08 },
-  idle: 1250, limiter: 8380, engineInertia: .13, startRpm: 6300, torque: [0, 62, 98, 140, 250, 430, 505, 484, 428, 300], noBoost: .34, turbo: [3900, 5600, 8000], spool: .36, frictionA: 12, frictionB: .0058,
+  idle: 1250, limiter: 8380, engineInertia: .13, startRpm: 6300, torque: [0, 150, 190, 205, 265, 430, 505, 484, 428, 300], noBoost: .34, turbo: [3900, 5600, 8000], spool: .36, frictionA: 12, frictionB: .0058,
   top: [12.6, 18.4, 24.6, 31.2, 38.4, 46.5], topReverse: 11, topRpm: 8300,
   auto: { up: 7950, land: 5200, brake: 7100, power: 6100, slide: 500, roll: 4900, most: 6900 }, pull: { ...VARG.pull, rpm: 4600, gas: 7200 },
   frontShare: .42, centre: { preload: 40, ramp: .16, viscous: 14 }, clutchTorque: 900, brakeFront: 2050, brakeRear: 1700, drag: .84, liftFront: -.42, liftRear: -.62, airZ: .70,

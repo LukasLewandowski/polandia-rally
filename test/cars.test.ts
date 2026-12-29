@@ -18,6 +18,7 @@ async function measure() {
   o.mass = CAR.bodyMass + 4 * CAR.cornerMass; o.power = Math.max(...CAR.torque.flatMap((a, i, T) => i + 1 < T.length ? [0, .25, .5, .75].map(k => { const n = (i + k) * 1000; return n > CAR.limiter ? 0 : (a + (T[i + 1] - a) * k) * n * Math.PI / 30; }) : [])) / 735.5; o.front = (CAR.cgY - CAR.yRear) / CAR.wheelbase;
   // ---- the straight: away from the start line, top speed, brakes
   { const c = new Car(plane()), d = new Driver(c), i = newInput(); c.place(0, 0); i.throttle = i.clutch = 1; for (let k = 0; k < 2 * HZ; k++) c.step(d.step(i, KEYS)); i.clutch = 0; const t = c.t, y = c.pos[1]; while (c.t - t < 45) { c.step(d.step(i, KEYS)); if (!o.t60 && c.speed > 60 / 3.6) o.t60 = c.t - t; if (!o.t100 && c.speed > 100 / 3.6) o.t100 = c.t - t; if (!o.t400 && c.pos[1] - y > 400) o.t400 = c.t - t; } o.top = c.speed * 3.6; }
+  { const c = new Car(plane()), d = new Driver(c), i = newInput(); c.place(0, 0); i.throttle = 1; while (c.speed < 1 && c.t < 9) c.step(d.step(i, KEYS)); o.off = c.t; }
   { const c = new Car(plane()), d = new Driver(c), i = newInput(); c.place(0, 0, 0, 100 / 3.6); const y = c.pos[1]; i.brake = 1; let n = 0; while (c.speed > .2 && n++ < HZ * 9) c.step(d.step(i, KEYS)); o.stop = c.pos[1] - y; o.aside = Math.abs(c.pos[0]); }
   // foot down at 2400 rpm in the third gear: what the engine does low down, and when half of its best push is there
   { const c = new Car(plane()), con = newControls(), w = 2400 / CAR.topRpm * CAR.top[2]; c.place(0, 0, 0, w); c.drive.reset(2400, 3); con.throttle = 1; const A = []; for (let k = 0; k < HZ * 20 && c.drive.rpm < CAR.limiter - 250; k++) { c.step(con); if (k > 100) A.push([c.drive.rpm, c.acc[1], c.t]); } const best = Math.max(...A.map(q => q[1])), at = A.find(q => q[1] > best / 2); o.wakes = at[0]; o.waits = at[2]; o.push = best; o.below = Math.max(...A.filter(q => q[0] < 3900).map(q => q[1])) / best; }
@@ -75,6 +76,8 @@ for (const m of L) {
   ok(`${m.id}: with keys at 80 % of his pace, five people, nobody spins or is put back`, m.keys.every(k => k.done && !k.spins && !k.resets) && pace >= .8, `${n(100 * pace, 0)} %, slides up to ${n(Math.max(...m.keys.map(k => k.slide)), 0)}°`);
   ok(`${m.id}: the same time at 30, 60, 144 and uneven pictures a second`, m.rates.every(t => t > 0) && spread < 1e-3, `${n(m.rates[0], 3)} s, ${n(spread * 1e6, 1)} µs apart`);
   ok(`  and keys pressed at the same times lead to the same place`, far < 1e-6 && m.keyed[0][0] > 60, `${n(far * 1e6, 3)} µm apart`);
+  // after a reset the engine idles: a car that needs long to wake up is taken for a stuck one and is put back again and again
+  ok(`${m.id}: moves off at once with the engine idling`, m.off < .75, `1 m/s after ${n(m.off, 2)} s`);
   ok(`${m.id}: brakes in its lane`, m.aside < .6, `${n(m.aside, 2)} m to the side`);
   ok(`${m.id}: as many ratios, teeth, cylinders as the parts need`, P.sound.teeth.length === P.physics.top.length && P.sound.trim.length === P.sound.order.length && [...P.sound.order].sort().every((c, i) => c === i) && P.sound.tyreR === P.physics.tyreR && P.sound.limiter.from < P.physics.limiter && Math.abs(P.physics.wheelbase - P.physics.yFront + P.physics.yRear) < 1e-9);
   ok(`${m.id}: the firing note is that of its cylinders`, m.sound.first === m.sound.cylinders / 2, `order ${m.sound.first} of the crank`);
