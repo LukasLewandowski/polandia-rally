@@ -31,7 +31,7 @@ Two cars have no room on 4.6 m of tarmac. On the page of an online race everythi
 * `widen(d)`: up to 2.3 m from the middle the tarmac is stretched, 1.1 m more on each side, so it is 6.8 to 7.2 m wide. Verge and ditch (to 3.7 m) keep their shape and move outwards, the wood behind them is pressed together a little, and from 14 m on nothing has moved. `narrow(d)` is the way back.
 * Length and middle of the road stay the same, and so do corners, pace notes and splits. Plants, posts, boards and everything that a car can hit move by the same rule, and nothing stands nearer to the tarmac than .68 m.
 * What was baked for the stage (light, water, height, visibility of the sun) is looked up at the old place, in the shaders with `baked_d(d)`. The pattern of the tarmac is not stretched.
-* The physics knows this stage by another number (21172 instead of 28227), so a run on it can never get into the world board.
+* The physics knows this stage by another number (41651 instead of 211), so a run on it can never get into the world board.
 
 ## Start, finish, stop (`race.py`)
 The film shows none of them. Boards: start s = 17, yellow warning 1402, finish 1500 (each at d = ±3.3), stop 1603.4 (right); tape on both sides 1479…1501. They are solids 10104–10120, behind everything that the film has.

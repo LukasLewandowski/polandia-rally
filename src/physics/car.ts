@@ -20,8 +20,10 @@ export interface Controls {
   rear: number;
   /** 1 = pressed */
   clutch: number;
+  /** help in a bend: share of the side force that brake and throttle take from the front and from the rear tyres and that they get back, 0 … 1 */
+  bite: number; cling: number;
 }
-export const newControls = (): Controls => ({ steer: 0, throttle: 0, brake: 0, handbrake: 0, rear: 1, clutch: 0 });
+export const newControls = (): Controls => ({ steer: 0, throttle: 0, brake: 0, handbrake: 0, rear: 1, clutch: 0, bite: 0, cling: 0 });
 
 const clamp = (x: number, a: number, b: number) => x < a ? a : x > b ? b : x;
 const sst = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -127,7 +129,7 @@ export class Car {
         slipX = U - Vx; slipY = Vy; const Vt = Math.sqrt(Math.max(Vx * Vx, U * U) + Vy * Vy);
         // the rubber bends until it slides: the force follows after some rolled distance, and a standing car leans on its tyres like on springs
         const X = this.bendX[i] = (this.bendX[i] + DT * slipX) / (1 + DT * Vt / p.relaxX), Y = this.bendY[i] = (this.bendY[i] - DT * Vy) / (1 + DT * Vt / p.relaxY), sx = X / p.relaxX, sy = Y / p.relaxY;
-        tyreForce(p, this.grip, sx, sy, N, this.f2); let F1 = this.f2[0], F2 = this.f2[1]; const ax_ = this.useX[i] = sx / this.grip.peakX, ay_ = this.useY[i] = sy / this.grip.peakY; this.use[i] = Math.sqrt(ax_ * ax_ + ay_ * ay_);
+        tyreForce(p, this.grip, sx, sy, N, this.f2, i < 2 ? c.bite : c.cling); let F1 = this.f2[0], F2 = this.f2[1]; const ax_ = this.useX[i] = sx / this.grip.peakX, ay_ = this.useY[i] = sy / this.grip.peakY; this.use[i] = Math.sqrt(ax_ * ax_ + ay_ * ay_);
         if (p.dig > 0) { const plough = clamp((-ax_ - 1) * .4, 0, 1); if (plough > 0) F1 -= p.dig * plough * N * (.4 + .6 * Math.max(G_.dirt, G_.soft)) * Math.min(1, Vt * .25); }     // a locked wheel digs in
         if (Vt < 4) { const k = 1 - Vt / 4, lim = this.grip.mu * N; F1 = clamp(F1 + 1500 * slipX * k, -lim, lim); F2 = clamp(F2 - 5000 * Vy * k, -lim, lim); }                  // inner friction of the rubber, matters only when standing
         this.roadT[i] = -F1 * p.tyreR;

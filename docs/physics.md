@@ -36,17 +36,17 @@ sound(game.car, game.events); ui.update(game.hud, game.playRate);
 
 A key is not an angle of the wheels. The front wheels point by themselves where the front axle really goes (as castor does it in a car); the key adds the slip that gives the wanted share of the side force. So the car turns in as hard as the ground allows at any speed, and the tail is free to come round to about 25°.
 
-**Into a slide:** foot off the throttle and a key, a stab of the brake and a key (a brake that stays down for longer than .3 s keeps the car straight), a flick to the other side first, or the handbrake (it opens the clutch, the rear wheels stop at once, the engine keeps its revs). **Out of it:** let the key go or press the other one. The rear tyres push the tail back by themselves, so hard that the car would swing over to the other side; the front axle holds against that (`HANDS.hold`, `back`), and the tail stands still when it is in line.
+**Into a slide:** foot off the throttle and a key, a stab of the brake and a key (a brake that stays down for longer than .3 s turns the car in with hardly any slide), a flick to the other side first, or the handbrake (it opens the clutch, the rear wheels stop at once, the engine keeps its revs; on tarmac the left foot brakes the front wheels too, and the right one waits until the car has come round). **Out of it:** let the key go or press the other one. The rear tyres push the tail back by themselves, so hard that the car would swing over to the other side; the front axle holds against that (`HANDS.hold`, `back`), and the tail stands still when it is in line.
 
 The **steering help** (0 … 1) catches a tail that comes round too far, calms the car and lets it follow the road a little while no key is pressed; it also takes away a part of the wheelspin. The brakes never lock for long, each axle has a foot of its own.
 
 | help .5, key held 1 – 1.5 s | 60 | 80 | 100 km/h |
 |---|---|---|---|
-| key and full throttle | 26° | 24° | 21° |
-| foot off, key | 13° | 19° | 20° |
-| handbrake .4 s and key | 29° | 33° | 37° |
+| key and full throttle | 30° | 27° | 25° |
+| foot off, key | 13° | 22° | 24° |
+| handbrake .4 s and key | 25° | 31° | 30° |
 
-`node test/feel.slides.ts` prints the whole table, `node test/feel.ts` lets simulated beginners drive the stage. **Change numbers with these two and with a real keyboard, not with lap times:** the fastest car on paper is one on rails.
+`node test/feel.slides.ts` prints the whole table, `node test/feel.bend.ts` says what brake and handbrake do for somebody who comes too fast into a bend, `node test/feel.ts` lets simulated beginners drive the stage. **Change numbers with these three and with a real keyboard, not with lap times:** the fastest car on paper is one on rails.
 
 ## A run as text
 
@@ -106,8 +106,8 @@ A drive of the computer has about 90 of them. Two thirds are weak ones, at the s
 
 | | |
 |---|---|
-| 0–60, 0–100 km/h; top speed; 100–0 | 2.1 s, 3.7 s; 142 km/h; 43 m on the wet road |
-| steady circle R 30 / 50 / 100 m | .79 / .78 / .85 g |
-| jump at 86 / 108 / 122 / 137 km/h | .04 / .40 / .52 / .60 s in the air, 1.7 / 4.0 / 6.3 / 6.1 g at the landing |
-| tree of 32 cm at 100 km/h, beside the middle by 0 / .3 / .6 / .85 m | 9 / 39 / 83 / 100 km/h four seconds later |
-| computer driver | 56.6 s, never more than .6 m from the line |
+| 0–60, 0–100 km/h; top speed; 100–0 | 1.8 s, 3.4 s; 142 km/h; 35 m on the wet road |
+| steady circle R 30 / 50 / 100 m | .98 / .97 / 1.06 g |
+| jump at 86 / 108 / 122 / 137 km/h | .04 / .40 / .52 / .61 s in the air, 1.7 / 4.1 / 6.4 / 6.4 g at the landing |
+| tree of 32 cm at 100 km/h, beside the middle by 0 / .3 / .6 / .85 m | 9 / 35 / 82 / 99 km/h four seconds later |
+| computer driver | 53.8 s, never more than .6 m from the line |

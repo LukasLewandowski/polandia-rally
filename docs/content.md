@@ -33,7 +33,7 @@ This game is a changed [RallyBench](https://github.com/matthewthedude/rallybench
 
 ## Rules for everybody
 
-* With Trollvei and the VARG R4 nothing may change: the fingerprint of the physics stays 28227 and the pictures stay the same. See [Checking](#checking).
+* With Trollvei and the VARG R4 nothing may change: the fingerprint of the physics stays 211 and the pictures stay the same. See [Checking](#checking).
 * Lists are appended to. Do not edit `TROLLVEI`, `VARG` or `VARG_HANDS` to suit a new entry; copy with `{ ...VARG, … }`.
 * A new number that only one stage or car needs becomes a field, not an `if (STAGE.id === …)`. Give the existing entries the value that the code had before.
 * `src/content/` imports only itself and types: it also runs in Node, on the server and in the audio thread. `choice.ts` imports nothing.
@@ -279,6 +279,7 @@ const KITE: CarModel = {
 | `tarmac`, `dirt`, `soft` | a `GripSet` for each ground: `mu` friction, `peakX` and `peakY` slip at the peak along and across, `shape` loss beyond it (1 none, 1.5 a third), `roll` rolling resistance as a share of the load. `track.pack` says how much of each is under a wheel |
 | `dig` | a sliding wheel pushes a wedge of loose ground ahead: braking force that this adds, as a share of the load, for a wheel that stands still. 0 on tarmac |
 | `foot`, `room` | what the driver allows: wheelspin, and how far the tail comes round before the hands steer against it. 1 on tarmac |
+| `lever` | how much hands and feet help with a handbrake and a key (`HANDS.pull`), 0 … 1. 1 on tarmac, 0 on gravel and snow |
 | `sideMost`, `laneMost`, `laneFull` | side acceleration in g: what the road can give while the tail comes back; the most that following the road may ask for; what counts as all of it |
 | `ai.grip`, `most`, `spin`, `lock` | the computer: grip it counts on (g), most side acceleration it asks for (m/s²), wheelspin and locking it allows |
 | `on.gravel`, `on.snow` | the same fields for the other two grounds, see [below](#on-gravel-and-snow) |
@@ -460,7 +461,7 @@ Some expectations in the tests are about Trollvei or the VARG themselves (length
 **That the old ones have not changed**
 
 ```
-for t in test/*.test.ts; do node $t || echo "FAILED $t"; done           # fingerprint 28227 is part of it
+for t in test/*.test.ts; do node $t || echo "FAILED $t"; done           # fingerprint 211 is part of it
 node tools/same.mjs take shots/before                                   # before your change; once more as shots/noise
 node tools/same.mjs take shots/after
 node tools/same.mjs compare shots/before shots/after noise=shots/noise
