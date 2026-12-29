@@ -4,7 +4,7 @@ glyphs.py draws, this file spaces, kerns and writes TrueType / WOFF (only the Py
 import base64, math, os, struct, sys, zlib
 import numpy as np
 sys.dont_write_bytecode = True
-from glyphs import ASC, CAP, DESC, DIGIT, KY, XH, make
+from glyphs import ASC, BASE, CAP, DESC, DIGIT, KY, XH, make
 from outline import PI, at, flat, flip
 
 FAMILY, CUTS = "Trollvei", {500: 94, 700: 118}                                                          # weight in CSS: width of a stem
@@ -35,7 +35,7 @@ def kerning(G, limit=215, share=.8, near=46):
         """Distances between every row of the left and every row of the right letter: across, up or down."""
         a, b = np.where(ink[l])[0], np.where(ink[r])[0]; return (G[l][0] - prof[l][1][a])[:, None] + prof[r][0][b][None], np.abs(ROWS[a][:, None] - ROWS[b][None])
 
-    upper, lower = [c for c in G if c.isupper()], [c for c in G if c.islower()]; out = {}
+    upper, lower = [c for c in G if c.isupper() and c not in BASE], [c for c in G if c.islower() and c not in BASE]; out = {}
     goal_c, goal_l = white('H', 'H'), white('n', 'n')
     pairs = [(l, r, goal_c) for l in upper for r in upper] + [(l, r, goal_l) for l in upper for r in lower] + [(l, r, goal_l) for l in lower for r in lower]
     for l, r, goal in pairs:
@@ -47,7 +47,9 @@ def kerning(G, limit=215, share=.8, near=46):
         if abs(k) >= 9: out[l, r] = round(k)
     for l in 'FPTVWYrvwy': out[l, '.'] = out[l, ','] = dict(F=-70, P=-84, T=-66, r=-46).get(l, -56)
     for r in '147': out['.', r] = -18
-    return out
+    kin = {}
+    for c, b in BASE.items(): kin.setdefault(b, [b]).append(c)
+    return {(l, r): k if l == a and r == b or k > 0 else min(0, k + 14 * (l in 'łŁ') + 14 * (r in 'łŁ')) for (a, b), k in out.items() for l in kin.get(a, [a]) for r in kin.get(b, [b])}
 
 
 # ------------------------------------------------------------------ TrueType

@@ -8,6 +8,7 @@ from outline import PI, Pen, mirror, move, poly, rect, stroke, turn, union
 KY = .93
 CAP, XH, ASC, DESC, OVER = 700, 516, 742, -188, 9                                                       # heights in the finished font; OVER = how far round shapes go beyond the line
 DIGIT = 566                                                                                             # all figures and signs of arithmetic are equally wide
+BASE = dict(zip('ąćęłńóśźżĄĆĘŁŃÓŚŹŻ', 'acelnoszzACELNOSZZ'))                                                   # Polish letters and the ones they are made of: they keep the kerning of those
 cosd, sind = lambda t: cos(radians(t)), lambda t: sin(radians(t))
 
 
@@ -101,6 +102,19 @@ def make(w):
     W, t = k(420, .8), w * .9; p, m = vee(W, X, 0, t), W - level(W / 2 + w * .52, X, t); put('w', W + m, p + [move(q, m) for q in p], d_, d_)
     W = k(470); put('x', W, ex(W, X), d_ - 2, d_ - 2); W = k(426); put('z', W, zed(W, X), 30, 30)
 
+    # ---------------------------------------------------------------- Polish letters
+    def also(ch, *more, l=0, r=0): W, q, u, v = G[BASE[ch]]; put(ch, W, q + list(more), u + l, v + r)
+    mid = lambda ch: G[BASE[ch]][0] / 2
+    def kreska(ch, y, h, x=8): c = w * 1.04; m = mid(ch) + x; return leg(m - 34 - c / 2, y, m + 34 - c / 2, y + h, c)       # steeper than a French accent
+    def kropka(ch, y): m = mid(ch); return rect(m - a - 2, y, m + a + 2, y + 4 + w * 1.06)
+    tail = lambda x, y: stroke(Pen(x, y, 232).l(66, 128).f(26).path, w * .74)                             # ogonek
+    slash = lambda y, L: stroke(Pen(a - L / 2 * cosd(32), y - L / 2 * sind(32), 32).f(L).path, w * .8)
+    for ch in 'ćńóśź': also(ch, kreska(ch, X + 84, 142))
+    for ch in 'ĆŃÓŚŹ': also(ch, kreska(ch, H + 62, 138))
+    also('ż', kropka('ż', X + 88)); also('Ż', kropka('Ż', H + 66))
+    also('ą', tail(G['a'][0] - a - 4, 14)); also('ę', tail(G['e'][0] * .6, 6)); also('Ą', tail(G['A'][0] - w * .62, 14)); also('Ę', tail(G['E'][0] - w * .95, 14))
+    also('ł', slash(A * .52, 236 + (w - 100) * .5), l=6, r=2); also('Ł', slash(H * .47, 300 + (w - 100) * .5), l=26)
+
     # ---------------------------------------------------------------- figures
     def fig(ch, W, shapes, shift=0): G[ch] = (W, shapes, (DIGIT - W) / 2 + shift, (DIGIT - W) / 2 - shift)
     W = k(486); fig('0', W, [ring(0, -o, W, H + o)])
@@ -116,6 +130,7 @@ def make(w):
     # ---------------------------------------------------------------- marks
     p, b, y = w * 1.1, w * .88, H * .47; h = p / KY; pt = lambda y: rect(0, y, p, y + h); comma = poly((0, h), (p, h), (p * .5, -w * .95), (-p * .14, -w * .95)); rule = lambda y, W: rect(0, y - b / 2, W, y + b / 2); post = lambda x, y0, y1: rect(x - b / 2, y0, x + b / 2, y1)
     put('.', p, [pt(0)], 52, 52); put(':', p, [pt(0), pt(X - h)], 62, 62); put('·', p, [pt((X - h) / 2)], 70, 70); put(',', p, [comma], 52, 48); put(';', p, [comma, pt(X - h)], 60, 60); put('’', p, [move(comma, 0, H - h)], 34, 34)
+    two = [comma, move(comma, p * 1.5)]; put('„', p * 2.5, two, 52, 34); put('”', p * 2.5, [move(q, 0, H - h) for q in two], 34, 46); put('…', p * 4.6, [move(pt(0), p * 1.8 * i) for i in range(3)], 52, 52)
     put('-', 240, [rule(X * .5, 240)], 44, 44); put('–', 420, [rule(X * .5, 420)], 44, 44); W = 430; m = W / 2
     fig('−', W, [rule(y, W)]); fig('+', W, [rule(y, W), post(m, y - m / KY, y + m / KY)]); fig('±', W, [rule(y + 70, W), post(m, y - 120, y + 260), rule(b / 2, W)]); fig('=', W, [rule(y + 98, W), rule(y - 98, W)])
     c = b * 1.41421; m = 165; q = poly((0, y - m), (c, y - m), (2 * m + c, y + m), (2 * m, y + m)); fig('×', 2 * m + c, [q, mirror(q, 2 * m + c)])
