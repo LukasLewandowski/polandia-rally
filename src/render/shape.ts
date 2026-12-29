@@ -46,16 +46,21 @@ export function shapeLand(vb: Uint8Array, ib: Uint32Array, chunks: Float32Array,
 function left(ground: string, kind: string, tall: number, up: number, hash: number, x: number, over: number): number {
   if (ground === 'gravel') {
     // the leaves and needles of a quiet tarmac road do not stay where cars throw stones about
-    if (over < 0 && /leaf|leaves|crumb|sprout|moss|spray/.test(kind)) return Math.abs(Math.abs(x) - WORN) > .45 && hash < .22 ? 1 : 0; if (/sprout|moss/.test(kind) && over < GRAVEL.bermAt + GRAVEL.bermWide * .7) return 0; return 1;
+    if (over < 0 && /leaf|leaves|crumb|sprout|moss|spray/.test(kind)) return Math.abs(Math.abs(x) - WORN) > .45 && hash < .12 ? 1 : 0; if (/sprout|moss/.test(kind) && over < GRAVEL.bermAt + GRAVEL.bermWide * .7) return 0; return 1;
   }
   if (/leaf|leaves|crumb|sprout|spray|mud|twig|stick|moss|fern|bracken/.test(kind)) return 0; if (tall < up + .05) return 0; const near = over < SNOW.bankEnd;                                    // the plough has pressed down what stood beside the road
   if (/grass_short|lingonberry/.test(kind)) return !near && hash < .10 ? 1 : 0; if (/blueberry/.test(kind)) return !near && hash < .25 ? 1 : 0; if (/grass_tall/.test(kind)) return hash < (near ? .05 : .30) ? .9 : 0; if (/heather/.test(kind)) return hash < (near ? .10 : .42) ? 1 : 0; return 1;
 }
-/** Instances: x, y, z, scale and kind, and their s * 20, d * 200. Only for a stage without tarmac. */
-export function shapePlants(place: Float32Array, sd: Int16Array, kinds: { kind: string; height: number }[], T: Track) {
+/** Instances: x, y, z, scale and kind, and their s * 20, d * 200. Only for a stage without tarmac. stones = kinds of stones that may lie on the road. */
+export function shapePlants(place: Float32Array, sd: Int16Array, kinds: { kind: string; height: number }[], T: Track, stones: number[] = []) {
   const w = new Uint32Array(place.buffer, place.byteOffset, place.length), lies = kinds.map(k => /leaf|leaves|crumb|mud|twig|spray|sprout|stone|moss/.test(k.kind));
   for (let i = 0; i < sd.length / 2; i++) {
     const o = i * 4, q = w[o + 3], kind = kinds[q >>> 24]; if (!kind) continue; const s = sd[i * 2] / 20, d = sd[i * 2 + 1] / 200, r = T.relief(s, d), up = r.seen, size = q >>> 8 & 255, k = left(T.ground, kind.kind, kind.height * size * .01, up, noise2(i * 1.37, 0, 31), T.offLine, T.over);
+    // where a leaf lay a stone lies now: few in the tracks, many on the ridge, most in the berms
+    if (k === 0 && T.ground === 'gravel' && stones.length && T.over < GRAVEL.bermAt + GRAVEL.bermWide * .6 && /leaf/.test(kind.kind)) {
+      const x = Math.abs(T.offLine), many = T.over > -.35 ? .95 : Math.abs(x - WORN) < .32 ? .07 : x < .42 ? .85 : .55, a = noise2(i * .77, 3, 32), b = noise2(i * .91, 7, 33);
+      if (a < many) { w[o + 3] = q & 0xff | Math.min(255, Math.round(75 + 150 * b * b + (T.over > -.35 ? 45 * a : 0))) << 8 | (q & 0xff0000) | stones[Math.floor(b * 997) % stones.length] << 24 >>> 0; place[o + 2] += up; continue; }
+    }
     if (k !== 1) w[o + 3] = q & ~0xff00 | Math.round(size * k) << 8; if (T.ground === 'gravel' && lies[q >>> 24]) place[o + 2] += up;
   }
 }
