@@ -19,6 +19,7 @@ import { FULL } from './names';
 import { Quest, seeks } from './seek';
 import { VoiceField, VoiceSign } from './voice';
 import { Plate, hint, keys } from './widgets';
+import { tr } from '../content/lang';
 
 /** Two others are in the room: who they are, whether they race right now, how many wait in front of this page. As soon as one of them leaves it gets in by itself. */
 export interface Full { readonly names: readonly string[]; readonly racing: boolean; readonly ahead: number }
@@ -108,7 +109,7 @@ export class StartList {
     paper(document.documentElement); const rows = h('div', 'rows', h('span', 'th', 'No.'), h('span', 'th', 'Driver'), h('span', 'th')), p = (cls: string, x: Txt) => { const e = h('p', cls); e.append(x.node); return e; };
     this.rows = NUMBERS.map((n, i) => { const name = new Cell('name', t => named(t, i + 2, .42, 2.9)), is = new Cell('is', answer(['Ready'])), line = h('div', 'line', h('b', 'no', String(n)), name.el, is.el); rows.append(line); return { name, is, mine: new Flag(line, 'mine'), you: new Flag(line, 'you') }; });
     this.code = new Cell('code', t => h('span', '', ...figures(t, 5))); this.link = new Cell('link'); this.talk = voice && new VoiceField(voice);
-    this.el = h('div', 'paper card startlist', h('header', '', h('div', '', h('h2', '', 'Start list'), h('p', '', FULL)), h('span', 'box', 'OS')), rows, this.field.el, this.talk?.el ?? null, h('div', 'room', h('div', '', h('small', '', 'Room'), this.link.el), this.code.el), p('wait', this.wait));
+    this.el = h('div', 'paper card startlist', h('header', '', h('div', '', h('h2', '', 'Start list'), h('p', '', FULL)), h('span', 'box', tr('SS', 'OS'))), rows, this.field.el, this.talk?.el ?? null, h('div', 'room', h('div', '', h('small', '', 'Room'), this.link.el), this.code.el), p('wait', this.wait));
   }
 
   /** me = the own name. Tells when something about the contact has just changed. */
@@ -124,7 +125,7 @@ export class FullList {
   readonly el: HTMLElement; private names = NUMBERS.map((_, i) => new Cell('name', t => named(t, i + 2, .42, 2.9))); private is = NUMBERS.map(() => new Cell('is')); private own = new Cell('name', t => named(t, 5, .42, 2.9)); private place = new Cell('is');
   constructor(private desk: RaceDesk) {
     paper(document.documentElement); const rows = h('div', 'rows', h('span', 'th', 'No.'), h('span', 'th', 'Driver'), h('span', 'th')); NUMBERS.forEach((n, i) => rows.append(h('div', 'line', h('b', 'no', String(n)), this.names[i].el, this.is[i].el))); rows.append(h('div', 'line mine you', h('b', 'no', '–'), this.own.el, this.place.el));
-    this.el = h('div', 'paper card startlist closed', h('header', '', h('div', '', h('h2', '', 'Start list'), h('p', '', FULL)), h('span', 'box', 'OS')), rows, h('div', 'tape'));
+    this.el = h('div', 'paper card startlist closed', h('header', '', h('div', '', h('h2', '', 'Start list'), h('p', '', FULL)), h('span', 'box', tr('SS', 'OS'))), rows, h('div', 'tape'));
   }
   update(me: string) { const f = this.desk.full; NUMBERS.forEach((_, i) => { this.names[i].set(f ? f.names[i] || 'Driver' : ''); this.is[i].set(f ? (f.racing ? 'is racing' : 'in the room') : ''); }); this.own.set(me); this.place.set(!f ? '' : f.ahead ? `${f.ahead} before you` : 'next in line'); }
 }
@@ -178,7 +179,7 @@ export class RaceCard {
     NUMBERS.forEach((no, i) => rows.append(h('span', 'th head ' + col(i), h('b', 'no', String(no)), named(i === k ? me : nameOf(desk.view), i + 3, .3, 2.05))));
     const line = (cls: string, label: string, note: string, mine: string, make: (t: string, q: number) => Node) => { const q = this.cells.length, his = new Cell('time his ' + cls, t => make(t, q + 5)), own = new Cell('time mine ' + cls, t => make(t, q)); own.set(mine); this.cells.push(his); rows.append(h('span', 'name ' + cls, label, note ? h('small', '', note) : null), ...(k ? [his.el, own.el] : [own.el, his.el])); }, time = (t: string, q: number) => (/\d:/.test(t) ? h('span', '', ...figures(t, q)) : h('small', 'later', t)), plain = (t: string, q: number) => (t === '–' ? h('span', '', t) : inked(h('b', '', t), q));
     for (let i = 0; i < n; i++) line('', 'Split ' + (i + 1), map ? distance(map.splits[i] - map.start, units) : '', r.splits[i] === undefined ? '–' : clock(r.splits[i], 2, true), time); line('red', 'Penalties', '', r.penalties ? `+${r.penalties.toFixed(0)} s` : '–', plain); line('total', 'Finish', '', clock(r.time, 2, true), time);
-    const foot = (a: string, i: number) => { const c = new Cell('v', t => t); this.top[i] = c; return h('div', col(i), h('small', '', a), c.el, this.stamps[i]); }; this.top = []; this.el = h('div', 'paper card duel', h('header', '', h('div', '', h('h2', '', 'Result'), h('p', '', FULL)), h('span', 'box', 'OS')), rows, h('div', 'foot', h('div'), foot('Top speed', 0), foot('Top speed', 1)), h('footer', '', new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))); this.top[k].set(`${speed(r.topSpeed, units)} ${units}`); this.update();
+    const foot = (a: string, i: number) => { const c = new Cell('v', t => t); this.top[i] = c; return h('div', col(i), h('small', '', a), c.el, this.stamps[i]); }; this.top = []; this.el = h('div', 'paper card duel', h('header', '', h('div', '', h('h2', '', 'Result'), h('p', '', FULL)), h('span', 'box', tr('SS', 'OS'))), rows, h('div', 'foot', h('div'), foot('Top speed', 0), foot('Top speed', 1)), h('footer', '', new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))); this.top[k].set(`${speed(r.topSpeed, units)} ${units}`); this.update();
   }
 
   /** What stands above the list: who has won and by how much. */

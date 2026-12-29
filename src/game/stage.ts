@@ -3,6 +3,7 @@ import type { Weather } from '../types.ts';
 import { centrePoint, type Track } from '../world/track.ts';
 import { STAGE, type Sun } from '../content/stages.ts';
 import { curve } from './mat.ts';
+import { tr } from '../content/lang.ts';
 
 /** Place of the car (its middle) at the start and where the clock stops. */
 export const START = STAGE.start, FINISH = STAGE.finish;
@@ -41,13 +42,13 @@ export function paceNotes(track: Track): Note[] {
     if (turn > .10) {
       // begin and end where a third of the tightest curvature is reached
       let a = i, b = j - 1; while (a < b && Math.abs(k[a]) < top / 3) a++; while (b > a && Math.abs(k[b]) < top / 3) b--; const R = 1 / top, grade = gradeOf(R), mean = (p: number, q: number) => { let m = 0, c = 0; for (let e = p; e < q; e++) { m += Math.abs(k[e]); c++; } return m / Math.max(c, 1); };
-      let text = grade === 1 ? `nawrót ${side < 0 ? 'lewy' : 'prawy'}` : `${grade} ${side < 0 ? 'lewy' : 'prawy'}`; if (b - a > 82) text += ' długi'; if (mean(a + (b - a) * .6 | 0, b) > 1.25 * mean(a, a + (b - a) * .4 | 0)) text += ' zacieśnia'; else if (mean(a + (b - a) * .6 | 0, b) < .72 * mean(a, a + (b - a) * .4 | 0)) text += ' puszcza';
+      let text = grade === 1 ? `${tr('hairpin', 'nawrót')} ${side < 0 ? tr('left', 'lewy') : tr('right', 'prawy')}` : `${grade} ${side < 0 ? tr('left', 'lewy') : tr('right', 'prawy')}`; if (b - a > 82) text += tr(' long', ' długi'); if (mean(a + (b - a) * .6 | 0, b) > 1.25 * mean(a, a + (b - a) * .4 | 0)) text += tr(' tightens', ' zacieśnia'); else if (mean(a + (b - a) * .6 | 0, b) < .72 * mean(a, a + (b - a) * .4 | 0)) text += tr(' opens', ' puszcza');
       out.push({ s0: a * ds, s1: b * ds, grade, side, radius: R, text });
     } i = j;
   }
   // what else a driver wants to hear
-  const jump = track.meta.jump; if (jump) out.push({ s0: jump - 6, s1: jump + 6, grade: 0, side: 0, radius: 0, text: 'hopa, trzymaj prosto' });
+  const jump = track.meta.jump; if (jump) out.push({ s0: jump - 6, s1: jump + 6, grade: 0, side: 0, radius: 0, text: tr('jump, stay straight', 'hopa, trzymaj prosto') });
   const over = (s0: number, s1: number) => { let m = 0; for (let s = s0 - 12; s < Math.min(s1, s0 + 25); s += 2) m = Math.max(m, 2 * track.profile(s) - track.profile(s - 14) - track.profile(s + 14)); return m; };
-  out.sort((a, b) => a.s0 - b.s0); for (let i = 0; i < out.length; i++) { const c = out[i]; if (!c.grade) continue; if (over(c.s0, c.s1) > .75) c.text += ' przez szczyt'; const q = out[i + 1]; if (q && q.grade && q.s0 - c.s1 < 32) c.text += ` w ${q.grade === 1 ? `nawrót ${q.side < 0 ? 'lewy' : 'prawy'}` : `${q.side < 0 ? 'lewy' : 'prawy'} ${q.grade}`}`; }
+  out.sort((a, b) => a.s0 - b.s0); for (let i = 0; i < out.length; i++) { const c = out[i]; if (!c.grade) continue; if (over(c.s0, c.s1) > .75) c.text += tr(' over crest', ' przez szczyt'); const q = out[i + 1]; if (q && q.grade && q.s0 - c.s1 < 32) { const to = q.side < 0 ? tr('left', 'lewy') : tr('right', 'prawy'), n = q.grade === 1; c.text += tr(` into ${n ? 'hairpin' : q.grade} ${to}`, ` w ${n ? `nawrót ${to}` : `${to} ${q.grade}`}`); } }
   return out;
 }

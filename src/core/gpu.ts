@@ -1,22 +1,23 @@
 /** WebGPU device, small helpers and the timer for the passes. */
+import { tr } from '../content/lang.ts';
 
 export class Unsupported extends Error {}
 
 export interface Gpu { device: GPUDevice; queue: GPUQueue; adapter: GPUAdapter; bc: boolean; timestamps: boolean; canvasFormat: GPUTextureFormat; name: string }
 
 export async function initGpu(onLost: (reason: string) => void): Promise<Gpu> {
-  if (!('gpu' in navigator)) throw new Unsupported('Ta przeglądarka nie ma WebGPU.');
+  if (!('gpu' in navigator)) throw new Unsupported(tr('This browser has no WebGPU.', 'Ta przeglądarka nie ma WebGPU.'));
   const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }) ?? await navigator.gpu.requestAdapter();
-  if (!adapter) throw new Unsupported('Nie znaleziono karty graficznej, która obsługuje WebGPU.');
+  if (!adapter) throw new Unsupported(tr('No graphics adapter that works with WebGPU was found.', 'Nie znaleziono karty graficznej, która obsługuje WebGPU.'));
   const need: GPUFeatureName[] = ['indirect-first-instance'], want: GPUFeatureName[] = ['texture-compression-bc', 'timestamp-query', 'float32-filterable', 'shader-f16', 'rg11b10ufloat-renderable', 'subgroups' as GPUFeatureName];
-  for (const f of need) if (!adapter.features.has(f)) throw new Unsupported(`Sterownik karty graficznej nie ma funkcji „${f}”.`);
+  for (const f of need) if (!adapter.features.has(f)) throw new Unsupported(tr(`The graphics driver lacks "${f}".`, `Sterownik karty graficznej nie ma funkcji „${f}”.`));
   const l = adapter.limits, up = (v: number, max: number) => Math.min(v, max);
   const requiredLimits: Record<string, number> = {
     maxTextureDimension2D: up(l.maxTextureDimension2D, 16384), maxBufferSize: up(l.maxBufferSize, 1 << 30), maxStorageBufferBindingSize: up(l.maxStorageBufferBindingSize, 1 << 30), maxStorageBuffersPerShaderStage: up(l.maxStorageBuffersPerShaderStage, 10),
     maxSampledTexturesPerShaderStage: up(l.maxSampledTexturesPerShaderStage, 48), maxColorAttachmentBytesPerSample: up(l.maxColorAttachmentBytesPerSample, 64), maxBindingsPerBindGroup: up(l.maxBindingsPerBindGroup, 1000),
     maxComputeWorkgroupStorageSize: up(l.maxComputeWorkgroupStorageSize, 32768), maxComputeInvocationsPerWorkgroup: up(l.maxComputeInvocationsPerWorkgroup, 512), maxInterStageShaderVariables: up(l.maxInterStageShaderVariables, 28),
   };
-  if (l.maxSampledTexturesPerShaderStage < 32) throw new Unsupported('Sterownik karty graficznej pozwala na za mało tekstur w jednym shaderze.');
+  if (l.maxSampledTexturesPerShaderStage < 32) throw new Unsupported(tr('The graphics driver allows too few textures per shader.', 'Sterownik karty graficznej pozwala na za mało tekstur w jednym shaderze.'));
   const features = [...need, ...want.filter(f => adapter.features.has(f))];
   const device = await adapter.requestDevice({ requiredFeatures: features, requiredLimits });
   device.lost.then(i => { if (i.reason !== 'destroyed') onLost(i.message); });

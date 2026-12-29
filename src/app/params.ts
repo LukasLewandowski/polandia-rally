@@ -2,6 +2,7 @@
  * What the address of the page can ask for. ?stage=ID and ?car=ID choose what is driven (src/content/choice.ts). Without parameters the game starts with its menu; everything else is for tests and pictures (docs/app.md has the full list).
  *
  *   ?stage=ID&car=ID&go=1           the menu has sent somebody here with another stage or car: starts as soon as everything is loaded. go is taken out of the address at once, so that loading the page again leads to the menu
+ *   ?lang=pl                        texts in Polish, ?lang=en in English (src/content/lang.ts)
  *   ?film=150                       frame 150 of the film's main shot: its camera, its car, time stands still
  *   ?film=150&mb=1                  the same with the motion blur of the film: the drive runs up to that frame and stops there
  *   ?shot=hairpin&f=40              another camera of the film

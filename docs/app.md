@@ -47,7 +47,8 @@ Time of a picture = `fixed + output · size² + world · (size · scale)²`. `si
 | Parameter | Meaning |
 |---|---|
 | `stage=ID`, `car=ID` | what is driven, see [content.md](content.md). The browser remembers it, but pages for tests do not look at that |
-| `go=1` | start by itself as soon as everything is loaded: the page *Odcinek i auto* sends it. It is taken out of the address at once, so a reload shows the menu. A player without a name sees the entry form first |
+| `lang=pl`, `lang=en` | language of the interface, see [ui.md](ui.md#language). Counts like the button in the menu and is remembered; without either it is English |
+| `go=1` | start by itself as soon as everything is loaded: the page *Stage and car* sends it. It is taken out of the address at once, so a reload shows the menu. A player without a name sees the entry form first |
 | `ground=tarmac,gravel,snow` | one of them, on any stage; without it the stage decides, see [grounds.md](grounds.md) |
 | `race=CODE` | the page of an [online race](race.md): wide stage, two cars, room with this code. Anything that is no code gives the wide stage without a connection, for tests: `race=test&test=1` |
 | `race=any` | the same page without a room yet: it looks for an opponent. As soon as there is one the address becomes `race=CODE&random=1`, and `&side=1` for the one who drives number 17 |

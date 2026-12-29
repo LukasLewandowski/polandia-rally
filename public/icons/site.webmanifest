@@ -1,8 +1,8 @@
 {
   "name": "Rally One",
   "short_name": "Rally One",
-  "description": "Odcinki specjalne na asfalcie, szutrze i śniegu, prosto w przeglądarce",
-  "lang": "pl",
+  "description": "Rally stages on tarmac, gravel and snow, right in the browser",
+  "lang": "en",
   "start_url": "../",
   "scope": "../",
   "display": "fullscreen",

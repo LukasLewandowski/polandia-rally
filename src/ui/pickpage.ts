@@ -10,6 +10,7 @@ import { paper } from './paper';
 import { Pick, bestOf, factsOf, groundFor, type Row } from './pick';
 import { sign } from './sign';
 import { hint, type Nav } from './widgets';
+import { tr } from '../content/lang';
 
 /** 1/100 rem: widest and narrowest card, room between two, edge of the page on both sides (narrow = an upright window). Cards that do not fit beside each other run out of the picture, and the chosen one is rolled into it. */
 const WIDE = 400, SLIM = 310, GAP = 30, EDGE = 110, EDGE_NARROW = 40;
@@ -37,11 +38,11 @@ export interface PickEvents { units: Units; /** Enter; same = it is what this pa
 export class PickPage {
   readonly name = 'choice'; readonly el: HTMLElement; private cards: Record<Row, Card[]>; private rows: Record<Row, HTMLElement>; private words = new Txt(); private width: Record<Row, number> = { stage: 0, car: 0 };
   constructor(private on: PickEvents, back: HTMLElement, readonly pick = new Pick()) {
-    paper(document.documentElement); const go = h('button', 'go', sign(330, 84), h('span', '', 'Start')), text = h('p'); go.type = 'button'; go.tabIndex = -1; go.classList.add('sel'); go.addEventListener('mousedown', e => e.preventDefault()); go.addEventListener('click', () => this.drive()); text.append(this.words.node);
+    paper(document.documentElement); const go = h('button', 'go', sign(330, 84), h('span', '', tr('Start stage', 'Start'))), text = h('p'); go.type = 'button'; go.tabIndex = -1; go.classList.add('sel'); go.addEventListener('mousedown', e => e.preventDefault()); go.addEventListener('click', () => this.drive()); text.append(this.words.node);
     this.cards = { stage: pick.stages.map((s, i) => this.stage(s, i)), car: pick.cars.map((c, i) => this.car(c, i)) };
     const row = (kind: Row, title: string) => { const e = h('div', 'cards', ...this.cards[kind].map(c => c.el)); e.setAttribute('role', 'radiogroup'); e.setAttribute('aria-label', title); return h('div', 'pickrow ' + kind, h('h2', '', title), e); };
-    this.rows = { stage: row('stage', 'Odcinek'), car: row('car', 'Auto') };
-    this.el = h('section', 'page pick', h('header', '', h('div', '', h('h1', '', 'Odcinek i auto'), text), go), this.rows.stage, this.rows.car, h('footer', 'hints', hint('↑ ↓', 'odcinek albo auto', 'Gałka'), hint('← →', 'wybór', 'Gałka'), hint('Enter', 'jazda', 'A'), back)); this.show();
+    this.rows = { stage: row('stage', tr('Stage', 'Odcinek')), car: row('car', tr('Car', 'Auto')) };
+    this.el = h('section', 'page pick', h('header', '', h('div', '', h('h1', '', tr('Stage and car', 'Odcinek i auto')), text), go), this.rows.stage, this.rows.car, h('footer', 'hints', hint('↑ ↓', tr('stage or car', 'odcinek albo auto'), tr('Stick', 'Gałka')), hint('← →', tr('choose', 'wybór'), tr('Stick', 'Gałka')), hint('Enter', tr('drive', 'jazda'), 'A'), back)); this.show();
   }
 
   private card(kind: Row, i: number, name: string, tail: Node | null, less: number, shot: (Node | null)[], ...rows: Node[]): Card {
@@ -56,13 +57,13 @@ export class PickPage {
   }
   private car(m: CarModel, i: number): Card {
     const f = factsOf(m), [body, rear, stripes] = m.livery.flakes.map(colour), no = String(m.livery.number), door = h('span', 'livery', h('b', '', no)); door.style.setProperty('--body', body); door.style.setProperty('--rear', rear); door.style.setProperty('--stripes', stripes);
-    return this.card('car', i, m.texts.name, h('b', 'box', no), 82, [door, this.photo(m.still)], h('span', 'facts', axles(f.front, f.rear), h('span', '', f.drive), h('span', '', `${f.hp} KM`), h('span', '', `${f.kg} kg`)), h('span', 'about', m.texts.about));
+    return this.card('car', i, m.texts.name, h('b', 'box', no), 82, [door, this.photo(m.still)], h('span', 'facts', axles(f.front, f.rear), h('span', '', f.drive), h('span', '', tr(`${f.hp} hp`, `${f.hp} KM`)), h('span', '', `${f.kg} kg`)), h('span', 'about', m.texts.about));
   }
 
   private show() {
     const p = this.pick; for (const kind of ['stage', 'car'] as const) { this.rows[kind].classList.toggle('on', p.row === kind); this.cards[kind].forEach((c, i) => { const is = p.index(kind) === i; c.el.classList.toggle('sel', is); c.el.setAttribute('aria-checked', String(is)); c.el.tabIndex = is ? 0 : -1; }); }
-    for (const [i, { best }] of this.cards.stage.entries()) { if (!best || best.car === p.car) continue; best.car = p.car; const t = bestOf(p.stages[i], p.car); best.box.replaceChildren(h('span', '', t === null ? 'Jeszcze bez czasu' : 'Najlepszy czas'), ...(t === null ? [] : [inked(h('b', '', clock(t, 2, true)), i)])); }
-    this.words.set(p.same ? `${p.stage.texts.name}, ${p.car.texts.name}: gotowe do startu` : `${p.stage.texts.name}, ${p.car.texts.name}: wczyta się i od razu ruszy`);
+    for (const [i, { best }] of this.cards.stage.entries()) { if (!best || best.car === p.car) continue; best.car = p.car; const t = bestOf(p.stages[i], p.car); best.box.replaceChildren(h('span', '', t === null ? tr('No time yet', 'Jeszcze bez czasu') : tr('Best time', 'Najlepszy czas')), ...(t === null ? [] : [inked(h('b', '', clock(t, 2, true)), i)])); }
+    this.words.set(p.same ? tr(`${p.stage.texts.name} with the ${p.car.texts.name}, ready to start`, `${p.stage.texts.name}, ${p.car.texts.name}: gotowe do startu`) : tr(`${p.stage.texts.name} with the ${p.car.texts.name}: loads first, then it starts by itself`, `${p.stage.texts.name}, ${p.car.texts.name}: wczyta się i od razu ruszy`));
   }
   /** The signs are as wide as the cards. */
   private fit() {

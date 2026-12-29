@@ -42,6 +42,7 @@ import { Robot } from './robot';
 import { preloadParts, Scene } from './scene';
 import { Sound } from './sound';
 import { Stats } from './stats';
+import { tr } from '../content/lang';
 
 declare global { interface Window { __ready?: boolean; __fail?: string; __stats?: any; __frames?: any; __dump?: (which?: string) => Promise<{ w: number; h: number; data: string }>; __regions?: (w?: number) => Promise<{ w: number; h: number; names: string[]; data: string }>; __R?: any; __app?: any } }
 
@@ -138,7 +139,7 @@ export class App {
   }
   private fail(e: unknown) {
     console.error(e); window.__fail = e instanceof Unsupported ? e.message : e instanceof Error ? e.stack || e.message : String(e); this.stop();
-    if (e instanceof Unsupported) this.ui?.unsupported(e.message); else this.ui?.fatal('Gra się nie uruchomiła', /^Error: \d{3} /.test(String(e)) ? 'Część gry się nie wczytała. Sprawdź połączenie i odśwież stronę.' : String(e instanceof Error ? e.message : e));
+    if (e instanceof Unsupported) this.ui?.unsupported(e.message); else this.ui?.fatal(tr('The game could not be started', 'Gra się nie uruchomiła'), /^Error: \d{3} /.test(String(e)) ? tr('A part of the game did not arrive. Check the connection and load the page again.', 'Część gry się nie wczytała. Sprawdź połączenie i odśwież stronę.') : String(e instanceof Error ? e.message : e));
   }
   private lost(reason: string) { if (this.dead) return; if (this.session.parked) { this.stop(); location.reload(); return; } window.__fail = 'device lost: ' + reason; this.stop(); this.ui?.deviceLost(reason); }
   private stop() {
@@ -151,7 +152,7 @@ export class App {
     const p = this.p, session = this.session, loader = this.files;
     const loading = new Loading((x, step, detail) => this.ui?.loading(x, step, detail), () => loader.note, () => loader.online);
     this.times = loading.times;
-    if (!navigator.gpu) throw new Unsupported('Ta przeglądarka nie ma WebGPU.');
+    if (!navigator.gpu) throw new Unsupported(tr('This browser has no WebGPU.', 'Ta przeglądarka nie ma WebGPU.'));
     if (saved) {
       this.gpu = session.gpu!; this.scene = saved.scene; this.track = Track.last = saved.track;
       this.sound = saved.sound; this.restored = true;
@@ -159,7 +160,7 @@ export class App {
       loader.onProgress = loading.arrived; preloadParts(p.no);
       [this.gpu] = await Promise.all([session.device(), session.manifest ? loader.reuse(session.manifest) : loader.init()]);
       session.manifest ??= loader;
-      this.track = await loading.run('Odcinek', 2, async () => {
+      this.track = await loading.run(tr('Stage', 'Odcinek'), 2, async () => {
         if (!session.stage) {
           const [a, b] = await Promise.all([loader.pack('stage/track.pack'), STAGE.film ? loader.pack('stage/run.pack') : undefined]);
           session.stage = await Track.prepare(a, b);
@@ -173,7 +174,7 @@ export class App {
     const S = this.scene, track = this.track;
     if (this.ui) { this.ui.setTrack(...track.centreLine); this.ui.board = () => fingerprint(track); }
     this.stats = new Stats(S.R, this.pace); this.hooks();
-    if (!saved) await Promise.all([S.load(loader, loading, p.no, session.textures, session.parked?.scene), p.audio ? loading.tryRun('Dźwięk', 1, () => this.sound.load(loader, WIDE, STAGE.sound === 'track' || GROUND !== 'tarmac' ? track : null)) : null]);
+    if (!saved) await Promise.all([S.load(loader, loading, p.no, session.textures, session.parked?.scene), p.audio ? loading.tryRun(tr('Sound', 'Dźwięk'), 1, () => this.sound.load(loader, WIDE, STAGE.sound === 'track' || GROUND !== 'tarmac' ? track : null)) : null]);
     if (session.parked && S.missing.length) throw Error('Incomplete stage after switching mode');
     if (p.film !== null) { this.film = new FilmMoment(track, p.shot); await this.settleSize(); this.loaded(); return; }
     this.game = new Game(track, null, this.settings); this.game.counts = !p.test && p.race === null;
@@ -181,7 +182,7 @@ export class App {
     if (saved?.cost && saved.screen === this.display()) {
       this.pace.period = saved.period; this.preset(); this.pace.learn(saved.cost); this.choose(); this.preset();
       S.fit(this.settings.maxPixels, this.pace.size, this.pace.scale, performance.now());
-    } else await loading.run('Shadery', 2, () => this.warmUp(x => loading.part('Shadery', x)));
+    } else await loading.run(tr('Shaders', 'Shadery'), 2, () => this.warmUp(x => loading.part(tr('Shaders', 'Shadery'), x)));
     this.screen = this.display();
     if (p.race !== null) this.meet();
     this.use(this.settings); if (saved) this.sound.hide(document.hidden);
@@ -219,8 +220,8 @@ export class App {
   private meet() { const R = this.race = new Race(this.game!); R.eyes = () => !document.hidden; R.called(this.who); document.addEventListener('visibilitychange', () => { this.arrival.reset(); R.looked(); }, this.events); this.game!.toMenu(); R.alone(...this.terms); this.listen(); }
   /** A page that nobody sees gets no pictures, but the race goes on with every word from him. */
   private listen() {
-    const R = this.race, L = this.link; if (!R) return; R.random = this.random; const wake = () => { if (!document.hidden) return; R.wake(); L?.is(this.who, R.state); if (R.state === 'go') this.ring('Wyścig rusza'); }, dress = () => { this.scene.R.car.wear(L?.side === 1); }; dress();
-    L?.listen({ state: dress, linked: (line, side) => { dress(); this.arrival.reset(); this.onward = false; R.arrives(); R.linked(line, side); this.ring(this.random ? 'Rywal już jest' : 'Znajomy już jest'); }, gone: () => { if (this.random && R.state !== 'race' && R.state !== 'over') this.onward = true; R.leaves(); }, heard: m => { R.heard(m); wake(); }, told: o => { R.told(o); wake(); } });
+    const R = this.race, L = this.link; if (!R) return; R.random = this.random; const wake = () => { if (!document.hidden) return; R.wake(); L?.is(this.who, R.state); if (R.state === 'go') this.ring(tr('The race starts', 'Wyścig rusza')); }, dress = () => { this.scene.R.car.wear(L?.side === 1); }; dress();
+    L?.listen({ state: dress, linked: (line, side) => { dress(); this.arrival.reset(); this.onward = false; R.arrives(); R.linked(line, side); this.ring(this.random ? tr('Your opponent is here', 'Rywal już jest') : tr('Your friend is here', 'Znajomy już jest')); }, gone: () => { if (this.random && R.state !== 'race' && R.state !== 'over') this.onward = true; R.leaves(); }, heard: m => { R.heard(m); wake(); }, told: o => { R.told(o); wake(); } });
   }
   /** Once per picture on the page of a race: the server hears what this page does; a stranger who does not come is not waited for. */
   private attend() {
@@ -235,7 +236,7 @@ export class App {
     };
     S.onroom = (code, side, contact) => { const terms: Terms = [contact, contact === 'auto' ? '' : S.contact === contact ? 'me' : 'he']; if (page) { S.stop(); this.enterRoom(code, true, side, terms); return; } keep(code, terms); this.change(addressOf(`race=${code}&random=1${side ? '&side=1' : ''}`)); };
     // on the page of a race everybody waits only for this; in the solo game somebody may be in the middle of a drive and is asked
-    S.onfound = () => { this.ring('Znaleziono rywala'); if (page) { if (!document.hidden) S.yes(); return; } const G = this.game; if (G && (G.phase === 'drive' || G.phase === 'countdown')) G.pause(); }; document.addEventListener('visibilitychange', () => { if (page && !document.hidden) S.yes(); }, this.events); if (page && this.p.any) S.start(this.who, loadContact());
+    S.onfound = () => { this.ring(tr('Opponent found', 'Znaleziono rywala')); if (page) { if (!document.hidden) S.yes(); return; } const G = this.game; if (G && (G.phase === 'drive' || G.phase === 'countdown')) G.pause(); }; document.addEventListener('visibilitychange', () => { if (page && !document.hidden) S.yes(); }, this.events); if (page && this.p.any) S.start(this.who, loadContact());
   }
 
   /** Everything that will be drawn is drawn once behind the loading screen: shaders are compiled, textures arrive, buffers get their size. */

@@ -1,100 +1,107 @@
 # rally-one
 
-Rajd w przeglądarce: cztery odcinki po 1,5 km (asfalt, szuter i śnieg) i cztery samochody. Bez instalacji i bez silnika gier, wszystko rysuje WebGPU (TypeScript i WGSL).
+[Polska wersja](README.pl.md)
 
-> **Ta gra używa tego, co zrobił Matthew Abides.** rally-one to zmieniona wersja jego gry RallyBench: kod, grafika, fizyka, dźwięk, pierwszy odcinek i samochód VARG R4 pochodzą od niego. [Zagraj w oryginał](https://rallybenchbymatthewabides.xyz) · [repozytorium oryginału](https://github.com/matthewthedude/rallybench). Co zmieniliśmy: [Skąd to jest](#skąd-to-jest).
+A rally in your browser: four stages of 1.5 km each (tarmac, gravel and snow) and four cars. In English and Polish, with nothing to install and no game engine: WebGPU draws everything (TypeScript and WGSL).
 
-![Widok z kabiny: kierowca w kasku, ręce na kierownicy, kałuże na leśnej drodze](docs/pictures/cockpit.jpg)
+> **This game uses the work of Matthew Abides.** rally-one is a modified version of the game RallyBench: the code, graphics, physics, sound, the first stage and the VARG R4 car come from it. [Play the original](https://rallybenchbymatthewabides.xyz) · [original repository](https://github.com/matthewthedude/rallybench). What we changed: [Where it comes from](#where-it-comes-from).
+
+![View from the cabin: the driver in a helmet, hands on the wheel, puddles on a forest road](docs/pictures/cockpit.jpg)
 
 | Stańczyki | Jakuszyce | Sto Zakrętów |
 | --- | --- | --- |
-| ![Stańczyki: szuter, błoto i kamienie spod kół](docs/pictures/gravel_mud.jpg) | ![Jakuszyce: ubity śnieg na otwartym płaskowyżu](docs/pictures/snow_far.jpg) | ![Sto Zakrętów: nawrót we mgle o zmierzchu](docs/pictures/skyggedal_hairpin.jpg) |
+| ![Stańczyki: gravel, mud and stones from the wheels](docs/pictures/gravel_mud.jpg) | ![Jakuszyce: packed snow on an open plateau](docs/pictures/snow_far.jpg) | ![Sto Zakrętów: a hairpin in the fog at dusk](docs/pictures/skyggedal_hairpin.jpg) |
 
-## Odcinki i samochody
+## Language
 
-W menu, zaraz pod *Start*, jest wiersz *Odcinek i auto*. Otwiera stronę z kartami: u góry odcinki, pod nimi samochody. Ten sam wiersz jest po mecie, więc od razu można jechać następny odcinek.
+The game starts in English. The *Polski* button at the bottom of the menu switches it to Polish, and the browser remembers the choice. An address with `?lang=pl` does the same.
 
-* `↑` `↓` przechodzi między odcinkami a samochodami, `←` `→` wybiera, `Enter` jedzie, `Esc` wraca i niczego nie zmienia. Tak samo działa pad (krzyżak lub gałka, A, B) i mysz.
-* Inny odcinek lub samochód wczytuje stronę od nowa i start następuje sam. Przeglądarka pamięta ostatni wybór.
-* Na karcie odcinka jest najlepszy czas samochodem, który jest właśnie wybrany.
+## Stages and cars
 
-| Odcinek | Nawierzchnia |
+The *Stage and car* row is right under *Start stage* in the menu. It opens a page of cards: stages at the top, cars below. The same row appears after the finish, so you can go straight on to the next stage.
+
+* `↑` `↓` moves between stages and cars, `←` `→` chooses, `Enter` drives, `Esc` goes back and changes nothing. A gamepad (D-pad or stick, A, B) and the mouse work the same way.
+* Another stage or car loads the page again and then starts by itself. The browser remembers the last choice.
+* The card of a stage shows the best time with the car that is chosen right now.
+
+| Stage | Surface |
 | --- | --- |
-| Walim | mokry asfalt |
-| Stańczyki | szuter |
-| Jakuszyce | ubity śnieg |
-| Sto Zakrętów | mokry asfalt |
+| Walim | wet tarmac |
+| Stańczyki | gravel |
+| Jakuszyce | packed snow |
+| Sto Zakrętów ("a hundred bends") | wet tarmac |
 
-Nazwy pochodzą z Polski, same trasy są zmyślone. W adresach i w kodzie odcinki mają dalej stare identyfikatory: `trollvei`, `nordskog`, `vinterhei`, `skyggedal`.
+The names come from Poland, the roads themselves are invented. In addresses and in the code the stages keep their old identifiers: `trollvei`, `nordskog`, `vinterhei`, `skyggedal`.
 
-| Samochód | Numer | Napęd | Moc | Masa | Charakter |
+| Car | Number | Drive | Power | Weight | Character |
 | --- | --- | --- | --- | --- | --- |
-| VARG R4 | 84 | cztery koła | 370 KM | 1218 kg | wychodzi z każdego zakrętu, z gazem tył pomaga skręcać |
-| REV 1600 | 27 | przód | 140 KM | 820 kg | wolny na prostej, szybki w ciasnych zakrętach |
-| ELG 28 | 9 | tył | 230 KM | 1180 kg | długi i spokojny, poślizgiem steruje się gazem |
-| JERV | 1 | cztery koła | 490 KM | 960 kg | poniżej 4000 obrotów prawie nic, potem wszystko naraz |
+| VARG R4 | 84 | four wheels | 370 hp | 1218 kg | pulls out of every corner, and on the throttle the tail helps to turn |
+| REV 1600 | 27 | front | 140 hp | 820 kg | slow on the straight, quick in tight corners |
+| ELG 28 | 9 | rear | 230 hp | 1180 kg | long and calm, the throttle steers the slide |
+| JERV | 1 | four wheels | 490 hp | 960 kg | almost nothing below 4000 rpm, then everything at once |
 
-## Skąd to jest
+## Where it comes from
 
-To zmieniona wersja gry RallyBench, którą zrobił Matthew Abides razem z Claude. W oryginał zagrasz na [rallybenchbymatthewabides.xyz](https://rallybenchbymatthewabides.xyz), a jego kod jest w repozytorium [matthewthedude/rallybench](https://github.com/matthewthedude/rallybench). Odcinek Walim (u niego Trollvei 84), samochód VARG R4, grafika, fizyka i dźwięk pochodzą od niego.
+This is a modified version of RallyBench, which Matthew Abides made together with Claude. You can play the original at [rallybenchbymatthewabides.xyz](https://rallybenchbymatthewabides.xyz), and its code is in the [matthewthedude/rallybench](https://github.com/matthewthedude/rallybench) repository. The Walim stage (Trollvei 84 there), the VARG R4 car, the graphics, physics and sound come from the original.
 
-Co zmieniliśmy:
+What we changed:
 
-* odcinki i samochody są danymi w `src/content/`, więc można dodawać następne: [docs/content.md](docs/content.md);
-* trzy nowe odcinki ułożone z danych pierwszego: Stańczyki, Jakuszyce i Sto Zakrętów ([docs/stages.md](docs/stages.md));
-* interfejs jest po polsku, a odcinki mają polskie nazwy;
-* najlepszy czas, duch i rekord są osobne dla każdego odcinka i samochodu;
-* światowa tabela czasów, wyścig online i prośba o obserwowanie autora są ukryte (`src/content/features.ts`), a link do profilu autora zniknął z ekranu: grę i repozytorium oryginału podaje strona *Twórcy*. Czasy zostają na tym komputerze.
+* stages and cars are data in `src/content/`, so more can be added: [docs/content.md](docs/content.md);
+* three new stages put together from the data of the first one: Stańczyki, Jakuszyce and Sto Zakrętów ([docs/stages.md](docs/stages.md));
+* the interface is in English and Polish, and the stages have Polish names;
+* best time, ghost and record are separate for every stage and car;
+* the world table of times, the online race and the request to follow the author are hidden (`src/content/features.ts`), and the link to the author's profile is gone from the screen: the *Credits* page names the original game and its repository. Times stay on your computer.
 
-Poprzednia wersja gry, zbudowana na three.js, jest pod tagiem `v0-threejs`.
+The previous version of the game, built on three.js, is under the tag `v0-threejs`.
 
-## Uruchomienie
+## Running it
 
-Potrzebny jest Node 22.18 lub nowszy i przeglądarka z WebGPU na komputerze: Chrome lub Edge 113+, Safari 26, Firefox 141+ (Windows) albo 147+ (Mac z procesorem Apple).
+You need Node 22.18 or newer and a desktop browser with WebGPU: Chrome or Edge 113+, Safari 26, Firefox 141+ (Windows) or 147+ (Macs with an Apple chip).
 
 ```sh
 npm install
 npm run dev              # http://localhost:5199
-PORT=5201 npm run dev    # inny port, np. dla drugiego worktree
-npm run stages           # robi trzy nowe odcinki od nowa (dev i build robią to same, gdy trzeba)
-npm run build            # gotowe pliki w dist/
-npm run preview          # podgląd dist/ na http://localhost:5198
+PORT=5201 npm run dev    # another port, for example for a second worktree
+npm run stages           # makes the three new stages again (dev and build do it themselves when needed)
+npm run build            # finished files in dist/
+npm run preview          # preview of dist/ at http://localhost:5198
 ```
 
-Przydatne adresy:
+Useful addresses:
 
-* `/?stage=ID&car=ID` wybiera odcinek i samochód bez menu: `trollvei`, `nordskog`, `vinterhei`, `skyggedal` oraz `varg-r4`, `rev`, `elg`, `jerv`,
-* `/?auto=1` prowadzi komputer,
-* `/?film=150` pokazuje klatkę 150 filmu, z którego powstała gra.
+* `/?stage=ID&car=ID` chooses stage and car without the menu: `trollvei`, `nordskog`, `vinterhei`, `skyggedal` and `varg-r4`, `rev`, `elg`, `jerv`,
+* `/?lang=pl` or `/?lang=en` sets the language,
+* `/?auto=1` lets the computer drive,
+* `/?film=150` shows frame 150 of the film that the game grew out of.
 
-## Sterowanie
+## Controls
 
-| | Klawiatura | Pad |
+| | Keyboard | Gamepad |
 | --- | --- | --- |
-| Gaz, hamulec i wsteczny | `↑` `↓` lub `W` `S` | prawy, lewy spust |
-| Skręt | `←` `→` lub `A` `D` | lewa gałka |
-| Hamulec ręczny | `Spacja` | A |
-| Bieg w górę, w dół | `E` `Q` | bumpery |
-| Powrót na drogę (kara 5 s) | `R` | Y |
-| Kamera, spojrzenie w tył | `C`, `V` | X, B |
-| Pauza, restart | `Esc`, `Enter` | Menu, View |
+| Throttle, brake and reverse | `↑` `↓` or `W` `S` | right, left trigger |
+| Steer | `←` `→` or `A` `D` | left stick |
+| Handbrake | `Space` | A |
+| Gear up, gear down | `E` `Q` | bumpers |
+| Back to the road (5 s penalty) | `R` | Y |
+| Camera, look back | `C`, `V` | X, B |
+| Pause, restart | `Esc`, `Enter` | Menu, View |
 
-Kierownicę ustawia się w menu: **Controls → Set up steering wheel**.
+A steering wheel is set up in the menu: **Controls → Set up steering wheel**.
 
-## Dokumentacja
+## Documentation
 
-Po angielsku, w [docs/](docs/README.md). Najważniejsze: [content.md](docs/content.md) (nowe odcinki i samochody), [ARCHITECTURE.md](docs/ARCHITECTURE.md) (jak to działa), [app.md](docs/app.md) (adresy i narzędzia do testów).
+In [docs/](docs/README.md). Start with [content.md](docs/content.md) (new stages and cars), [ARCHITECTURE.md](docs/ARCHITECTURE.md) (how it works) and [app.md](docs/app.md) (addresses and testing tools).
 
-Zmiany z oryginału pobiera `git fetch rallybench`.
+`git fetch rallybench` gets changes from the original.
 
-## Wesprzyj projekt
+## Support the project
 
-rally-one jest darmowy i ma otwarty kod. Jeśli dobrze Ci się jeździ, możesz postawić mi kawę.
+rally-one is free and open source. If you enjoy the drive, you can buy me a coffee.
 
-[![Postaw mi kawę](docs/pictures/coffee.svg)](https://buymeacoffee.com/lukaszl)
+[![Buy me a coffee](docs/pictures/coffee.svg)](https://buymeacoffee.com/lukaszl)
 
-Kawa wspiera tę wersję, czyli rally-one. Oryginał zrobił Matthew Abides: [jego gra](https://rallybenchbymatthewabides.xyz), [jego repozytorium](https://github.com/matthewthedude/rallybench).
+The coffee supports this version, rally-one. Matthew Abides made the original: [the original game](https://rallybenchbymatthewabides.xyz), [its repository](https://github.com/matthewthedude/rallybench).
 
-## Licencja
+## Licence
 
-Kod: [MIT](LICENSE). Modele, tekstury, dźwięk i obrazy: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), autor: Matthew Abides. Pełna lista źródeł: [CREDITS.md](CREDITS.md).
+Code: [MIT](LICENSE). Models, textures, sound and pictures: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) by Matthew Abides. Full list of sources: [CREDITS.md](CREDITS.md).

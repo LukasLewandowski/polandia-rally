@@ -3,6 +3,7 @@
  *  Tarmac is the stage as it was measured: nothing in this file touches it. Gravel and snow lie ON that stage as a relief, lift(): `seen` is the shape for the eye (src/render/shape.ts moves the meshes once while loading), `firm` what carries
  *  a wheel (Track.height); in loose things it sinks in. lift() is a plain function of the place, made of + − × ÷ and whole numbers only: it gives the same height in every browser, and the physics may use it. */
 import { STAGE } from '../content/stages.ts';
+import { tr } from '../content/lang.ts';
 
 export type GroundKind = 'tarmac' | 'gravel' | 'snow';
 export const GROUNDS: readonly GroundKind[] = ['tarmac', 'gravel', 'snow'];
@@ -13,7 +14,7 @@ export const ASKED = groundOf(typeof location === 'object' ? new URLSearchParams
 /** Ground of this page: decided once, like the stage. */
 export const GROUND: GroundKind = ASKED ?? STAGE.ground;
 /** What the entry form says about the road: the words of the stage, or those of the ground that the address puts on it. */
-export const surfaceOf = (ground: GroundKind, stage: { ground: GroundKind; texts: { surface: string } }): string => ground === stage.ground ? stage.texts.surface : { tarmac: 'Mokry asfalt', gravel: 'Szuter', snow: 'Ubity śnieg' }[ground];
+export const surfaceOf = (ground: GroundKind, stage: { ground: GroundKind; texts: { surface: string } }): string => ground === stage.ground ? stage.texts.surface : { tarmac: tr('Wet tarmac', 'Mokry asfalt'), gravel: tr('Gravel', 'Szuter'), snow: tr('Packed snow', 'Ubity śnieg') }[ground];
 
 // ---------------------------------------------------------------- the numbers to turn, metres
 /** The two worn tracks lie beside the line that the cars before us drove (lineD of the stage). */

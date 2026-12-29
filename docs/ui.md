@@ -29,16 +29,20 @@ if (dash.draw(car, hud)) upload(dash.canvas);
 
 ## Language
 
-The interface is Polish and the texts stand in the code where they are shown; there is no table of translations. Distances have a comma (`distance()` in `format.ts`), times keep their point: 0:58.80.
+The interface is English, or Polish for whoever chooses it. Both texts stand in the code where they are shown, English first: `tr('Settings', 'Ustawienia')` (`src/content/lang.ts`). There is no other table of translations.
 
-* **Pace notes** are put together in `paceNotes()` (`src/game/stage.ts`): "5 prawy długi w lewy 5". `hud.ts` cuts the text at " w ": above "Prawy długi", below "w lewy 5". Words: nawrót, długi, zacieśnia, puszcza, przez szczyt, hopa.
-* **Display on the steering wheel** (`dash.ts`): its letters are A to Z only, so its words have no Polish letters: OLEJ, OBROTY, TURBO, CZAS, PUNKT, REKORD.
-* **Still English**: the parts for races online, which are switched off and have files of their own: `race.ts`, `seek.ts`, `contact.ts`, `voice.ts`, `voice_rows.ts`. Messages for developers in the console and `?stats=1` are English, too.
-* `test/ui_keys.ts` and `tools/drive.mjs` look for the words: whoever changes a text changes them there.
+* **The choice**: a button in the menu names the other language (`language.ts`); it is on the page for phones and on the one for browsers without WebGPU, too. It is kept as `rally-one.lang` in `localStorage`, and the page loads again, because `tr()` may stand in constants that are made only once. `?lang=pl` or `?lang=en` counts like the button. The language of the browser is not asked.
+* **Numbers**: in Polish distances have a comma (`distance()` in `format.ts`); times keep their point in both: 0:58.80. Dates and large numbers follow `LOCALE`.
+* **Names of the stages** are the same in both languages.
+
+* **Pace notes** are put together in `paceNotes()` (`src/game/stage.ts`): "5 right long into 5 left", in Polish "5 prawy długi w lewy 5". `hud.ts` cuts the text at " into " or " w ": above "Right long", below "into 5 left". Words: hairpin / nawrót, long / długi, tightens / zacieśnia, opens / puszcza, over crest / przez szczyt, jump / hopa.
+* **Display on the steering wheel** (`dash.ts`): its letters are A to Z only, so its Polish words have no Polish letters: OLEJ, OBROTY, TURBO, CZAS, PUNKT, REKORD.
+* **Only English**: the parts for races online, which are switched off and have files of their own: `race.ts`, `seek.ts`, `contact.ts`, `voice.ts`, `voice_rows.ts`. Messages for developers in the console and `?stats=1` are English, too.
+* `test/ui_keys.ts` and `tools/drive.mjs` look for the English words: whoever changes a text changes them there. The part `language` of `ui_keys.ts` tests the choice.
 
 ## Stage and car
 
-The row *Odcinek i auto* stands under *Start* and under *Jeszcze raz* after the finish. Its page has two rows of cards, one for each entry of `STAGES` and `CARS`; the yellow sign is what is chosen, the yellow frame says where the keys are. Up and down change the row, left and right choose and stop at the ends, Enter drives, Esc changes nothing.
+The row *Stage and car* stands under *Start stage* and under *Drive again* after the finish. Its page has two rows of cards, one for each entry of `STAGES` and `CARS`; the yellow sign is what is chosen, the yellow frame says where the keys are. Up and down change the row, left and right choose and stop at the ends, Enter drives, Esc changes nothing.
 
 * Up to five cards share the width, with more of them the row scrolls. `.slim` and `.thin` make the text of narrow cards fit.
 * The same choice starts at once. Another one calls `choose(stage, car)`, and the app loads another page with `go=1`.
@@ -47,7 +51,7 @@ The row *Odcinek i auto* stands under *Start* and under *Jeszcze raz* after the 
 
 ## The race for two
 
-*Wyścig online* in the menu asks: a random opponent or a friend? The entry is only there when the server has rooms.
+*Race online* in the menu asks: a random opponent or a friend? The entry is only there when the server has rooms.
 
 `new UI(…, { seek, race, voice })`: `seek` looks for an opponent (`Seeker` in `src/net/seek.ts`), in the game for one and on the page of a race. `race` makes the interface of a race page; `RaceDesk` (`race.ts`) is all that it knows of the race: who is there, his name, how far he has loaded, times, and what can be asked for (`ready`, `touch`, `decline`, `lobby`, `next`, `fresh`, `back`, `leave`). `voice` is the [voice chat](#voice-chat). `on.friend(contact)` opens a new room.
 
@@ -95,8 +99,8 @@ Menu, pause and *Race online* say under the title, in low windows in the corner,
 
 * The first "Start" opens the entry form: a name for the time card (2 to 16 Latin letters or figures, an empty field takes "Kierowca 4821") and the step that the author asks for, a link to the own page on X. Nothing is checked: whoever comes back, or waits six seconds, is entered. It is never shown again; the name can be changed under *Kierowca*.
 * `author.ts` holds the name of the original's author, the links to the original game and its repository, and what the hidden step needs. `ask: false` leaves only the name in the form. No script and no picture comes from X.
-* No page links to a profile of the author. *Twórcy* (credits) names the original, RallyBench by Matthew Abides, with links to the game and to its repository; the licence of the assets (CC BY 4.0) asks for that, so it has to stay.
-* In the menu *Twórcy* (credits) is a small word in the row of the key hints and full screen a sign in the upper right corner, so that the list keeps what one drives with. With keys the way goes from the last entry down to the credits, to *Postaw mi kawę* (`support.ts`, a link beside the credits), to the sign, and back to the first entry.
+* No page links to a profile of the author. *Credits* names the original, RallyBench by Matthew Abides, with links to the game and to its repository; the licence of the assets (CC BY 4.0) asks for that, so it has to stay.
+* In the menu *Credits* is a small word in the row of the key hints and full screen a sign in the upper right corner, so that the list keeps what one drives with. With keys the way goes from the last entry down to the credits, to *Buy me a coffee* (`support.ts`, a link beside the credits), to the other language, to the sign, and back to the first entry.
 * On the form all letters go into the name, none reaches the game. A gamepad turns a wheel of letters: up and down, A next, X delete, B done.
 * `index.html` asks `device.ts` first: phones and tablets get `handheld.ts` (30 kB with the letters, 97 kB for the picture) and nothing of the game. Laptops with a touch screen, Chromebooks and Macs get the game; `?pc=1` does it everywhere. Whoever opens the link of a friend on the phone reads that it is an invitation, and the link that the page hands on still leads into the room. Browsers without `navigator.gpu` get `nogpu.ts`: the interface with the page of `ui.unsupported()`, without the game, whose modules cannot even be loaded there.
 
