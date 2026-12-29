@@ -39,6 +39,8 @@ jobs:
         with:
           node-version: '24'
           cache: npm
+      # the tests of the sound decode the recordings with it
+      - run: sudo apt-get update -qq && sudo apt-get install -yqq --no-install-recommends ffmpeg
       - run: npm ci
       - run: npm test
 
