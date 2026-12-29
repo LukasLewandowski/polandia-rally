@@ -55,9 +55,9 @@ export class Powertrain {
    *
    * Foot off: the fuel on the walls of the inlet still evaporates, but there is no air for it. The first bang comes when that gas has gone down the pipe and is the loudest, then the rest in ever longer gaps, until the pipe or the engine is too slow for it.
    * Gear up at full throttle: the charges of the spark cut go off together with the first one that burns again. The blip on the way down leaves a little too. Limiter: one bang with the first cut, then the control takes the fuel away as well and the engine only stutters.
-   * Clutch open and foot on the gas, at the start line or with the handbrake pulled: the turbo is kept turning by burning in the exhaust, in uneven bangs. `ended` = the limiter has just given the spark back. */
+   * Clutch open and foot on the gas, at the start line or with the handbrake pulled: a turbo is kept turning by burning in the exhaust, in uneven bangs. `ended` = the limiter has just given the spark back. */
   private exhaust(foot: number, ended: boolean) {
-    const rpm = this.w * RPM, held = this.clutch > .9 && !this.shifting && foot > .02 && rpm > 4200, q = held ? .8 : this.load * Math.min(rpm / 7000, 1), hot = .4 + .6 * this.heat, bang = this.p.up.cut + .010; this.heat += (q - this.heat) * DT / (q > this.heat ? 1.2 : 4.5);
+    const rpm = this.w * RPM, held = this.p.noBoost < 1 && this.clutch > .9 && !this.shifting && foot > .02 && rpm > 4200, q = held ? .8 : this.load * Math.min(rpm / 7000, 1), hot = .4 + .6 * this.heat, bang = this.p.up.cut + .010; this.heat += (q - this.heat) * DT / (q > this.heat ? 1.2 : 4.5);
     const go = (s: number, rest: number) => { this.pop = clamp(.12 + .92 * s, 0, 1); this.raw *= rest; };
     if (held) { this.raw += (.7 * this.heat - this.raw) * DT / .13; this.wait -= DT; if (this.wait <= 0 && !this.limiter) { const x = this.rnd(); go(this.heat * (.15 + .5 * this.rnd()), 1); this.wait = .06 + .26 * x * x; } return; }
     if (this.throttle > .22) {
@@ -89,7 +89,7 @@ export class Powertrain {
     // a half open throttle lets nearly all the air through that a slow engine can take
     const air = 1 - pow(1 - this.throttle, 3.2 - 2.2 * Math.min(rpm / p.topRpm, 1));
     // ---- turbo: the shaft has inertia, the pressure collapses when the throttle shuts (same law as the sound of the film)
-    this.load = air * (.55 + .45 * sst(p.turbo[0], p.turbo[1], rpm)) * (1 - .4 * light) * (spark ? 1 : .8); const goal = .34 + .70 * this.load * Math.min(rpm / p.turbo[2], 1.05); this.turbo += (goal - this.turbo) * dt / (goal > this.turbo ? .20 : .80); const pr = this.load * this.turbo; this.pressure += (pr - this.pressure) * dt / (pr > this.pressure ? .09 : .035); this.boost = clamp(this.pressure / .92, 0, 1);
+    this.load = air * (.55 + .45 * sst(p.turbo[0], p.turbo[1], rpm)) * (1 - .4 * light) * (spark ? 1 : .8); const goal = .34 + .70 * this.load * Math.min(rpm / p.turbo[2], 1.05); this.turbo += (goal - this.turbo) * dt / (goal > this.turbo ? p.spool : .80); const pr = this.load * this.turbo; this.pressure += (pr - this.pressure) * dt / (pr > this.pressure ? .09 : .035); this.boost = clamp(this.pressure / .92, 0, 1);
     // ---- torque of the engine
     const q = clamp(rpm / 1000, 0, p.torque.length - 1.001), i = q | 0, full = (p.torque[i] + (p.torque[i + 1] - p.torque[i]) * (q - i)) * (p.noBoost + (1 - p.noBoost) * this.boost), drag = p.frictionA + p.frictionB * rpm; const lift = 1 - Math.min(1, this.throttle * 6); let T = (full + drag) * air * spark - drag * (1 + COAST.drag * lift * lift * sst(2200, 4200, rpm) * (1 - clamp((brake[0] - 40) / 300, 0, 1))); if (rpm < p.idle + 60) T += clamp((p.idle + 60 - rpm) * .6, 0, 90); T *= T > 0 ? p.efficiency : 1; this.torque = T;
     // ---- clutch: opens by itself before the engine dies; in the first gear and in reverse it slips until the engine has torque, the more throttle the higher the revs

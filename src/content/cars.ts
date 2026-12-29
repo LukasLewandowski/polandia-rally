@@ -29,15 +29,17 @@ export interface EngineSound {
   limiter: { cut: number; beat: number; hold: number; from: number };
   /** straight-cut gears: teeth of the wheel of each gear and of reverse, ratio of the final drive */
   teeth: readonly number[]; reverse: number; final: number;
-  /** whistle of the turbo at full speed, Hz; 0 = there is none, and no flutter */
+  /** whistle of the turbo at full speed, Hz; 0 = there is none: no flutter and no wastegate either, and the engine is there at once */
   whistle: number;
+  /** the turbo as it is heard: revs between which the gas begins to turn it, revs at which it turns fully, seconds until it has caught up */
+  spool: { from: number; to: number; full: number; lag: number };
   /** radius of a tyre, m */
   tyreR: number;
 }
-/** Colours as #rrggbb, for what is cream, red and navy in the pictures of the model; `roof` = the number on the roof. */
-export interface Paint { body: string; stripes: string; rear: string; roof: string }
+/** Colours as #rrggbb, for what is cream, red and navy in the pictures of the model; `roof` = the number on the roof, `rims` = the wheels, which stay golden without it. */
+export interface Paint { body: string; stripes: string; rear: string; roof: string; rims?: string }
 export interface Livery {
-  /** start number, two digits */ number: number;
+  /** start number, one or two digits */ number: number;
   /** null = as the pictures of the model are painted, their number included. Else they are repainted while the page loads (src/render/paint.ts); that fits the pictures of the VARG */ paint: Paint | null;
   /** flakes of paint after a blow, linear colours: body, rear, stripes */ flakes: readonly [Rgb, Rgb, Rgb];
 }
@@ -107,6 +109,8 @@ const VARG = {
   noBoost: .50,
   /** the turbo wakes up between these revs, and turns fully at the third */
   turbo: [3000, 5400, 7600],
+  /** seconds until the turbo has caught up with the gas: a large one takes longer */
+  spool: .20,
   frictionA: 14, frictionB: .0062,
 
   // ---- drive
@@ -180,13 +184,89 @@ const VARG_R4: CarModel = {
   texts: { name: 'VARG R4' },
   physics: VARG, hands: VARG_HANDS,
   // firing order 1-2-4-5-3
-  sound: { order: [0, 1, 3, 4, 2], trim: [1.00, .94, 1.06, .96, 1.04], shake: [[2, .9, .4], [4, .8, 1.9], [1, .35, 0], [3, .25, 2]], limiter: { cut: .028, beat: .046, hold: .11, from: 7800 }, teeth: [37, 34, 31, 29, 27, 25], reverse: 40, final: 4.89, whistle: 9300, tyreR: .325 },
+  sound: { order: [0, 1, 3, 4, 2], trim: [1.00, .94, 1.06, .96, 1.04], shake: [[2, .9, .4], [4, .8, 1.9], [1, .35, 0], [3, .25, 2]], limiter: { cut: .028, beat: .046, hold: .11, from: 7800 }, teeth: [37, 34, 31, 29, 27, 25], reverse: 40, final: 4.89, whistle: 9300, spool: { from: 4200, to: 6200, full: 7600, lag: .22 }, tyreR: .325 },
   lights: { from: 5200, step: 260, bar: 2000 },
   livery: { number: 84, paint: null, flakes: [[.50, .495, .475], [.014, .018, .060], [.27, .011, .013]] },
   rival: { number: 17, paint: { body: '#0f4a31', stripes: '#e8e2cf', rear: '#d9a51e', roof: '#0f4a31' }, flakes: [[.0036, .050, .0225], [.45, .245, .010], [.52, .49, .405]] },
   body: { folder: 'car' },
 };
 
+// ------------------------------------------------------------------------------------------------ REV 1600, the fox
+/** Front-wheel drive, 1.6 litres without a turbo, about 140 hp, 820 kg. Slow on the straight, quick in the narrow: the engine lies on the driven wheels, the tail is light and stiff. With the foot down the front tyres have too much to do and it pushes wide; off the throttle it tucks in. */
+const REV: CarParams = {
+  ...VARG,
+  bodyMass: 716, cornerMass: 26, Ipitch: 1060, Iroll: 325, Iyaw: 1180, cgY: .20, cgZ: .46,
+  spring: [25e3, 21e3], damperBump: [1150, 900], damperRebound: [2200, 1800], bar: [0, 9000], bumpRate: 300e3, bumpDamp: 4400, droopRate: 65e3,
+  tyreRate: 180e3, tyreDamp: 480, rimRate: 600e3, loadMax: 28e3, loadRef: 2200, loadFade: .07, wheelInertia: .85, rearGrip: .90,
+  // four cylinders that want revs
+  idle: 1100, limiter: 7950, engineInertia: .10, startRpm: 4600, torque: [0, 68, 96, 116, 130, 143, 148, 141, 122, 90], noBoost: 1, frictionA: 9, frictionB: .0042,
+  axles: 'fwd', top: [11.6, 17.0, 22.8, 29.0, 36.0], topReverse: 10, topRpm: 7800,
+  up: { cut: .085, neutral: .016, gear: .040 }, down: { gear: .090, end: .170 }, auto: { up: 7450, land: 4300, brake: 6600, power: 5000, slide: 500, roll: 4500, most: 6000 },
+  coast: { drag: 0, front: 1, lock: 1 }, clutchTorque: 320, front: { preload: 25, ramp: .22, viscous: 5 }, rear: { preload: 0, ramp: 0, viscous: 0 },
+  brakeFront: 1650, brakeRear: 820, handbrakeRear: 2000, drag: .48, liftFront: .10, liftRear: .20,
+  ai: { side: 6.1, push: 3.4, stop: 6.4, top: 32, first: 4.6, plan: 100, power: 100, mass: 820, brake: 11 },
+};
+const REV_1600: CarModel = {
+  id: 'rev',
+  texts: { name: 'REV 1600' },
+  physics: REV, hands: VARG_HANDS,
+  // 1-3-4-2, a firing every half turn: the plain hard note of a four. It shakes twice per turn, as every four in line does
+  sound: { order: [0, 2, 3, 1], trim: [1.00, .97, 1.03, .99], shake: [[4, 1.15, .4], [8, .45, 1.3], [2, .30, 0]], limiter: { cut: .030, beat: .054, hold: .11, from: 7650 }, teeth: [38, 35, 32, 29, 27], reverse: 41, final: 4.4, whistle: 0, spool: { from: 0, to: 1, full: 1, lag: 1 }, tyreR: .325 },
+  lights: { from: 5000, step: 260, bar: 2000 },
+  livery: { number: 27, paint: { body: '#f2b90f', stripes: '#17181a', rear: '#17181a', roof: '#f2b90f', rims: '#e9e7e0' }, flakes: [[.888, .485, .0048], [.0086, .0092, .0103], [.0086, .0092, .0103]] },
+  rival: { number: 72, paint: { body: '#8fb9d6', stripes: '#17181a', rear: '#17181a', roof: '#8fb9d6' }, flakes: [[.274, .485, .672], [.0086, .0092, .0103], [.0086, .0092, .0103]] },
+  body: { folder: 'car' },
+};
+
+// ------------------------------------------------------------------------------------------------ ELG 28, the moose
+/** Rear-wheel drive, straight six, 2.8 litres without a turbo, about 230 hp, 1180 kg. Long and calm; the foot decides how far the tail hangs out, and it stays there. */
+const ELG: CarParams = {
+  ...VARG,
+  bodyMass: 1044, cornerMass: 34, Ipitch: 1850, Iroll: 490, Iyaw: 2150, cgY: .07, cgZ: .49,
+  spring: [32e3, 29e3], damperBump: [1450, 1300], damperRebound: [2800, 2500], bar: [4500, 0], wheelInertia: 1.2, rearGrip: .955, loadRef: 2900,
+  idle: 900, limiter: 7250, engineInertia: .21, startRpm: 3900, torque: [0, 150, 202, 234, 256, 266, 257, 234, 190, 140], noBoost: 1, frictionA: 15, frictionB: .0060,
+  axles: 'rwd', top: [12.8, 19.2, 26.2, 34.0, 43.0], topReverse: 11, topRpm: 7100,
+  up: { cut: .100, neutral: .020, gear: .050 }, down: { gear: .100, end: .190 }, auto: { up: 6750, land: 3700, brake: 5900, power: 4400, slide: 700, roll: 3900, most: 5500 },
+  coast: { drag: .35, front: 0, lock: 1 }, clutchTorque: 560, front: { preload: 0, ramp: 0, viscous: 0 }, rear: { preload: 45, ramp: .38, viscous: 9 },
+  brakeFront: 2250, brakeRear: 1500, handbrakeRear: 2700, drag: .54, liftFront: .10, liftRear: .20,
+  ai: { side: 5.6, push: 3.6, stop: 6.2, top: 35, first: 5, plan: 125, power: 125, mass: 1180, brake: 11 },
+};
+const ELG_28: CarModel = {
+  id: 'elg',
+  texts: { name: 'ELG 28' },
+  physics: ELG, hands: { ...VARG_HANDS },
+  // 1-5-3-6-2-4, a firing every third of a turn, and a block that hardly shakes: a six sings
+  sound: { order: [0, 4, 2, 5, 1, 3], trim: [1.00, .985, 1.015, .99, 1.01, 1.00], shake: [[6, .30, .4], [3, .22, 1.1], [12, .12, 0]], limiter: { cut: .034, beat: .064, hold: .12, from: 6950 }, teeth: [36, 32, 29, 27, 25], reverse: 39, final: 3.9, whistle: 0, spool: { from: 0, to: 1, full: 1, lag: 1 }, tyreR: .325 },
+  lights: { from: 4600, step: 230, bar: 1500 },
+  livery: { number: 9, paint: { body: '#eeebe2', stripes: '#e4570c', rear: '#e4570c', roof: '#eeebe2', rims: '#8d9096' }, flakes: [[.855, .831, .761], [.776, .095, .0037], [.776, .095, .0037]] },
+  rival: { number: 19, paint: { body: '#3b4f3a', stripes: '#e8dcb8', rear: '#e8dcb8', roof: '#3b4f3a' }, flakes: [[.044, .078, .042], [.807, .716, .479], [.807, .716, .479]] },
+  body: { folder: 'car' },
+};
+
+// ------------------------------------------------------------------------------------------------ JERV, the wolverine
+/** Four driven wheels, a small engine with a huge turbo, about 480 hp, 960 kg, wings. Below 4000 rpm there is hardly an engine; then the turbo has caught up and everything comes at once. The wings press it down, the more the faster it goes. */
+const WOLVERINE: CarParams = {
+  ...VARG,
+  bodyMass: 824, cornerMass: 34, Ipitch: 1250, Iroll: 390, Iyaw: 1400, cgY: .02, cgZ: .45,
+  spring: [33e3, 33e3], damperBump: [1450, 1450], damperRebound: [2800, 2800], bar: [0, 3000], loadRef: 2500, rearGrip: .985, wheelInertia: 1.2, tarmac: { ...VARG.tarmac, mu: 1.05 },
+  idle: 1250, limiter: 8380, engineInertia: .13, startRpm: 6300, torque: [0, 62, 98, 140, 250, 430, 505, 484, 428, 300], noBoost: .34, turbo: [3900, 5600, 8000], spool: .36, frictionA: 12, frictionB: .0058,
+  top: [12.6, 18.4, 24.6, 31.2, 38.4, 46.5], topReverse: 11, topRpm: 8300,
+  auto: { up: 7950, land: 5200, brake: 7100, power: 6100, slide: 500, roll: 4900, most: 6900 }, pull: { ...VARG.pull, rpm: 4600, gas: 7200 },
+  frontShare: .42, centre: { preload: 40, ramp: .16, viscous: 14 }, clutchTorque: 900, brakeFront: 2050, brakeRear: 1700, drag: .84, liftFront: -.42, liftRear: -.62, airZ: .70,
+  ai: { side: 6.6, push: 5.6, stop: 6.9, top: 36, first: 8.5, plan: 240, power: 260, mass: 960, brake: 12 },
+};
+const JERV: CarModel = {
+  id: 'jerv',
+  texts: { name: 'JERV' },
+  physics: WOLVERINE, hands: VARG_HANDS,
+  // four cylinders again, but uneven, rough and choked by the turbo, which whistles lower than that of the VARG because its wheel is larger
+  sound: { order: [0, 2, 3, 1], trim: [1.06, .93, 1.05, .96], shake: [[4, 1.35, .4], [2, .70, 1.6], [8, .5, .2], [1, .30, 2]], limiter: { cut: .040, beat: .066, hold: .12, from: 8050 }, teeth: [38, 35, 32, 30, 28, 26], reverse: 41, final: 5.1, whistle: 7400, spool: { from: 4000, to: 6000, full: 8000, lag: .38 }, tyreR: .325 },
+  lights: { from: 5600, step: 250, bar: 2500 },
+  livery: { number: 1, paint: { body: '#174a9c', stripes: '#e0a92e', rear: '#0d2f6b', roof: '#e0a92e', rims: '#dfa01c' }, flakes: [[.0086, .069, .333], [.004, .028, .147], [.745, .397, .027]] },
+  rival: { number: 11, paint: { body: '#a31621', stripes: '#e8e2cf', rear: '#4c0a10', roof: '#e8e2cf' }, flakes: [[.366, .008, .0152], [.072, .003, .0052], [.807, .76, .624]] },
+  body: { folder: 'car' },
+};
+
 /** The first one is the default. */
-export const CARS: readonly CarModel[] = [VARG_R4];
+export const CARS: readonly CarModel[] = [VARG_R4, REV_1600, ELG_28, JERV];
 export const MODEL: CarModel = choose('car', CARS);
