@@ -1,6 +1,6 @@
 /** Gravel and snow as the eye sees them: moves road, land and plants of the stage once, while they are loaded (like wide.ts for the online races, and before it). Afterwards the graphics card draws as many triangles as on tarmac, so the relief costs no time.
  *  The heights come from Track.relief() (src/world/grounds.ts), where the wheels get theirs too. Runs in Node: test/grounds.test.ts compares picture and wheels. */
-import { GRAVEL, noise2, SNOW, WORN } from '../world/grounds.ts';
+import { earthen, GRAVEL, type GroundKind, noise2, SNOW, WORN } from '../world/grounds.ts';
 import type { Track } from '../world/track.ts';
 
 const word = (x: number) => Math.max(-32767, Math.min(32767, Math.round(x)));
@@ -43,8 +43,8 @@ export function shapeLand(vb: Uint8Array, ib: Uint32Array, chunks: Float32Array,
 }
 
 /** What becomes of a plant or a stone of the stage: 1 = it stays, 0 … 1 = it is smaller, 0 = away. hash = a number 0 … 1 of its own; tall = its height; up = what lies there, metres. */
-function left(ground: string, kind: string, tall: number, up: number, hash: number, x: number, over: number): number {
-  if (ground === 'gravel') {
+function left(ground: GroundKind, kind: string, tall: number, up: number, hash: number, x: number, over: number): number {
+  if (earthen(ground)) {
     // the leaves and needles of a quiet tarmac road do not stay where cars throw stones about
     if (over < 0 && /leaf|leaves|crumb|sprout|moss|spray/.test(kind)) return Math.abs(Math.abs(x) - WORN) > .45 && hash < .12 ? 1 : 0; if (/sprout|moss/.test(kind) && over < GRAVEL.bermAt + GRAVEL.bermWide * .7) return 0; return 1;
   }
@@ -57,10 +57,10 @@ export function shapePlants(place: Float32Array, sd: Int16Array, kinds: { kind: 
   for (let i = 0; i < sd.length / 2; i++) {
     const o = i * 4, q = w[o + 3], kind = kinds[q >>> 24]; if (!kind) continue; const s = sd[i * 2] / 20, d = sd[i * 2 + 1] / 200, r = T.relief(s, d), up = r.seen, size = q >>> 8 & 255, k = left(T.ground, kind.kind, kind.height * size * .01, up, noise2(i * 1.37, 0, 31), T.offLine, T.over);
     // where a leaf lay a stone lies now: few in the tracks, many on the ridge, most in the berms
-    if (k === 0 && T.ground === 'gravel' && stones.length && T.over < GRAVEL.bermAt + GRAVEL.bermWide * .6 && /leaf/.test(kind.kind)) {
+    if (k === 0 && earthen(T.ground) && stones.length && T.over < GRAVEL.bermAt + GRAVEL.bermWide * .6 && /leaf/.test(kind.kind)) {
       const x = Math.abs(T.offLine), many = T.over > -.35 ? .95 : Math.abs(x - WORN) < .32 ? .07 : x < .42 ? .85 : .55, a = noise2(i * .77, 3, 32), b = noise2(i * .91, 7, 33);
-      if (a < many) { w[o + 3] = q & 0xff | Math.min(255, Math.round(75 + 150 * b * b + (T.over > -.35 ? 45 * a : 0))) << 8 | (q & 0xff0000) | stones[Math.floor(b * 997) % stones.length] << 24 >>> 0; place[o + 2] += up; continue; }
+      if (a < (T.ground === 'mud' ? many * .15 : many)) { w[o + 3] = q & 0xff | Math.min(255, Math.round(75 + 150 * b * b + (T.over > -.35 ? 45 * a : 0))) << 8 | (q & 0xff0000) | stones[Math.floor(b * 997) % stones.length] << 24 >>> 0; place[o + 2] += up; continue; }
     }
-    if (k !== 1) w[o + 3] = q & ~0xff00 | Math.round(size * k) << 8; if (T.ground === 'gravel' && lies[q >>> 24]) place[o + 2] += up;
+    if (k !== 1) w[o + 3] = q & ~0xff00 | Math.round(size * k) << 8; if (earthen(T.ground) && lies[q >>> 24]) place[o + 2] += up;
   }
 }

@@ -49,7 +49,7 @@ export interface Stage {
     /** "Odcinek specjalny" */ title: string;
     /** "Mokry asfalt" */ surface: string;
   };
-  /** what the road is made of: 'tarmac' (wet, with cracks and repairs, as it was measured), 'dry' (the same without water), 'gravel' or 'snow'. Look, grip, sound and what falls from the sky follow from it (docs/grounds.md); ?ground= tries another one */
+  /** what the road is made of: 'tarmac' (wet, with cracks and repairs, as it was measured), 'dry' (the same without water), 'gravel', 'mud' or 'snow'. Look, grip, sound and what falls from the sky follow from it (docs/grounds.md); ?ground= tries another one */
   ground: GroundKind;
   /** length of the centre line; the same as `length` in track.pack */
   length: number;
@@ -288,6 +288,37 @@ const SALMOPOL: Stage = {
   menu: { s: 905, d: .25, steer: .3 }, assets: made('salmopol'), still: 'ui/still_salmopol.jpg',
 };
 
+/** A forest road through a marsh after days of rain: mud, water in the tracks, drizzle and low fog. No sun. */
+const BIEBRZA: Stage = {
+  ...MADE, id: 'biebrza', ground: 'mud', texts: { name: 'Biebrza', title: tr('Special stage', 'Odcinek specjalny'), surface: tr('Mud', 'Błoto') }, planes: [START, { x: 509.360259, y: 1341.995113, tx: -.0243298595, ty: .9997039852 }], usualTime: 95,
+  proof: [[770, 0, 18], [230, .4, 18]], warmUp: [[20, 'cockpit'], [330, 'chase'], [520, 'trackside'], [780, 'cockpit'], [1000, 'trackside'], [1250, 'cockpit'], [60, 'trackside']],
+  weather: { sun: [[0, 0]], rain: [[0, .30], [400, .18], [800, .34], [1200, .14], [1604, .28]], fog: [[0, 1.5], [500, 1.1], [900, 1.8], [1604, 1.3]], sky: [[0, .95], [800, .85], [1604, 1]], haze: [[0, .8]], wind: [.8, .5] },
+  suns: TROLLVEI.suns.slice(0, 1), air: { ...FILM_AIR, low: .0022, fall: .12, z: 3 },
+  cameras: {
+    shots: [
+      { name: 'start', kind: 'stand', from: -99, to: 46, s: 3.4, d: 3.0, h: .62, fov: 24, fov2: 54, near: 9 },
+      { name: 'chase', kind: 'ride', from: 46, to: 140, lead: -7.6, x: -.5, z: .95, fov: 46 },
+      { name: 'left three', kind: 'stand', from: 140, to: 260, s: 230, d: 3.8, h: 1.2, fov: 24, fov2: 48, near: 11 },
+      { name: 'cabin', kind: 'cockpit', from: 260, to: 350, fov: 66 },
+      { name: 'right one', kind: 'stand', from: 350, to: 430, s: 404, d: -3.8, h: 1.2, fov: 30, fov2: 50, near: 9 },
+      { name: 'wheel', kind: 'clamp', from: 430, to: 510, x: 1.66, y: .02, z: .56, fov: 62, aim: [.86, 1.34, .33] },
+      { name: 'front', kind: 'ride', from: 510, to: 610, lead: 12.6, lead2: 9, x: 1.4, y: -1.6, z: .46, fov: 30, aim: [0, 1.6, .74] },
+      { name: 'left', kind: 'stand', from: 610, to: 740, s: 712, d: 3.8, h: 1.1, fov: 24, fov2: 48, near: 11 },
+      { name: 'cabin', kind: 'cockpit', from: 740, to: 850, fov: 66 },
+      { name: 'tight right', kind: 'stand', from: 850, to: 920, s: 900, d: -3.8, h: 1.3, fov: 30, fov2: 50, near: 9 },
+      { name: 'rear', kind: 'ride', from: 920, to: 1000, lead: -8.2, lead2: -7.3, x: .6, y: 2, z: .66, fov: 42, aim: [.1, -1.5, .8] },
+      { name: 'marsh', kind: 'drone', from: 1000, to: 1140, lead: -12.5, lead2: -40, h: 6.5, h2: 20, fov: 58 },
+      { name: 'side', kind: 'track', from: 1140, to: 1240, lead: 1.8, lead2: -1.2, d: 4.9, h: .68, fov: 50, aim: [.5, .4, .62] },
+      { name: 'long left', kind: 'stand', from: 1240, to: 1330, s: 1302, d: 3.8, h: 1.2, fov: 24, fov2: 48, near: 11 },
+      { name: 'cabin', kind: 'cockpit', from: 1330, to: 1400, fov: 66 },
+      { name: 'last bend', kind: 'stand', from: 1400, to: 1480, s: 1454, d: 3.8, h: 1.3, fov: 24, fov2: 46, near: 11 },
+      { name: 'finish', kind: 'stand', from: 1480, to: 1538, s: 1549, d: -3.3, h: 1.5, fov: 20, fov2: 42, near: 14 },
+    ],
+    stop: { name: 'stop', kind: 'stand', from: 1538, to: 9999, s: 1592, d: 2.7, h: .85, fov: 20, fov2: 34, near: 12 },
+  },
+  menu: { s: 580, d: .25, steer: -.3 }, assets: { stage: 'stages/biebrza', sun: 'sun', sky: 'sky' }, still: 'ui/still_biebrza.jpg',
+};
+
 /** The first one is the default. */
-export const STAGES: readonly Stage[] = [TROLLVEI, NORDSKOG, VINTERHEI, SKYGGEDAL, SALMOPOL];
+export const STAGES: readonly Stage[] = [TROLLVEI, NORDSKOG, VINTERHEI, SKYGGEDAL, SALMOPOL, BIEBRZA];
 export const STAGE: Stage = choose('stage', STAGES);

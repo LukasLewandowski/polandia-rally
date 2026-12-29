@@ -29,6 +29,7 @@ export const AMOUNT = { tread: 3, side: 3, sheet: .9, bow: 5, mist: .85, veil: .
 /** Gravel and snow, against the same thing on tarmac or per second. mist: dust when it is dry, brown spray when it is wet, powder; `slide` and `loose` = how much more of it a sliding wheel and loose ground make. bits: stones and mud, clods of snow. */
 export const LOOSE = {
   gravel: { dust: 24, damp: 1.0, slide: 1.6, loose: .9, thin: .14, drops: .42, bits: 1500, fan: .55 },
+  mud: { dust: 0, damp: 1.3, slide: 0, loose: .9, thin: .10, drops: .75, bits: 3400, fan: 1.0 },
   snow: { dust: 22, damp: 22, slide: 2.2, loose: 1.5, thin: .14, drops: .22, bits: 1100, fan: 1.0 },
 };
 
@@ -63,7 +64,7 @@ export class Emitter {
     this.dropJobs = this.puffJobs = this.drops = this.puffs = 0; this.fresh0 = this.fresh1 = this.moment; const c = i.state; if (!c) return; this.now = t; this.fresh = false;
     if (!(t >= this.last && t - this.last < .4)) { this.fresh = true; for (const q of this.sd) q.s = NaN; this.look(i, this.a); this.last = t; this.dry(t); this.trail(c, 1e9); return; }
     if (t === this.last) return; this.look(i, this.b); const a = this.a, b = this.b, span = t - this.last; if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 25) { this.fresh = true; a.set(b); this.last = t; this.dry(t); this.trail(c, 1e9); return; }
-    this.damp = clamp((i.rain - .02) / .33); this.film = GROUND === 'dry' ? 0 : .55 + .45 * clamp(i.rain * 1.6); const k1 = Math.floor(t / TICK), k0 = Math.floor(this.last / TICK);
+    this.damp = GROUND === 'mud' ? 1 : clamp((i.rain - .02) / .33); this.film = GROUND === 'dry' ? 0 : .55 + .45 * clamp(i.rain * 1.6); const k1 = Math.floor(t / TICK), k0 = Math.floor(this.last / TICK);
     for (let k = k0 + 1; k <= k1; k++) { const e = (k * TICK - this.last) / span, e0 = e - TICK / span; for (let w = 0; w < 4; w++) { if (k > k1 - 24) this.wheel(k, w, Math.max(e0, 0), e, a, b); if (!(k & 1)) this.slot((k / 2 % MOMENTS) * 4 + w, w, k * TICK, e, a, b); } if (!(k & 1)) this.moment = k / 2; if (k > k1 - 24) this.car(k, i, Math.max(e0, 0), e, a, b); this.veil += (this.haze - this.veil) * TICK / .22; this.haze = 0; }
     this.fresh1 = this.moment; for (let w = 0; w < 4; w++) this.slot(MOMENTS * 4 + w, w, t, 1, a, b); this.sheets(t); this.last = t; this.a = b; this.b = a; this.trail(c, span);
   }
@@ -117,9 +118,9 @@ export class Emitter {
     const src = clamp(dirt + soft * 1.2) + .05 * wet; put(KIND.mud, .01, 900 * src * Math.min(1.4, .25 + speed / 26 + slide / 9) * (.55 + .9 * hash(k >> 4, w + this.salt) / 4294967296)); if (soft > .25) put(KIND.leaf, .01, 26 * soft * Math.min(1, speed / 14));
   }
 
-  /** A wheel on gravel or snow. What the shaders call mist is dust or powder here (fxCode() in src/render/ground_code.ts gives it its colour). */
+  /** A wheel on gravel, mud or snow. What the shaders call mist is dust or powder here (fxCode() in src/render/ground_code.ts gives it its colour). */
   private offTarmac(put: (kind: number, area: number, count: number, aim?: Aim) => void, w: number, k: number, o: { v: number; U: number; q: number; h: number; deep: number; film: number; soft: number; dirt: number; slide: number; slipQ: number; rear: number; speed: number }) {
-    const snow = GROUND === 'snow', L = LOOSE[snow ? 'snow' : 'gravel'], { v, U, q, h, deep, soft, dirt, slide, slipQ, rear, speed } = o, wet = snow ? 0 : this.damp, dry = 1 - wet, loose = clamp(Math.max(dirt, soft)), rub = clamp((slide - 1.2) / 9, 0, 1.4), across = clamp((slipQ - 1.2) / 8);
+    const snow = GROUND === 'snow', L = LOOSE[GROUND as keyof typeof LOOSE], { v, U, q, h, deep, soft, dirt, slide, slipQ, rear, speed } = o, wet = snow ? 0 : this.damp, dry = 1 - wet, loose = clamp(Math.max(dirt, soft)), rub = clamp((slide - 1.2) / 9, 0, 1.4), across = clamp((slipQ - 1.2) / 8);
     // drops: brown water out of wet gravel and puddles; on snow the grains that the tread throws
     const drops = snow ? L.drops * (.35 + loose) : L.drops * wet * (1 - .6 * soft); if (drops > .01) { put(KIND.tread, .30 * (rear ? 1.3 : 1) * q * AMOUNT.tread * drops, 2300 * Math.min(q, 1.2) * drops); put(KIND.side, .44 * q * AMOUNT.side * drops, 2000 * Math.min(q, 1.2) * drops); }
     if (deep > 0) { put(KIND.sheet, (rear ? 5.1 : 8.9) * q * deep * AMOUNT.sheet, (rear ? 6000 : 10000) * Math.min(q, 1.2) * Math.min(deep, 1.2)); put(KIND.skin, (rear ? .6 : 1) * q * deep * AMOUNT.skinMist, (rear ? 900 : 1600) * Math.min(q * 1.3, 1) * Math.min(deep, 1)); if (deep > .12 && !rear) { put(KIND.bow, .5 * q * deep * AMOUNT.bow, 12000 * Math.min(q, 1.2) * Math.min(deep, 1.2)); put(KIND.front, q * deep * AMOUNT.frontMist, 300 * Math.min(q * 1.3, 1) * Math.min(deep, 1)); } }
@@ -141,7 +142,7 @@ export class Emitter {
     const c = i.state!, at = (n: number, e: number) => a[n] + (b[n] - a[n]) * e, v = Math.hypot(c.vx, c.vy), dx = v > .5 ? c.vx / v : 0, dy = v > .5 ? c.vy / v : 1, bx = -at(TIP + 6, e1), by = -at(TIP + 7, e1), gas = c.throttle, tip = [0, 1, 2].map(n => at(TIP + n, e0)).concat([0, 1, 2].map(n => at(TIP + n, e1)));
     const kick = Math.max(0, gas - this.gas); this.gas += (gas - this.gas) * TICK * 9; const jet = 1.6 + 5 * gas * clamp(c.rpm / 6000), aim = { p: tip, fx: bx, fy: by, spin: jet, hx: dx, hy: dy, v: v * .85 };
     this.job(KIND.haze, k, 4, (.10 + .20 * gas) * TICK * AMOUNT.haze, (46 + 90 * gas) * TICK, e0, e1, a, b, aim); if (kick > .25 && c.rpm > 1500) this.job(KIND.soot, k, 4, 1.1 * kick * TICK * AMOUNT.soot, 150 * kick * TICK, e0, e1, a, b, aim);
-    if (v > 9 && GROUND !== 'snow') { const tail = [3, 4, 5].map(n => at(TIP + n, e0)).concat([3, 4, 5].map(n => at(TIP + n, e1))); this.job(KIND.leaf, k, 4, .01 * TICK, (GROUND === 'gravel' ? 4 : 11) * clamp((v - 9) / 14) * TICK, e0, e1, a, b, { p: tail, fx: dx, fy: dy, v }); }
+    if (v > 9 && GROUND !== 'snow') { const tail = [3, 4, 5].map(n => at(TIP + n, e0)).concat([3, 4, 5].map(n => at(TIP + n, e1))); this.job(KIND.leaf, k, 4, .01 * TICK, (paved(GROUND) ? 11 : 4) * clamp((v - 9) / 14) * TICK, e0, e1, a, b, { p: tail, fx: dx, fy: dy, v }); }
   }
 
   private job(kind: number, k: number, w: number, area: number, want: number, e0: number, e1: number, a: Float64Array, b: Float64Array, aim?: Aim) {

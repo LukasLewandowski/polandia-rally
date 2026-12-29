@@ -1,4 +1,4 @@
-# The grounds: tarmac wet and dry, gravel, snow
+# The grounds: tarmac wet and dry, gravel, mud, snow
 
 One word per stage, `ground` in `src/content/stages.ts`, says what the road is made of. Look, grip, sound and what falls from the sky follow from it. `?ground=gravel` (or `RALLY_GROUND=gravel` in Node) puts it on any stage, with best times of its own. The ground is fixed for a page, like stage and car.
 
@@ -7,6 +7,7 @@ One word per stage, `ground` in `src/content/stages.ts`, says what the road is m
 | `tarmac` | Walim, Sto Zakrętów | wet, with cracks and repairs, as it was measured | rain |
 | `dry` | Salmopol | the same road without its water: pale, dull, a little more grip | nothing |
 | `gravel` | Stańczyki | packed earth, two worn tracks, loose stones on the ridge and in the berms, water only in the hollows | rain; dust where it is dry |
+| `mud` | Biebrza | gravel that has gone soft: deep wide tracks with water in them, hardly a stone | rain; brown water and lumps from the wheels |
 | `snow` | Jakuszyce | packed snow, tracks polished until ice shines through, banks of the plough, snow on land, stones, branches | snow |
 
 ![Gravel in the wet: mud and stones](pictures/gravel_mud.jpg)
@@ -19,6 +20,8 @@ One word per stage, `ground` in `src/content/stages.ts`, says what the road is m
 **Gravel and snow do not touch tarmac.** Its shaders are the same letter for letter, its random numbers and its sound too, and its grip numbers stand apart from theirs. Tests hold all of that. A change that is meant for gravel or snow and moves tarmac is a mistake. The other way round as well: when tarmac got more grip later (`tarmac.mu` 1.2 instead of .95, see [handling.md](handling.md)), the grip of the loose grounds stayed. They got more of their own afterwards ([handling.md](handling.md#third-round-grip-on-gravel-and-snow)): snow has a little less than half the grip of tarmac.
 
 **Dry tarmac is tarmac.** Shape, cracks, repairs and sand are the measured ones; `paved()` in `src/world/grounds.ts` is true for both. What differs: `lay()` takes the water away, `DRY` in `ground_code.ts` puts the level of the water below the stones and makes the road dull, `DRY` in `src/physics/params.ts` gives road and sand 8 % more grip (and driver and computer the same trust in it), no wheel throws water, and `FACTOR.dry` leaves out the hiss of the wet film. There is no squeal of the tyres: the recordings are all from a wet road, a slide only tears louder.
+
+**Mud is gravel.** `earthen()` is true for both, and mud takes everything of gravel that is not named here: `MUD` in `src/world/grounds.ts` (deeper, wider tracks), `MUD` in `ground_code.ts` (dark, glossy, few stones), `on.mud` of the VARG (the other cars get theirs from their gravel), `LOOSE.mud` in `emit.ts` (no dust, many lumps), `GRAINS.mud` and `FACTOR.mud` in `loose.ts` (soft lumps instead of stones). It is wet even when no rain falls. **A wheel feels 14 mm of water at most** (`MUD_WATER`), however deep it stands in the picture: with the 75 mm that are really in the tracks every car swam straight on in the first bend. VARG on Trollvei: 65.7 s, 100 to 0 km/h in 56.3 m, between gravel and snow in both.
 
 **Shape.** `lift()` in `src/world/grounds.ts` lays a relief on the stage: worn tracks, ridge, berms, or packed snow and banks. It gives two heights: `seen` for the eye and `firm` for the wheels, which sink into loose things. `src/render/shape.ts` moves the meshes once while loading; `Track.height` adds `firm`. The function uses only + − × ÷ and whole numbers, so every browser gets the same physics.
 

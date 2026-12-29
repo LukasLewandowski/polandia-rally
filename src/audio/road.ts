@@ -36,10 +36,10 @@ export class Road {
   private scrub: Voice; private oScrub: Voice[]; private tremble: Voice; private drum: Voice; private wind: Voice[]; private roofFine: Voice; private glassFine: Voice; private rub: Voice[]; private motor: Voice; private scrape: Voice[]; private oScrape: Voice; private leaf: Voice[]; private breeze: Voice[];
   private tread = [new Partials([70, 120, 170], .05, 61), new Partials([70, 120, 170], .05, 62)]; private tone = new Float32Array(BLOCK); private ring = [new Float32Array(1024), new Float32Array(1024)]; private at = 0; private toneG = new Float64Array(6); private U = new Float64Array(4);
   private wet = new Float64Array(4).fill(.55); private splash = [0, 1, 2, 3].map(() => new Splash()); private tear = curve(6, 1); private judder = 0; private rasp = 0; private raspSide = 0; private rain = 0;
-  private K: Record<string, SoundSet> = {}; /** gravel and snow */ private F: typeof FACTOR.tarmac; private loose: Loose | null; private tarmac: boolean; private snow: boolean; private dry: boolean;
+  private K: Record<string, SoundSet> = {}; /** gravel and snow */ private F: typeof FACTOR.tarmac; private loose: Loose | null; private tarmac: boolean; private snow: boolean; private dry: boolean; /** a road of mud */ private deep: boolean;
 
   constructor(kit: Kit, sampler: Sampler) {
-    this.kit = kit; this.F = FACTOR[kit.ground]; this.tarmac = paved(kit.ground); this.dry = kit.ground === 'dry'; this.snow = kit.ground === 'snow'; this.G = kit.g; this.s = sampler; this.treads = 38 / (2 * Math.PI * kit.engine.tyreR); const B = this.bus = sampler.bus; for (const k in kit.meta.kernels) this.K[k] = sampler.set(k);
+    this.kit = kit; this.F = FACTOR[kit.ground]; this.tarmac = paved(kit.ground); this.dry = kit.ground === 'dry'; this.deep = kit.ground === 'mud'; this.snow = kit.ground === 'snow'; this.G = kit.g; this.s = sampler; this.treads = 38 / (2 * Math.PI * kit.engine.tyreR); const B = this.bus = sampler.bus; for (const k in kit.meta.kernels) this.K[k] = sampler.set(k);
     const v = (colour: string, start: number, bus: number, late = 0) => new Voice(this.head(colour, start), B[bus], late), wheels = [0, 1, 2, 3], axles = [0, 1];
     // the right wheel of an axle runs over the same road a little later: the same noise, 7 ms behind
     this.hiss = wheels.map(i => v('hiss_in', (i >> 1) * .5, BUS.fl + i, i & 1 ? LATE : 0)); this.roar = wheels.map(i => v('roar_in', (i >> 1) * .5, BUS.fl + i, i & 1 ? LATE : 0)); this.cave = wheels.map(i => v(`cav${i >> 1}_in`, 0, BUS.fl + i, i & 1 ? LATE : 0));
@@ -88,7 +88,7 @@ export class Road {
         if (inn) { this.wash[0][i].to(at, p0 * G.water); this.wash[1][i].to(at, p1 * G.water); this.wash[2][i].to(at, p2 * G.water); this.patter[i].to(at, .07 * .9 * Math.sqrt(Math.min(t, 1.3)) * G.water); }
         if (L) L.wheel(at, i, v, c, ld, Math.max(dirt, soft), Math.min(1.5, x[C.scrub] + .8 * x[C.spin]), inn);
         // ---- soft ground: a dull rumble and grass along the floor
-        const m = soft * c * Math.min(1.5, Math.pow(v / 20, 1.2)); soft2 += m; if (inn) { this.mud[i].to(at, zero(m * (.6 + .5 * ld) * Math.max(.2, 1 + .3 * n[24 + a]) * OWN.mud)); this.grass[i].to(at, zero(m * OWN.grass)); }
+        const m = (this.deep ? Math.max(soft, .25 + .4 * dirt) : soft) * c * Math.min(1.5, Math.pow(v / 20, 1.2)); soft2 += m; if (inn) { this.mud[i].to(at, zero(m * (.6 + .5 * ld) * Math.max(.2, 1 + .3 * n[24 + a]) * OWN.mud)); this.grass[i].to(at, zero(m * OWN.grass)); }
         // ---- grit against arch and floor: a few on clean tarmac, a hail on the washed-out bits; clods on soft ground
         for (let k = r.poisson(stoneRate * c * (F.grit[0] + F.grit[1] * Math.pow(dirt, 1.5) * (1 - .5 * soft)) * back); k > 0; k--) { const e = Math.min((Math.pow(1 - r.next(), -1 / 1.9) - 1) * .16 + .04, 1.5) * stoneGain; this.play('stone', BUS.fl + i, e * G.stones * (a ? 1 : 1.25), BUS.front + a, e * (a ? G.oStones1 : G.oStones0), r.next() * BLOCK + (a ? .009 : .012) * SR); }
         if (F.belly > 0) for (let k = r.poisson(F.belly * stoneRate * c * (.5 + dirt)); k > 0; k--) { const e = Math.min(r.lognormal(-1.5, .75), 1.3) * stoneGain; this.play('knock', BUS.floor, e * G.knock, BUS.body, e * G.oKnock, r.next() * BLOCK); }

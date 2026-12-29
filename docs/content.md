@@ -78,7 +78,7 @@ export const STAGES: readonly Stage[] = [TROLLVEI, TROLLVEI_DRY];
 | `texts.name` | on the yellow signs and in the title: "Walim". The player sees only this name, never the id | up to 12 letters; the sign is as long as the name |
 | `texts.title` | "Special stage", in Polish "Odcinek specjalny": `tr('Special stage', 'Odcinek specjalny')`, see [ui.md](ui.md#language) | |
 | `texts.surface` | "Wet tarmac", "Gravel", "Packed snow", in both languages like the title: on its card, below the title and in the line "Road" of the entry form. With `?ground=` the form names that ground instead | short |
-| `ground` | what the road is made of; look, grip, sound and what falls from the sky follow from it, see [grounds.md](grounds.md) | `tarmac`, `dry`, `gravel`, `snow` |
+| `ground` | what the road is made of; look, grip, sound and what falls from the sky follow from it, see [grounds.md](grounds.md) | `tarmac`, `dry`, `gravel`, `mud`, `snow` |
 | `length` | length of the centre line | equal to `meta.length` in `track.pack`; at most about 1638 m, because `sdmap` keeps s as a 16-bit number × 20 |
 | `planes` | two upright mirrors, at s = 0 and at s = `length`: a point `x, y` and the unit vector `tx, ty` that points **away** from the stage | the road is level and straight at both, or it breaks there |
 
