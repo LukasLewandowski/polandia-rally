@@ -156,6 +156,40 @@ const TROLLVEI: Stage = {
   assets: { stage: 'stage', sun: 'sun', sky: 'sky' }, still: 'ui/still.avif', sound: 'pack', film: true,
 };
 
+/** What the generated stages have in common (tools/stages, `npm run stages`): the scenery of Trollvei in other places. Their mirrors are what the generator prints; test/stages.test.ts compares them. */
+const MADE = { length: 1604, start: 10, finish: 1500, splits: [.25, .5, .75], runOut: 74, air: FILM_AIR, evening: FILM_EVENING, sound: 'track', film: false } as const;
+const START: Plane = { x: 0, y: 0, tx: 0, ty: -1 }, made = (id: string) => ({ stage: `stages/${id}`, sun: `stages/${id}/sun`, sky: 'sky' });
+
+/** A fast forest road over five crests. */
+const NORDSKOG: Stage = {
+  ...MADE, id: 'nordskog', texts: { name: 'Nordskog', km: '85', number: 'SS8', title: 'Special stage 8', surface: 'Wet tarmac' }, planes: [START, { x: 78.800430, y: 1544.246698, tx: -.2280436918, ty: .9736508998 }], usualTime: 66,
+  proof: [[640, 0, 26], [330, .5, 26]], warmUp: [[20, 'cockpit'], [380, 'cockpit'], [700, 'chase'], [900, 'trackside'], [1050, 'cockpit'], [1300, 'trackside'], [60, 'trackside']],
+  weather: { sun: [[840, 0], [900, .8], [960, 1], [1130, 1], [1220, 0]], rain: [[0, .35], [260, .55], [700, .4], [860, .15], [1200, .1], [1400, .35], [1604, .4]], fog: [[0, 1.2], [500, 1], [1604, 1.1]], sky: [[0, 1]], haze: [[0, .8]], wind: [2.2, 1.1] },
+  suns: [{ from: -Infinity, azimuth: -38, elevation: 10, color: [3.4, 3.4 * .76, 3.4 * .50], evening: false }],
+  cameras: {
+    shots: [
+      { name: 'start', kind: 'stand', from: -99, to: 46, s: 3.4, d: 3.0, h: .62, fov: 24, fov2: 54, near: 9 },
+      { name: 'chase', kind: 'ride', from: 46, to: 150, lead: -7.6, x: -.5, z: .95, fov: 46 },
+      { name: 'first crest', kind: 'stand', from: 150, to: 258, s: 236, d: 3.3, h: .55, fov: 23, fov2: 40, near: 13 },
+      { name: 'cabin', kind: 'cockpit', from: 258, to: 370, fov: 66 },
+      { name: 'front', kind: 'ride', from: 370, to: 440, lead: 12.6, lead2: 9, x: 1.4, y: -1.6, z: .46, fov: 30, aim: [0, 1.6, .74] },
+      { name: 'second crest', kind: 'stand', from: 440, to: 520, s: 490, d: -3.3, h: .7, fov: 24, fov2: 46, near: 12 },
+      { name: 'side', kind: 'track', from: 520, to: 630, lead: 1.8, lead2: -1.2, d: 4.9, h: .68, fov: 50, aim: [.5, .4, .62] },
+      { name: 'jump', kind: 'stand', from: 630, to: 742, s: 724, d: 3.3, h: .5, fov: 23, fov2: 40, near: 13 },
+      { name: 'wheel', kind: 'clamp', from: 742, to: 815, x: 1.66, y: .02, z: .56, fov: 62, aim: [.86, 1.34, .33] },
+      { name: 'sun', kind: 'stand', from: 815, to: 930, s: 902, d: -3.4, h: 1.2, fov: 22, fov2: 44, near: 12 },
+      { name: 'drone', kind: 'drone', from: 930, to: 1090, lead: -12.5, lead2: -48, h: 6.5, h2: 24, fov: 58 },
+      { name: 'cabin', kind: 'cockpit', from: 1090, to: 1225, fov: 66 },
+      { name: 'last crest', kind: 'stand', from: 1225, to: 1318, s: 1296, d: -3.3, h: .55, fov: 23, fov2: 40, near: 13 },
+      { name: 'rear', kind: 'ride', from: 1318, to: 1400, lead: -8.2, lead2: -7.3, x: .6, y: 2, z: .66, fov: 42, aim: [.1, -1.5, .8] },
+      { name: 'left six', kind: 'stand', from: 1400, to: 1480, s: 1452, d: 3.6, h: 1.3, fov: 22, fov2: 46, near: 12 },
+      { name: 'finish', kind: 'stand', from: 1480, to: 1538, s: 1549, d: -3.3, h: 1.5, fov: 20, fov2: 42, near: 14 },
+    ],
+    stop: { name: 'stop', kind: 'stand', from: 1538, to: 9999, s: 1592, d: 2.7, h: .85, fov: 20, fov2: 34, near: 12 },
+  },
+  menu: { s: 905, d: .25, steer: .3 }, assets: made('nordskog'), still: 'ui/still.avif',
+};
+
 /** The first one is the default. */
-export const STAGES: readonly Stage[] = [TROLLVEI];
+export const STAGES: readonly Stage[] = [TROLLVEI, NORDSKOG];
 export const STAGE: Stage = choose('stage', STAGES);

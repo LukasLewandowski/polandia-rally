@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# made by npm run stages
+public/assets/stages/
 # results of tests, large test data, stand-ins and working copies
 shots/
 /build/
