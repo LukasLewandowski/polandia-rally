@@ -15,6 +15,7 @@ import './ui.css';
 import type { HudState, Phase, Settings } from '../types';
 import { isHandheld } from './device';
 import { Flag, Txt, h } from './dom';
+import { ONLINE } from '../content/features';
 import { loadDriver, saveDriver, type Driver } from './driver';
 import { EntryForm } from './entry';
 import { clock, distance } from './format';
@@ -65,14 +66,14 @@ export class UI {
   private count = { online: 0, looking: 0 }; private online: Online | null = null;
   private hud = new Hud(); private load: LoadPage; private pages: Page[] = []; private s: Settings; private phase: Phase | '' = ''; private isReady = false; private dead = false; private map: StageMap | null = null; private raf = 0;
   private gpu: string | null = null; private entry: Entry | null = null;                              // name of a slow graphics card; the last run, as it stands in the list of best times
-  private mine = new Set<string>(); private held = new Set<Nav>(); private repeatAt = 0; private guard = 0; private moved = 0; private cursor = true; private due = 0; private driver: Driver = loadDriver(); private test: boolean; private scores: Scores; private world: Promise<unknown> | null = null;
+  private mine = new Set<string>(); private held = new Set<Nav>(); private repeatAt = 0; private guard = 0; private moved = 0; private cursor = true; private due = 0; private driver: Driver = loadDriver(); private test: boolean; /** what needs a server is shown (src/content/features.ts) */ private net: boolean; private scores: Scores; private world: Promise<unknown> | null = null;
   private race: RaceDesk | null; private seek: Seeker | null; /** the other one on the loading screen of a race */ private mate: Arrival | null; /** the server has rooms for a race */ private rooms = false; private isHeld = false; private last: HudState | null = null;
   /** contact between the cars, as it was chosen last on this computer */ private touch: Contact = loadContact(); /** talking to the other one */ private voice: VoiceDesk | null;
   /** Number of the physics and the stage, fingerprint() of src/game/record.ts: which table of the world belongs to this game. Asked for when the table is needed for the first time. */
   board: (() => number) | null = null;
 
   constructor(readonly root: HTMLElement, settings: Settings, private on: UIEvents, o: UIOptions = {}) {
-    this.test = o.test ?? robot(); this.race = o.race ?? null; this.seek = this.race?.seek ?? o.seek ?? null; this.voice = this.hud.voice = o.voice ?? null; this.race?.called(this.driver.name); this.mate = this.race && new Arrival(this.race); this.load = loadPage(this.mate); this.scores = new Scores(o.table ?? server); this.s = { ...settings }; if (isHandheld()) this.el.dataset.input = 'touch'; this.el.append(this.hud.el, this.load.el, this.made); this.made.addEventListener('mousedown', e => e.preventDefault()); root.append(this.el); this.apply(); this.show('loading'); if (!this.test) this.online = new Online((n, race, looking) => { this.people(n ?? 0, looking); if (race) this.friends(); });
+    this.test = o.test ?? robot(); this.race = o.race ?? null; this.net = ONLINE || !!o.table || !!o.race; this.seek = this.race?.seek ?? o.seek ?? null; this.voice = this.hud.voice = o.voice ?? null; this.race?.called(this.driver.name); this.mate = this.race && new Arrival(this.race); this.load = loadPage(this.mate); this.scores = new Scores(o.table ?? server); this.s = { ...settings }; if (isHandheld()) this.el.dataset.input = 'touch'; this.el.append(this.hud.el, this.load.el, this.made); this.made.addEventListener('mousedown', e => e.preventDefault()); root.append(this.el); this.apply(); this.show('loading'); if (!this.test && this.net) this.online = new Online((n, race, looking) => { this.people(n ?? 0, looking); if (race) this.friends(); });
     this.resize(); addEventListener('resize', this.resize); addEventListener('keydown', this.keydown, true); addEventListener('keyup', this.keyup, true); addEventListener('pointermove', this.pointer, true); addEventListener('gamepadconnected', this.plugged); document.addEventListener('fullscreenchange', this.whole); if (this.race) { if (!this.test) tune(); addEventListener('pointerdown', tune, true); addEventListener('keydown', tune, true); }
     const tick = () => { this.raf = this.isReady ? 0 : requestAnimationFrame(tick); this.load.tick(); if (this.race && !this.dead) { this.station(); for (const q of this.pages) q.live?.(this.last!); this.pad(); } }; tick();
   }
@@ -209,20 +210,20 @@ export class UI {
       talk?.live(); c.update(); const [x, y] = c.words(), is = ask.update(this.driver.name); if (x !== said) { said = x; a.style.fontSize = ''; fitted(a, x, .86, this.el.classList.contains('narrow') ? 6.2 : 8.2, .4); } title.set(x); text.set(y); if (is !== was) { if (is === 'wants' || is === 'new') this.bell(); was = is; } if (ask.changed === 'he' || ask.talks) this.bell(); if (list.set(items()) && v.me === me) this.guard = performance.now() + 500; me = v.me; }; page.live(s); return page;
   }
 
-  private timesPage(mark: Entry | null = null): Page { this.table(); return new TimesPage({ map: this.map, units: this.s.units, mark, driver: this.driver, scores: this.scores, back: this.backHint(), close: () => this.close() }); }
+  private timesPage(mark: Entry | null = null): Page { this.table(); return new TimesPage({ map: this.map, units: this.s.units, mark, driver: this.driver, scores: this.net ? this.scores : null, back: this.backHint(), close: () => this.close() }); }
   private table() { if (this.scores.board < 0 && this.board) this.scores.board = this.board(); }
   private get way() { const m = this.map; return m ? distance(m.finish - m.start, this.s.units) : ''; }
   /** first = in front of the first start, else somebody only changes the name */
   private entryPage(first: boolean, then?: () => void, text?: string): Page {
     if (first) this.guard = performance.now() + 500;                                                    // a second, impatient Enter must not open the page of the author
-    return new EntryForm(this.driver, first, [['Car', MODEL.texts.name], ['Stage', this.way || STAGE.texts.number], ['Road', STAGE.texts.surface]], { text: text ?? (this.race ? 'Ready' : undefined), save: name => { this.driver = { ...this.driver, name, entered: true }; if (!this.test) saveDriver(this.driver); this.race?.called(name); }, go: () => { if (then) { this.close(); then(); return; } if (first && !this.race) { this.on.start(); return; } this.close(); if (first) this.race!.ready(true); }, back: () => this.close() }, this.el.dataset.input !== 'touch', this.scores.any ? () => this.scores.remove(this.driver.id) : undefined);
+    return new EntryForm(this.driver, first, [['Car', MODEL.texts.name], ['Stage', this.way || STAGE.texts.number], ['Road', STAGE.texts.surface]], { text: text ?? (this.race ? 'Ready' : undefined), save: name => { this.driver = { ...this.driver, name, entered: true }; if (!this.test) saveDriver(this.driver); this.race?.called(name); }, go: () => { if (then) { this.close(); then(); return; } if (first && !this.race) { this.on.start(); return; } this.close(); if (first) this.race!.ready(true); }, back: () => this.close() }, this.el.dataset.input !== 'touch', this.net, this.net && this.scores.any ? () => this.scores.remove(this.driver.id) : undefined);
   }
   private pausePage(s: HudState): Page {
     const people = this.crowd(), items = (): Item[] => { const v = this.seek?.view, on = !!v && seeks(v); return [{ label: 'Continue', run: () => this.on.resume() }, { label: 'Restart stage', run: () => this.on.restart() }, ...(on ? [{ label: 'Stop looking', note: waited(v.time), run: () => this.seek!.stop() }] : []), { label: 'Settings', run: () => this.open(this.settingsPage()) }, { label: 'Controls', run: () => this.open(this.controls()) }, { label: 'Leave stage', run: () => this.on.menu() }]; }, list = new List(items());
     const page = this.side('pause', h('header', '', h('h1', '', 'Paused'), h('p', '', `${clock(s.time, 1, true)}, ${distance(s.toGo, this.s.units)} to go`), people.el), list, () => this.on.resume(), [this.gpu ? slowGpuNote(this.gpu) : null]); page.live = () => { people.live(); list.set(items()); }; page.live(s); return page;
   }
   /** The run goes to the table of the world while the instruments still stand, so that the place is there with the time card. Runs of the computer and of tests stay here. */
-  private send(s: HudState) { const r = s.result; this.world = null; if (!r || r.driver === 'computer' || this.test || this.race) return; this.table(); this.world = this.scores.send(r, this.driver.id, this.driver.name, this.s.gearbox, this.s.steeringHelp); }
+  private send(s: HudState) { const r = s.result; this.world = null; if (!this.net || !r || r.driver === 'computer' || this.test || this.race) return; this.table(); this.world = this.scores.send(r, this.driver.id, this.driver.name, this.s.gearbox, this.s.steeringHelp); }
   /** The time card of this run was open before: somebody comes back from the replay. */
   private known(s: HudState) { const r = s.result, e = this.entry; return !!r && !!e && r.time === e.time && r.topSpeed === e.topSpeed; }
   private finish(s: HudState) {
@@ -245,7 +246,7 @@ export class UI {
   /** The button in the upper right corner; a phone that knows no full screen gets none. */
   private full() { return document.fullscreenEnabled ? [fullButton(() => this.on.fullscreen())] : []; }
   private settingsPage(): Page {
-    const help = h('p', 'help'), rows = new SettingsRows(this.s, s => this.change(s), r => { help.textContent = r.help; }, this.voice ? [] : VOICE_ROWS);
+    const help = h('p', 'help'), rows = new SettingsRows(this.s, s => this.change(s), r => { help.textContent = r.help; }, this.voice && this.net ? [] : VOICE_ROWS);
     return { name: 'settings', el: h('section', 'page plate settings', h('header', '', h('h2', '', 'Settings'), help), longer(h('div', 'body', rows.el)), h('footer', 'hints', hint('↑ ↓', 'choose', 'Stick'), hint('← →', 'change', 'Stick'), this.backHint())), open: () => rows.select(rows.index), nav: n => n === 'back' ? (this.close(), true) : rows.nav(n) };
   }
   private controls(): Page { return this.plain('controls plate', controlsPage(!!this.race, this.voice ? voiceKeys(this.voice.view) : [])); }
@@ -253,7 +254,7 @@ export class UI {
     const footer = h('footer', 'hints', this.backHint());
     if (cls === 'controls plate') {
       const wheel = h('button', 'wheel-link', hint('W', 'Set up steering wheel'));
-      wheel.onclick = () => this.open(wheelPage(() => this.close()));
+      wheel.onclick = () => this.open(wheelPage(() => this.close(), this.net));
       footer.append(wheel);
     }
     const el = h('section', 'page ' + cls, longer(body), footer); el.tabIndex = -1; return { name: cls.split(' ')[0], el, open: () => el.focus({ preventScroll: true }), nav: n => { if (n === 'back' || n === 'ok') this.close(); return true; } };
@@ -273,7 +274,7 @@ export class UI {
       return;
     }
     if (top?.name === 'controls' && e.code === 'KeyW' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
-      stop(); this.open(wheelPage(() => this.close())); return;
+      stop(); this.open(wheelPage(() => this.close(), this.net)); return;
     }
     if (e.repeat && own && !top) return stop();                                                         // the key that closed a page is still down
     if (e.metaKey || e.altKey || (e.ctrlKey && top)) return;

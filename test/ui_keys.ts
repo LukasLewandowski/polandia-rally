@@ -192,6 +192,17 @@ const BG = '&bg=shots/ui/bg/hero_0300.jpg', MENU = 'screen=menu' + BG, PARTS: Re
     await pad(15); await see3('gamepad: the other tab', { tab: 'This computer' }); await pad(14); await pad(13); await see3('gamepad: down', { tab: 'World', line: '38' }); await click('.tab', 1); await see3('click on a tab', { tab: 'This computer' }); await click('.tab', 0); await p.mouse.move(...await at('.lines', 0, .3)); await p.mouse.wheel({ deltaY: 900 }); await wait(500); await see3('the wheel turns the pages', { tab: 'World', own: /^37/ }); await press('Escape'); await see3('back', { page: 'menu' });
     await press('ArrowDown', 'Enter'); await see3('nothing was sent, nothing to take back', { page: 'entry', quiet: '' }); await press('Escape'); await p.evaluate(() => localStorage.setItem('trollvei84.world', '{"best":{"84 Moose 84":54240},"wait":[]}')); await press('Enter', 'ArrowDown'); await see3('take the own times back', { quiet: 'Remove my times from the world table' }); await press('Enter'); await see3('asks once more', { quiet: 'Press again to remove them for good' }); await press('Enter'); await see3('done', { page: 'entry', quiet: 'Your times are removed' }); if (await p.evaluate(() => localStorage.getItem('trollvei84.world')) !== '{"best":{},"wait":[]}') right('the browser has forgotten them', { x: 0 }, { x: 1 });
   }],
+  // ---- as src/content/features.ts hides what needs a server
+  alone: ['screen=menu&alone&new=1' + BG, async ({ p, open, press, check, see2, see3, right, said }) => {
+    const asked: string[] = []; p.on('request', (r: any) => { if (r.url().includes('/api/')) asked.push(r.url()); });
+    right('no race in the menu', { items: await p.evaluate(() => [...document.querySelectorAll('.page .item span')].map(e => e.textContent).join()) }, { items: 'Start stage,Best times,Driver,Settings,Controls' }); await said('nobody is counted', '.online', '');
+    await press('Enter'); await see2('the first start asks for a name, nobody has to follow', { page: 'entry', go: 'Start stage' }); await press('Escape');
+    await open('screen=menu&alone' + BG); await press('ArrowDown', 'Enter'); await see3('best times: this computer only', { page: 'besttimes', tab: 'This computer', own: '' }); await press('ArrowLeft'); await see3('there is no other tab', { tab: 'This computer' });
+    right('nor is it seen', { tabs: await p.evaluate(() => [...document.querySelectorAll('.tab')].filter(e => (e as HTMLElement).offsetWidth).length) }, { tabs: 1 }); await press('Escape');
+    await open('screen=finish&alone' + BG); await wait(2500); right('the time card has no place in the world', { world: await p.evaluate(() => /world/i.test(document.querySelector('.page')?.textContent ?? '')) }, { world: false }); await check('the time card', { page: 'finish' });
+    await open('screen=settings&alone' + BG); right('no voice chat', { voice: await p.evaluate(() => document.querySelector('.settings')!.textContent!.includes('Voice chat')) }, { voice: false });
+    right('nobody was asked', { asked: asked.join() }, { asked: '' });
+  }],
 };
 try {
   await Promise.all(Object.entries(PARTS).filter(([name]) => !only || only.includes(name)).map(async ([name, [query, run]]) => { const t0 = Date.now(), d = await desk(name, query); try { await run(d); } catch (e) { bad++; d.out.push('WRONG ' + String(e)); } console.log(`-- ${name}, ${((Date.now() - t0) / 1000).toFixed(1)} s\n` + d.out.join('\n')); await d.p.close(); }));

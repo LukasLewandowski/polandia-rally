@@ -27,18 +27,18 @@ export class TimesPage {
   readonly name = 'besttimes'; readonly el: HTMLElement; private world = true; private tabs: HTMLButtonElement[]; private list = h('div', 'lines'); private rail = h('i', 'rail'); private own = h('div', 'own'); private foot = h('div', 'foot'); private about = h('span'); private note = h('p', 'none'); private lines: Line[] = []; private rows: HTMLElement[] = []; private at = 0; private board: Board | null; private asked = false;
 
   /** mark = the run that somebody has just driven */
-  constructor(private o: { map: StageMap | null; units: Units; mark: Entry | null; driver: Driver; scores: Scores; back: Node; close(): void }) {
+  constructor(private o: { map: StageMap | null; units: Units; mark: Entry | null; driver: Driver; /** null = there is no table of the world (src/content/features.ts), only the list of this computer */ scores: Scores | null; back: Node; close(): void }) {
     paper(document.documentElement); const tab = (t: string, world: boolean) => { const b = h('button', 'tab', t); b.type = 'button'; b.tabIndex = -1; b.addEventListener('click', () => this.show(world)); return b; };
-    this.tabs = [tab('World', true), tab('This computer', false)]; const table = h('div', 'table', h('div', 'line th', ...COLUMNS.map(c => h('span', '', c))), this.list, this.own, this.note, this.rail); this.list.addEventListener('scroll', () => this.scrolled());
-    this.el = h('section', 'page besttimes', h('div', 'tabs', ...this.tabs), h('div', 'paper sheet', h('header', '', h('div', '', h('h2', '', 'Best times'), h('p', '', this.about)), h('span', 'box', STAGE.texts.number)), table, this.foot), h('footer', 'hints', hint('↑ ↓', 'choose', 'Stick'), hint('← →', 'World, this computer', 'Stick'), o.back)); this.el.tabIndex = -1;
-    this.board = o.scores.table; this.show(true); void o.scores.load().then(b => { this.asked = true; if (b) { this.board = b; o.scores.lost(b, o.driver.id, o.driver.name); } if (this.world && this.el.isConnected) this.show(true); });
+    const net = o.scores; this.tabs = [tab('World', true), tab('This computer', false)]; this.tabs[0].hidden = !net; const table = h('div', 'table', h('div', 'line th', ...COLUMNS.map(c => h('span', '', c))), this.list, this.own, this.note, this.rail); this.list.addEventListener('scroll', () => this.scrolled());
+    this.el = h('section', 'page besttimes', h('div', 'tabs', ...this.tabs), h('div', 'paper sheet', h('header', '', h('div', '', h('h2', '', 'Best times'), h('p', '', this.about)), h('span', 'box', STAGE.texts.number)), table, this.foot), h('footer', 'hints', hint('↑ ↓', 'choose', 'Stick'), net ? hint('← →', 'World, this computer', 'Stick') : '', o.back)); this.el.tabIndex = -1;
+    this.board = net?.table ?? null; this.show(!!net); void net?.load().then(b => { this.asked = true; if (b) { this.board = b; net.lost(b, o.driver.id, o.driver.name); } if (this.world && this.el.isConnected) this.show(true); });
   }
   open() { this.el.focus({ preventScroll: true }); this.choose(this.at, true); }
   nav(n: Nav): boolean {
-    if (n === 'left' || n === 'right') { if (this.world !== (n === 'left')) this.show(n === 'left'); } else if (n === 'up') this.choose(this.at - 1, true); else if (n === 'down') this.choose(this.at + 1, true); else this.o.close(); return true;
+    if (n === 'left' || n === 'right') { if (this.o.scores && this.world !== (n === 'left')) this.show(n === 'left'); } else if (n === 'up') this.choose(this.at - 1, true); else if (n === 'down') this.choose(this.at + 1, true); else this.o.close(); return true;
   }
 
-  private fromWorld(b: Board): Line[] { const tag = this.o.scores.tag(this.o.driver.id, this.o.driver.name); return b.top.map((l, i) => ({ place: i + 1, name: l.name, time: l.time / 1000, splits: l.splits.map(t => t / 1000), pen: l.pen, top: l.top, gear: l.gear, help: l.help, date: l.day * 864e5, mine: l.tag === tag, ok: l.ok })); }
+  private fromWorld(b: Board): Line[] { const tag = this.o.scores!.tag(this.o.driver.id, this.o.driver.name); return b.top.map((l, i) => ({ place: i + 1, name: l.name, time: l.time / 1000, splits: l.splits.map(t => t / 1000), pen: l.pen, top: l.top, gear: l.gear, help: l.help, date: l.day * 864e5, mine: l.tag === tag, ok: l.ok })); }
   private fromHere(): Line[] { const m = this.o.mark; return entries().map((e, i) => ({ place: i + 1, name: e.name ?? '', time: e.time, splits: e.splits, pen: e.penalties, top: e.topSpeed, gear: e.gearbox, help: e.help === undefined ? undefined : Math.round(e.help * 100), date: e.date, mine: !!m && e.date === m.date, ok: false })); }
 
   private show(world: boolean) {
@@ -47,7 +47,7 @@ export class TimesPage {
     this.rows = this.lines.map((l, i) => { const e = line(l, String(l.place)); (e.querySelector('.inked') as HTMLElement).style.setProperty('--n', String(i % 17)); e.addEventListener('pointermove', () => { if (this.at !== i) this.choose(i); }); return e; }); const blank = Array.from({ length: Math.max(0, ROWS + +!world - this.rows.length) }, (_, i) => line(null, this.rows.length + i < ROWS ? String(this.rows.length + i + 1) : '')); this.list.replaceChildren(...this.rows, ...blank); this.list.scrollTop = 0;
     // the own place stands below the table, also when it is far down or nowhere
     if (world) {
-      const known = this.lines.find(l => l.mine), time = known ? 0 : this.o.scores.best(d.name), own = known ?? (b && time ? { ...this.here(time / 1000), place: placeOf(b, time) } : null); const e = own ? line(own, count(own.place), 'mark') : line(null, '–'); if (!own) e.children[1].append(h('bdi', '', d.entered ? d.name : 'You'), h('small', '', b?.n ? 'not in the table yet' : '')); this.own.replaceChildren(e);
+      const known = this.lines.find(l => l.mine), time = known ? 0 : this.o.scores!.best(d.name), own = known ?? (b && time ? { ...this.here(time / 1000), place: placeOf(b, time) } : null); const e = own ? line(own, count(own.place), 'mark') : line(null, '–'); if (!own) e.children[1].append(h('bdi', '', d.entered ? d.name : 'You'), h('small', '', b?.n ? 'not in the table yet' : '')); this.own.replaceChildren(e);
     } else this.own.replaceChildren();
     this.about.textContent = `${FULL}${m ? ', ' + distance(m.finish - m.start, this.o.units) : ''}${world && b?.n ? `, ${count(b.n)} ${b.n === 1 ? 'driver' : 'drivers'}` : ''}`;
     const say = this.lines.length ? [] : !world ? ['No times yet.', 'Your first finish will stand here.'] : b ? ['Nobody stands here yet.', 'Be the first.'] : this.asked ? ['The world table cannot be reached at the moment.', 'Your best run is kept and sent later.'] : ['Calling the timekeepers']; this.note.replaceChildren(...say.map(s => h('span', '', s)));
