@@ -1,4 +1,6 @@
 /** Numbers as text. Times are cut, not rounded, as timekeepers do; the minus is a real one. */
+import { tr } from '../content/lang';
+
 const pad = (n: number, k = 2) => String(n).padStart(k, '0');
 
 /** Seconds → "1:02.41"; below a minute "42.30", with min = true "0:42.30". */
@@ -14,7 +16,7 @@ export type Units = 'km/h' | 'mph';
 /** Metres per second → whole km/h or mph. */
 export const speed = (v: number, u: Units) => Math.round(Math.abs(v) * (u === 'mph' ? 2.236936 : 3.6));
 
-/** Metres → "0,84 km"; with mph "0,52 mi". Distances have a comma, times keep their point. */
-export const distance = (m: number, u: Units) => (u === 'mph' ? m / 1609.344 : m / 1000).toFixed(2).replace('.', ',') + (u === 'mph' ? ' mi' : ' km');
+/** Metres → "0.84 km"; with mph "0.52 mi". In Polish distances have a comma, times keep their point. */
+export const distance = (m: number, u: Units) => (u === 'mph' ? m / 1609.344 : m / 1000).toFixed(2).replace('.', tr('.', ',')) + (u === 'mph' ? ' mi' : ' km');
 
 export const clamp = (v: number, a: number, b: number) => v < a ? a : v > b ? b : v;

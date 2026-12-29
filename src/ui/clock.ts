@@ -1,5 +1,6 @@
 /** The marshal's clock at the start line: the hand jumps through the last five seconds, then the stage is open. */
 import { Flag, Txt, h, markup } from './dom';
+import { tr } from '../content/lang';
 
 const R = 100, dot = (a: number, r: number) => [(Math.sin(a) * r).toFixed(2), (-Math.cos(a) * r).toFixed(2)].join(' ');
 
@@ -15,6 +16,6 @@ export class StartClock {
   /** seconds left (whole or with fraction), 0 = go; null = hidden */
   set(left: number | null) {
     this.show.set(left !== null); if (left === null) return;
-    const n = Math.max(0, Math.ceil(left - 1e-3)); if (n !== this.last) { this.last = n; this.hand.style.transform = `rotate(${-n * 6}deg)`; this.n.set(n ? String(n) : 'START'); this.go.set(!n); }
+    const n = Math.max(0, Math.ceil(left - 1e-3)); if (n !== this.last) { this.last = n; this.hand.style.transform = `rotate(${-n * 6}deg)`; this.n.set(n ? String(n) : tr('GO', 'START')); this.go.set(!n); }
   }
 }

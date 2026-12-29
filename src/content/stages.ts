@@ -5,6 +5,7 @@ import type { Shot } from '../game/cameras.ts';
 import type { CameraMode } from '../types.ts';
 import type { GroundKind } from '../world/grounds.ts';
 import { choose } from './choice.ts';
+import { tr } from './lang.ts';
 
 type Rgb = readonly [number, number, number];
 /** Straight lines through [s, value]; before the first and behind the last point the value stays. */
@@ -108,7 +109,7 @@ export const FILM_EVENING: Evening = {
 /** The stage of the film: 1.5 km of wet forest road. */
 const TROLLVEI: Stage = {
   id: 'trollvei', ground: 'tarmac',
-  texts: { name: 'Walim', title: 'Odcinek specjalny', surface: 'Mokry asfalt' },
+  texts: { name: 'Walim', title: tr('Special stage', 'Odcinek specjalny'), surface: tr('Wet tarmac', 'Mokry asfalt') },
   length: 1604,
   planes: [{ x: 0, y: 0, tx: 0, ty: -1 }, { x: -777.021627, y: 907.321729, tx: -.9495666026, ty: -.3135654114 }],
   start: 10, finish: 1500, splits: [.25, .5, .75], runOut: 74, usualTime: 74,
@@ -164,7 +165,7 @@ const START: Plane = { x: 0, y: 0, tx: 0, ty: -1 }, made = (id: string) => ({ st
 
 /** A fast forest road over five crests. */
 const NORDSKOG: Stage = {
-  ...MADE, id: 'nordskog', ground: 'gravel', texts: { name: 'Stańczyki', title: 'Odcinek specjalny', surface: 'Szuter' }, planes: [START, { x: 78.800430, y: 1544.246698, tx: -.2280436918, ty: .9736508998 }], usualTime: 72,
+  ...MADE, id: 'nordskog', ground: 'gravel', texts: { name: 'Stańczyki', title: tr('Special stage', 'Odcinek specjalny'), surface: tr('Gravel', 'Szuter') }, planes: [START, { x: 78.800430, y: 1544.246698, tx: -.2280436918, ty: .9736508998 }], usualTime: 72,
   proof: [[640, 0, 26], [330, .5, 26]], warmUp: [[20, 'cockpit'], [380, 'cockpit'], [700, 'chase'], [900, 'trackside'], [1050, 'cockpit'], [1300, 'trackside'], [60, 'trackside']],
   weather: { sun: [[930, 0], [1030, .8], [1080, 1], [1210, 1], [1280, 0]], rain: [[0, .35], [260, .55], [700, .4], [920, .15], [1200, .08], [1400, .35], [1604, .4]], fog: [[0, 1.2], [500, 1], [1604, 1.1]], sky: [[0, 1]], haze: [[0, .8]], wind: [2.2, 1.1] },
   suns: [{ from: -Infinity, azimuth: -14, elevation: 9, color: [3.4, 3.4 * .74, 3.4 * .46], evening: false }],
@@ -194,7 +195,7 @@ const NORDSKOG: Stage = {
 
 /** A winter road over a high moor: open land, long views, a low sun in the middle. */
 const VINTERHEI: Stage = {
-  ...MADE, id: 'vinterhei', ground: 'snow', texts: { name: 'Jakuszyce', title: 'Odcinek specjalny', surface: 'Ubity śnieg' }, planes: [START, { x: 230.908148, y: 1489.008737, tx: .6827051299, ty: .7306939890 }], usualTime: 80,
+  ...MADE, id: 'vinterhei', ground: 'snow', texts: { name: 'Jakuszyce', title: tr('Special stage', 'Odcinek specjalny'), surface: tr('Packed snow', 'Ubity śnieg') }, planes: [START, { x: 230.908148, y: 1489.008737, tx: .6827051299, ty: .7306939890 }], usualTime: 80,
   proof: [[900, 0, 26], [470, .5, 24]], warmUp: [[20, 'cockpit'], [330, 'cockpit'], [560, 'chase'], [800, 'trackside'], [950, 'cockpit'], [1300, 'trackside'], [60, 'trackside']],
   weather: { sun: [[560, 0], [680, .7], [760, 1], [1000, 1], [1110, 0]], rain: [[0, .45], [320, .6], [560, .25], [680, .04], [1060, .02], [1180, .4], [1604, .75]], fog: [[0, 1.3], [600, .8], [1100, .9], [1604, 1.4]], sky: [[0, 1]], haze: [[0, .5]], wind: [5.5, 2.4] },
   suns: [{ from: -Infinity, azimuth: 24, elevation: 8, color: [3.3, 3.3 * .80, 3.3 * .58], evening: false }], air: { ...FILM_AIR, color: [.66, .70, .75], z: 20 },
@@ -223,7 +224,7 @@ const VINTERHEI: Stage = {
 
 /** A narrow valley at dusk: 110 m downhill, four hairpins, rain, and fog that gets thicker towards the bottom. No sun: the shadows of Trollvei stay unused. */
 const SKYGGEDAL: Stage = {
-  ...MADE, id: 'skyggedal', ground: 'tarmac', texts: { name: 'Sto Zakrętów', title: 'Odcinek specjalny', surface: 'Mokry asfalt' }, planes: [START, { x: -155.159791, y: 1108.237911, tx: -.0970899215, ty: .9952756137 }], usualTime: 100,
+  ...MADE, id: 'skyggedal', ground: 'tarmac', texts: { name: 'Sto Zakrętów', title: tr('Special stage', 'Odcinek specjalny'), surface: tr('Wet tarmac', 'Mokry asfalt') }, planes: [START, { x: -155.159791, y: 1108.237911, tx: -.0970899215, ty: .9952756137 }], usualTime: 100,
   proof: [[610, 0, 18], [230, .4, 18]], warmUp: [[20, 'cockpit'], [285, 'chase'], [400, 'trackside'], [640, 'cockpit'], [850, 'trackside'], [1200, 'cockpit'], [60, 'trackside']],
   weather: { sun: [[0, 0]], rain: [[0, .7], [260, .85], [700, 1], [1100, .8], [1604, .6]], fog: [[0, 1.5], [600, 2.1], [1604, 2.6]], sky: [[0, .78], [500, .68], [1100, .58], [1604, .54]], haze: [[0, .8]], wind: [.6, 1.2] },
   suns: TROLLVEI.suns.slice(0, 1), air: { ...FILM_AIR, color: [.50, .60, .72], thin: .0011, low: .0032, fall: .03, z: 4 },

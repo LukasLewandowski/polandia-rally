@@ -14,7 +14,7 @@ This game is a changed [RallyBench](https://github.com/matthewthedude/rallybench
 
 ## Choosing
 
-**In the game**: the row *Odcinek i auto* (stage and car) in the menu and after the finish opens a page with a card for every entry of `STAGES` and `CARS`. A new entry is there by itself. Enter with another choice goes to `addressOf('go=1', stage, car)`: the page loads and starts without a click (`go`, [app.md](app.md)). The logic is in `src/ui/pick.ts`, the page in `src/ui/pickpage.ts`.
+**In the game**: the row *Stage and car* in the menu and after the finish opens a page with a card for every entry of `STAGES` and `CARS`. A new entry is there by itself. Enter with another choice goes to `addressOf('go=1', stage, car)`: the page loads and starts without a click (`go`, [app.md](app.md)). The logic is in `src/ui/pick.ts`, the page in `src/ui/pickpage.ts`.
 
 **In the address**: `/?stage=ID&car=ID`. Both are decided once, while the page loads; another choice is another page. The rest of the code imports `STAGE` or `MODEL` and never asks again.
 
@@ -62,7 +62,7 @@ Metres, seconds, m/s, N, kg, radians in the physics; degrees where a field says 
 No other file needs to know the new stage. To try a new weather on the old road, share its folders:
 
 ```ts
-const TROLLVEI_DRY: Stage = { ...TROLLVEI, id: 'trollvei-dry', texts: { ...TROLLVEI.texts, name: 'Suchy Walim', surface: 'Suchy asfalt' },
+const TROLLVEI_DRY: Stage = { ...TROLLVEI, id: 'trollvei-dry', texts: { ...TROLLVEI.texts, name: 'Suchy Walim', surface: tr('Dry tarmac', 'Suchy asfalt') },
   weather: { ...TROLLVEI.weather, rain: [[0, 0]] } };
 export const STAGES: readonly Stage[] = [TROLLVEI, TROLLVEI_DRY];
 ```
@@ -76,8 +76,8 @@ export const STAGES: readonly Stage[] = [TROLLVEI, TROLLVEI_DRY];
 |---|---|---|
 | `id` | `?stage=ID`, name in the memory | small letters, digits, `-`; never changes |
 | `texts.name` | on the yellow signs and in the title: "Walim". The player sees only this name, never the id | up to 12 letters; the sign is as long as the name |
-| `texts.title` | "Odcinek specjalny" | |
-| `texts.surface` | "Mokry asfalt", "Szuter", "Ubity śnieg": on its card, below the title and in the line "Droga" of the entry form. With `?ground=` the form names that ground instead | short |
+| `texts.title` | "Special stage", in Polish "Odcinek specjalny": `tr('Special stage', 'Odcinek specjalny')`, see [ui.md](ui.md#language) | |
+| `texts.surface` | "Wet tarmac", "Gravel", "Packed snow", in both languages like the title: on its card, below the title and in the line "Road" of the entry form. With `?ground=` the form names that ground instead | short |
 | `ground` | what the road is made of; look, grip, sound and what falls from the sky follow from it, see [grounds.md](grounds.md) | `tarmac`, `gravel`, `snow` |
 | `length` | length of the centre line | equal to `meta.length` in `track.pack`; at most about 1638 m, because `sdmap` keeps s as a 16-bit number × 20 |
 | `planes` | two upright mirrors, at s = 0 and at s = `length`: a point `x, y` and the unit vector `tx, ty` that points **away** from the stage | the road is level and straight at both, or it breaks there |
@@ -207,13 +207,13 @@ Rules that come from the code:
 2. `npm run typecheck`, then `RALLY_CAR=ID node test/physics.test.ts`.
 3. Let the computer drive it: `/?car=ID&auto=1`. It must reach the finish.
 4. Listen to it, look at it from outside and from the seat. [Checking](#checking).
-5. Take [its picture](#the-picture-of-a-car) for the page *Odcinek i auto*, then `node test/pick.test.ts`.
+5. Take [its picture](#the-picture-of-a-car) for the page *Stage and car*, then `node test/pick.test.ts`.
 
 With the body of the VARG, a new car is only this entry:
 
 ```ts
 const KITE: CarModel = {
-  id: 'kite-rs', texts: { name: 'KITE RS', about: 'Light in front, and the tail comes when you ask.' }, still: 'ui/car_kite-rs.jpg',
+  id: 'kite-rs', texts: { name: 'KITE RS', about: tr('Light in front, and the tail comes when you ask.', 'Lekki przód, a tył wychodzi na zawołanie.') }, still: 'ui/car_kite-rs.jpg',
   physics: { ...VARG, bodyMass: 930, axles: 'rwd', torque: [0, 90, 130, 170, 200, 225, 235, 230, 215, 180], noBoost: 1, top: [13, 19, 25.5, 32, 39],
     ai: { ...VARG.ai, side: 5.6, plan: 135, power: 125, mass: 1060 } },
   hands: VARG_HANDS,
@@ -231,7 +231,7 @@ const KITE: CarModel = {
 |---|---|
 | `id` | `?car=ID`, name in the memory; small letters, digits, `-`; never changes |
 | `texts.name` | "VARG R4", on the entry form and on its card |
-| `texts.about` | its character in one short sentence, up to about 75 letters, on its card. Power, weight and driven axles stand beside it and come from `physics`, so do not write them here |
+| `texts.about` | its character in one short sentence, up to about 75 letters, on its card, in both languages. Power, weight and driven axles stand beside it and come from `physics`, so do not write them here |
 | `still` | its picture on the card, path in `public/assets`: [how to take it](#the-picture-of-a-car) |
 | `physics` | [below](#physics) |
 | `hands` | [below](#hands) |

@@ -6,6 +6,7 @@
  */
 import { nameOf } from '../content/files';
 import { Loader } from '../core/loader';
+import { tr } from '../content/lang.ts';
 
 /** path: the name under which the game asks for it, place: where it lies (src/content/files.ts) */
 interface Item { path: string; place: string; bytes: number; hash: string; /** cut into so many pieces: path.0, path.1 … */ parts?: number }
@@ -48,8 +49,8 @@ export class Files extends Loader {
     this.queue = [...items].sort((a, b) => rank(a.path) - rank(b.path)); for (const q of this.queue) { const p = new Promise<void>(ok => this.go.set(q.path, ok)).then(() => this.load(q)); p.catch(() => { /* whoever asks for the file hears of it */ }); this.here.set(q.path, p); } for (let i = 0; i < LANES; i++) this.next();
   }
   override get total() { return this.all; }
-  /** "48 z 190 MB" while something comes over the network */
-  get note() { const mb = (n: number) => (n / 1e6).toFixed(0); return this.wire && this.sum < this.all ? `${mb(this.sum)} z ${mb(this.all)} MB` : ''; }
+  /** "48 of 190 MB" while something comes over the network */
+  get note() { const mb = (n: number) => (n / 1e6).toFixed(0); return this.wire && this.sum < this.all ? `${mb(this.sum)} ${tr('of', 'z')} ${mb(this.all)} MB` : ''; }
 
   /** Does anything come over the network? */
   get online() { return this.wire; }

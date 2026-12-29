@@ -1,6 +1,7 @@
 /** For browsers without WebGPU: only the interface with the page that says which browsers can show the stage. The game itself must not be loaded there, its modules use names like GPUBufferUsage at once, and those do not exist without WebGPU. */
 import { UI, loadSettings } from './index';
+import { tr } from '../content/lang';
 
-const none = () => {}, why = 'Ta przeglądarka nie ma WebGPU.';
+const none = () => {}, why = tr('This browser has no WebGPU.', 'Ta przeglądarka nie ma WebGPU.');
 new UI(document.body, loadSettings(), { start: none, restart: none, resume: none, menu: none, replay: none, settings: none, fullscreen: none, choose: none }, { test: true }).unsupported(why);
 (window as any).__fail = why;

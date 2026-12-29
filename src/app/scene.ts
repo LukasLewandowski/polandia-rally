@@ -13,19 +13,20 @@ import { inTurn, type TexturePool } from './gate';
 import { brief, remember, tryOut } from './guard';
 import type { Loading } from './loading';
 import type { Preset } from './pace';
+import { tr } from '../content/lang';
 
 /** A part of the picture that hooks itself into the renderer: `new C(renderer)`, `await load(loader)`. */
 interface Part { name: string; title: string; load: () => Promise<any>; cls: string; weight: number; /** the test picture is taken with sun */ sun?: boolean }
 const PARTS: Part[] = [
-  { name: 'ground', title: 'Droga', load: () => import('../render/ground'), cls: 'Ground', weight: 3 },
-  { name: 'props', title: 'Teren', load: () => import('../render/props'), cls: 'Props', weight: 1 },
-  { name: 'sun', title: 'Słońce', load: () => import('../render/sun'), cls: 'Sun', weight: 2, sun: true },
-  { name: 'outside', title: 'Auto', load: () => import('../render/outside'), cls: 'Outside', weight: 1 },
-  { name: 'bits', title: 'Woda i dym', load: () => import('../render/bits'), cls: 'Bits', weight: 1 },
-  { name: 'probes', title: 'Odbicia', load: () => import('../render/probes'), cls: 'Probes', weight: 1 },
-  { name: 'rain', title: 'Deszcz', load: () => import('../render/windscreen'), cls: 'Windscreen', weight: 1 },
-  { name: 'fx', title: 'Woda i dym', load: () => import('../render/fx'), cls: 'Effects', weight: 1 },
-  { name: 'ghost', title: 'Auto', load: () => import('../render/ghost'), cls: 'Ghost', weight: 1 },
+  { name: 'ground', title: tr('Road', 'Droga'), load: () => import('../render/ground'), cls: 'Ground', weight: 3 },
+  { name: 'props', title: tr('Land', 'Teren'), load: () => import('../render/props'), cls: 'Props', weight: 1 },
+  { name: 'sun', title: tr('Sun', 'Słońce'), load: () => import('../render/sun'), cls: 'Sun', weight: 2, sun: true },
+  { name: 'outside', title: tr('Car', 'Auto'), load: () => import('../render/outside'), cls: 'Outside', weight: 1 },
+  { name: 'bits', title: tr('Water and smoke', 'Woda i dym'), load: () => import('../render/bits'), cls: 'Bits', weight: 1 },
+  { name: 'probes', title: tr('Reflections', 'Odbicia'), load: () => import('../render/probes'), cls: 'Probes', weight: 1 },
+  { name: 'rain', title: tr('Rain', 'Deszcz'), load: () => import('../render/windscreen'), cls: 'Windscreen', weight: 1 },
+  { name: 'fx', title: tr('Water and smoke', 'Woda i dym'), load: () => import('../render/fx'), cls: 'Effects', weight: 1 },
+  { name: 'ghost', title: tr('Car', 'Auto'), load: () => import('../render/ghost'), cls: 'Ghost', weight: 1 },
 ];
 
 /** Pixels of all pictures of the car, the plants and the light, for the progress. */
@@ -66,7 +67,7 @@ export class Scene {
 
   async load(loader: Files, loading: Loading, without: string[], pool?: TexturePool, other?: Scene) {
     const R = this.R, d = this.gpu.device, had = (n: string) => R.parts.some(p => p.name === n); if (this.track.runMeta?.shots.hero) this.probe = new FilmMoment(this.track);
-    this.detach = inTurn(R.textures, d.queue, n => loading.part('Światło', n / LIGHT), pool, loader.identities); await loading.run('Światło', 4, () => R.load(loader, other?.R.ambient)); this.canvas.width = 320; this.canvas.height = 180; R.resize({ width: 320, height: 180, scale: 1 }); this.width = this.height = this.wantW = this.wantH = 0; await this.checkCore(without);
+    this.detach = inTurn(R.textures, d.queue, n => loading.part(tr('Light', 'Światło'), n / LIGHT), pool, loader.identities); await loading.run(tr('Light', 'Światło'), 4, () => R.load(loader, other?.R.ambient)); this.canvas.width = 320; this.canvas.height = 180; R.resize({ width: 320, height: 180, scale: 1 }); this.width = this.height = this.wantW = this.wantH = 0; await this.checkCore(without);
     for (const q of PARTS) {
       if (without.includes(q.name) || had(q.name)) continue;
       await loading.run(q.title, q.weight, async () => {
