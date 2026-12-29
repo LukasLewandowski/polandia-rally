@@ -319,6 +319,38 @@ const BIEBRZA: Stage = {
   menu: { s: 580, d: .25, steer: -.3 }, assets: { stage: 'stages/biebrza', sun: 'sun', sky: 'sky' }, still: 'ui/still_biebrza.jpg',
 };
 
+/** A fast gravel road over dry hills in the sun: no rain at all, so the car draws a cloud of dust behind it. */
+const JURA: Stage = {
+  ...MADE, id: 'jura', ground: 'gravel', texts: { name: 'Jura', title: tr('Special stage', 'Odcinek specjalny'), surface: tr('Dry gravel', 'Suchy szuter') }, planes: [START, { x: 268.666471, y: 1423.090383, tx: .6104541343, ty: .7920516081 }], usualTime: 80,
+  proof: [[640, 0, 26], [340, .4, 24]], warmUp: [[20, 'cockpit'], [350, 'chase'], [600, 'trackside'], [670, 'cockpit'], [940, 'trackside'], [1200, 'cockpit'], [60, 'trackside']],
+  weather: { sun: [[0, 1]], rain: [[0, 0]], fog: [[0, .45]], sky: [[0, 1]], haze: [[0, .5]], wind: [2.6, 1.2] },
+  suns: [{ from: -Infinity, azimuth: 55, elevation: 18, color: [4.4, 4.4 * .84, 4.4 * .62], evening: false }], air: { ...FILM_AIR, z: 6 },
+  cameras: {
+    shots: [
+      { name: 'start', kind: 'stand', from: -99, to: 46, s: 3.4, d: 3.0, h: .62, fov: 24, fov2: 54, near: 9 },
+      { name: 'chase', kind: 'ride', from: 46, to: 150, lead: -7.6, x: -.5, z: .95, fov: 46 },
+      { name: 'cabin', kind: 'cockpit', from: 150, to: 260, fov: 66 },
+      { name: 'right four', kind: 'stand', from: 260, to: 335, s: 312, d: -3.8, h: 1.3, fov: 24, fov2: 48, near: 11 },
+      { name: 'first crest', kind: 'stand', from: 335, to: 420, s: 398, d: 3.8, h: .7, fov: 23, fov2: 42, near: 13 },
+      { name: 'front', kind: 'ride', from: 420, to: 510, lead: 12.6, lead2: 9, x: 1.4, y: -1.6, z: .46, fov: 30, aim: [0, 1.6, .74] },
+      { name: 'side', kind: 'track', from: 510, to: 620, lead: 1.8, lead2: -1.2, d: 4.9, h: .68, fov: 50, aim: [.5, .4, .62] },
+      { name: 'jump', kind: 'stand', from: 620, to: 720, s: 704, d: 3.8, h: .6, fov: 23, fov2: 40, near: 13 },
+      { name: 'fields', kind: 'drone', from: 720, to: 850, lead: -12.5, lead2: -48, h: 6.5, h2: 24, fov: 58 },
+      { name: 'cabin', kind: 'cockpit', from: 850, to: 910, fov: 66 },
+      { name: 'third crest', kind: 'stand', from: 910, to: 1000, s: 976, d: -3.8, h: .7, fov: 23, fov2: 42, near: 13 },
+      { name: 'wheel', kind: 'clamp', from: 1000, to: 1075, x: 1.66, y: .02, z: .56, fov: 62, aim: [.86, 1.34, .33] },
+      { name: 'fourth crest', kind: 'stand', from: 1075, to: 1165, s: 1146, d: 3.8, h: .7, fov: 23, fov2: 42, near: 13 },
+      { name: 'rear', kind: 'ride', from: 1165, to: 1270, lead: -8.2, lead2: -7.3, x: .6, y: 2, z: .66, fov: 42, aim: [.1, -1.5, .8] },
+      { name: 'cabin', kind: 'cockpit', from: 1270, to: 1320, fov: 66 },
+      { name: 'last crest', kind: 'stand', from: 1320, to: 1400, s: 1380, d: -3.8, h: .7, fov: 23, fov2: 42, near: 13 },
+      { name: 'last bend', kind: 'stand', from: 1400, to: 1480, s: 1454, d: -3.8, h: 1.3, fov: 24, fov2: 46, near: 11 },
+      { name: 'finish', kind: 'stand', from: 1480, to: 1538, s: 1549, d: -3.3, h: 1.5, fov: 20, fov2: 42, near: 14 },
+    ],
+    stop: { name: 'stop', kind: 'stand', from: 1538, to: 9999, s: 1592, d: 2.7, h: .85, fov: 20, fov2: 34, near: 12 },
+  },
+  menu: { s: 590, d: .25, steer: .3 }, assets: made('jura'), still: 'ui/still_jura.jpg',
+};
+
 /** The first one is the default. */
-export const STAGES: readonly Stage[] = [TROLLVEI, NORDSKOG, VINTERHEI, SKYGGEDAL, SALMOPOL, BIEBRZA];
+export const STAGES: readonly Stage[] = [TROLLVEI, NORDSKOG, VINTERHEI, SKYGGEDAL, SALMOPOL, BIEBRZA, JURA];
 export const STAGE: Stage = choose('stage', STAGES);

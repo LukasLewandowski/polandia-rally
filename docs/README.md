@@ -11,7 +11,7 @@
 | [voice.md](voice.md) | Voice chat of the two: what is private, microphone, gate, keys |
 | [physics.md](physics.md), [handling.md](handling.md) | The car, the clock, the computer driver, the replay; how it feels and how that is measured |
 | [stage.md](stage.md), [road.md](road.md) | Where everything stands along the road; tarmac, water and land |
-| [stages.md](stages.md) | Stańczyki, Jakuszyce, Sto Zakrętów, Salmopol, Biebrza: five stages out of the data of Walim, and how to make another one |
+| [stages.md](stages.md) | Stańczyki, Jakuszyce, Sto Zakrętów, Salmopol, Biebrza, Jura: six stages out of the data of Walim, and how to make another one |
 | [vegetation.md](vegetation.md) | 80 plants in levels of detail |
 | [light.md](light.md), [sun.md](sun.md) | Light of the sky baked in Cycles, fog; low sun and its beams |
 | [probes.md](probes.md) | Live pictures of the surroundings: what paint, glass and wet road reflect, how bright the cabin is |
