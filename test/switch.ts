@@ -1,13 +1,13 @@
-/** Two trips from a private room to solo and back.   node test/switch.ts base=http://localhost:5199/ [old] [history] [solo]
+/** Two trips from a private room to solo and back. Needs the dev server.   node test/switch.ts [base=http://localhost:5199/] [old] [history] [solo]
  * old = the build that navigates on every change. history = also check Back and Forward. solo = start in solo. Times in ms, sizes in bytes. */
 // @ts-nocheck – runs in Node, and the project does without the types of Node
 import assert from 'node:assert/strict';
-import { openBrowser, options, sleep } from '../tools/page.mjs';
+import { openBrowser, options, sleep } from '../tools/page.mjs'; import { BASE } from '../tools/port.mjs';
 import { newCode } from '../src/net/code.ts';
 
 const o = options(), old = o._.includes('old'), solo = o._.includes('solo'), w = 1600, h = 900;
-const start = o.base && new URL(o.base);
-if (!start || !['http:', 'https:'].includes(start.protocol) || !['localhost', '127.0.0.1', '[::1]'].includes(start.hostname) || start.username || start.password || start.search || start.hash) throw Error('Use a local base URL, e.g. node test/switch.ts base=http://localhost:5199/ [old] [history] [solo]');
+const start = new URL(o.base || BASE);
+if (!['http:', 'https:'].includes(start.protocol) || !['localhost', '127.0.0.1', '[::1]'].includes(start.hostname) || start.username || start.password || start.search || start.hash) throw Error('Use a local base URL, e.g. node test/switch.ts [base=http://localhost:5199/] [old] [history] [solo]');
 if (!solo) start.searchParams.set('race', newCode());
 
 // Observe the first frame with a ready UI. Weak keys keep the measurement from holding on to old games and GPU resources.

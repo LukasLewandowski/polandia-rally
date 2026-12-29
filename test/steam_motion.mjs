@@ -1,9 +1,9 @@
 // Does the steam fly smoothly in the running game? The places of all its parcels are read back from the graphics card, picture by picture: what is left over against an even way is a jerk.
 //   node test/steam_motion.mjs [base=http://localhost:5199]      needs the dev server
 // Once a gust of the wind moved all whirls by gust * clock: single pictures looked fine, but the longer somebody drove, the wilder the steam trembled.
-import { openBrowser } from '../tools/browser.mjs';
+import { openBrowser } from '../tools/browser.mjs'; import { HOST } from '../tools/port.mjs';
 
-const base = (process.argv.find(a => a.startsWith('base=')) ?? 'base=http://localhost:5199').slice(5), B = await openBrowser({ w: 960, h: 540, timeout: 100000 }); let bad = 0;
+const base = process.argv.find(a => a.startsWith('base='))?.slice(5) ?? HOST, B = await openBrowser({ w: 960, h: 540, timeout: 100000 }); let bad = 0;
 const ok = (name, good, note) => { if (!good) bad++; console.log(`  ${good ? 'ok  ' : 'BAD '} ${name.padEnd(64)} ${note}`); };
 try {
   const p = await B.browser.newPage(); await p.setViewport({ width: 960, height: 540 });

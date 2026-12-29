@@ -5,7 +5,7 @@
  */
 declare const process: { argv: string[]; exit(code: number): never };
 export {};
-const { openBrowser } = await import('../tools/' + 'browser.mjs'), args = process.argv.slice(2), dir = args.find(a => !a.includes('=')), only = args.find(a => a.startsWith('only='))?.slice(5).split(','), base = args.find(a => a.startsWith('base='))?.slice(5) ?? 'http://localhost:5199', B = await openBrowser({ w: 1280, h: 720, light: true }); let bad = 0;
+const { openBrowser } = await import('../tools/' + 'browser.mjs'), { HOST } = await import('../tools/' + 'port.mjs'), args = process.argv.slice(2), dir = args.find(a => !a.includes('=')), only = args.find(a => a.startsWith('only='))?.slice(5).split(','), base = args.find(a => a.startsWith('base='))?.slice(5) ?? HOST, B = await openBrowser({ w: 1280, h: 720, light: true }); let bad = 0;
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 /** A page with invented data and everything that a part of the test does with it. Its lines are printed together at the end. */

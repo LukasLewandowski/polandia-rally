@@ -6,7 +6,7 @@ Bug reports with a picture are gold. Please add your browser, its version, the g
 
 ```sh
 npm install
-npm run dev                          # http://localhost:5199
+npm run dev                          # http://localhost:5199, or PORT=5201 npm run dev
 npm run typecheck
 node test/physics.test.ts            # 140 measurements of car, clock and replay, without a browser
 node test/track.test.ts              # the road against the numbers of the film
