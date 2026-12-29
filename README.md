@@ -1,8 +1,12 @@
 # rally-one
 
-Rajd w przeglądarce: mokra leśna droga, 1,5 km, jeden samochód. Bez instalacji i bez silnika gier, wszystko rysuje WebGPU (TypeScript i WGSL).
+Rajd w przeglądarce: cztery odcinki po 1,5 km, jeden samochód. Bez instalacji i bez silnika gier, wszystko rysuje WebGPU (TypeScript i WGSL).
 
 ![Widok z kabiny: kierowca w kasku, ręce na kierownicy, kałuże na leśnej drodze](docs/pictures/cockpit.jpg)
+
+| Nordskog | Vinterhei | Skyggedal |
+| --- | --- | --- |
+| ![Nordskog: przez hopę pod niskie słońce](docs/pictures/nordskog_crest.jpg) | ![Vinterhei: otwarty płaskowyż](docs/pictures/vinterhei_view.jpg) | ![Skyggedal: nawrót we mgle o zmierzchu](docs/pictures/skyggedal_hairpin.jpg) |
 
 ## Skąd to jest
 
@@ -11,6 +15,7 @@ To zmieniona wersja gry [RallyBench](https://github.com/matthewthedude/rallybenc
 Co zmieniliśmy:
 
 * odcinki i samochody są danymi w `src/content/`, więc można dodawać następne: [docs/content.md](docs/content.md);
+* trzy nowe odcinki ułożone z danych Trollvei: Nordskog, Vinterhei i Skyggedal ([docs/stages.md](docs/stages.md));
 * najlepszy czas, duch i rekord są osobne dla każdego odcinka i samochodu;
 * światowa tabela czasów, wyścig online i prośba o obserwowanie autora są ukryte (`src/content/features.ts`). Czasy zostają na tym komputerze.
 
@@ -24,13 +29,14 @@ Potrzebny jest Node 22.18 lub nowszy i przeglądarka z WebGPU na komputerze: Chr
 npm install
 npm run dev              # http://localhost:5199
 PORT=5201 npm run dev    # inny port, np. dla drugiego worktree
+npm run stages           # robi trzy nowe odcinki od nowa (dev i build robią to same, gdy trzeba)
 npm run build            # gotowe pliki w dist/
 npm run preview          # podgląd dist/ na http://localhost:5198
 ```
 
 Przydatne adresy:
 
-* `/?stage=ID&car=ID` wybiera odcinek i samochód, przeglądarka pamięta ostatni wybór,
+* `/?stage=ID&car=ID` wybiera odcinek i samochód, przeglądarka pamięta ostatni wybór: `trollvei`, `nordskog`, `vinterhei`, `skyggedal`,
 * `/?auto=1` prowadzi komputer,
 * `/?film=150` pokazuje klatkę 150 filmu, z którego powstała gra.
 
