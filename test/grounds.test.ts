@@ -17,6 +17,7 @@ import { Car, newControls } from '../src/physics/car.ts';
 import { Driver, newInput } from '../src/physics/driver.ts';
 import { Ai, paceOn, Plan } from '../src/physics/ai.ts';
 import { CAR, carOn, DT, G, HZ } from '../src/physics/params.ts';
+import { STAGE } from '../src/content/stages.ts';
 import { FINISH, START } from '../src/game/stage.ts';
 import { fingerprint } from '../src/game/record.ts';
 
@@ -34,7 +35,7 @@ const slideOf = (c: Car) => deg(Math.atan2(-c.sideSpeed, Math.max(c.speed, .5)))
 // ------------------------------------------------------------------------------------------------------------------------
 await part('same', 'tarmac is what it was before there were other grounds', () => {
   ok('fingerprint of Trollvei', fingerprint(T.tarmac) === 28227, fingerprint(T.tarmac)); const p = GROUNDS.map(g => fingerprint(T[g])); ok('every ground has a fingerprint of its own', new Set(p).size === 3, p.join(', '));
-  ok('without a word the stage is tarmac', make(Track).ground === 'tarmac' && carOn(undefined) === CAR && groundOf('ice') === null); let most = 0; for (let s = 3; s < 1600; s += 7.3) for (let d = -5; d < 5; d += .37) { const l = T.tarmac.relief(s, d); most = Math.max(most, Math.abs(l.seen), Math.abs(l.firm)); } ok('nothing lies on it', most === 0);
+  ok('without a word the stage is tarmac', make(Track).ground === STAGE.ground && carOn(undefined) === CAR && groundOf('ice') === null); let most = 0; for (let s = 3; s < 1600; s += 7.3) for (let d = -5; d < 5; d += .37) { const l = T.tarmac.relief(s, d); most = Math.max(most, Math.abs(l.seen), Math.abs(l.firm)); } ok('nothing lies on it', most === 0);
 });
 
 await part('shape', 'what lies on the measured road', () => {

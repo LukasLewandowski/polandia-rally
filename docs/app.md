@@ -46,6 +46,7 @@ Time of a picture = `fixed + output · size² + world · (size · scale)²`. `si
 
 | Parameter | Meaning |
 |---|---|
+| `stage=ID`, `car=ID` | what is driven, see [content.md](content.md). The browser remembers it, but pages for tests do not look at that |
 | `race=CODE` | the page of an [online race](race.md): wide stage, two cars, room with this code. Anything that is no code gives the wide stage without a connection, for tests: `race=test&test=1` |
 | `race=any` | the same page without a room yet: it looks for an opponent. As soon as there is one the address becomes `race=CODE&random=1`, and `&side=1` for the one who drives number 17 |
 | `race=CODE&contact=off` | whoever opens a new room says whether the cars can hit each other: `on` or `off`, nothing = the connection decides. The page takes it out of the address at once, so a link that is passed on does not carry it |
@@ -63,13 +64,15 @@ Time of a picture = `fixed + output · size² + world · (size · scale)²`. `si
 | `ui=0 audio=0 stats=1` | without interface, without sound, small table of times |
 | `frames= live=1 step=60 hz=60` | pictures until ready; goes on afterwards; fixed time per picture; refresh rate of a display that does not exist |
 | `no=ground,props,sun,outside,probes,rain,fx,ghost,plants,car,film` | leaves parts out |
-| `car=FOLDER` | other data of the car |
+| `carfiles=FOLDER` | another folder in `public/assets` with the model of the car |
 
 For tests: `__ready`, `__fail`, `__stats`, `__frames` (times of every picture), `__dump('world' | 'frame')` (linear picture, rgba16float as base64), `__regions(w)`, `__app`, `__R`. Pages with test parameters neither read nor write settings and best times.
 
 ## Tools
 
-Unless it says otherwise, they need the development server (or `BASE=` address of a build) and use `tools/browser.mjs`.
+`PORT` says where the development server runs and where all tools and tests look for it, 5199 without it: `PORT=5201 npm run dev`, `PORT=5201 node tools/shot.mjs …`. So several worktrees can work side by side.
+
+Unless it says otherwise, the tools need the development server (or `BASE=` address of a build) and use `tools/browser.mjs`.
 
 * `node tools/bench.mjs [on=local] [hz=60] [s=10] [w= h= dpr=] [quality=] [scale=1]`: the computer drives, prints rate, 1 % low, late and longest pictures with their place, time of every pass. `hz=0` = as fast as possible. Times are only worth something when nobody else uses the graphics card. On Apple the passes overlap, there only `(gpu)` counts.
 * `node test/pace.test.ts` (no server, no browser): the speed control with a pretended graphics card, heavy places and other programs that take their share.
@@ -91,3 +94,4 @@ One browser with WebGPU runs at a time on a computer, whoever comes later waits 
 * Outside, the colours go from the shot in the air to the last shot of the film with the second sun; the exposure follows the metered light on one curve, for up to 4 stops.
 * Runs of the computer and of tests never count: `game.counts = false`, nothing is read from or written to the best times.
 * A new part of the picture: a class with `load(loader)` and hooks into the renderer, one line in `PARTS`.
+* The world table, the race online and the step "follow the author" are hidden by `ONLINE` in `src/content/features.ts`. `test/ui.html` shows them, with `&alone` it hides them too.

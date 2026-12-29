@@ -49,7 +49,7 @@ const BY_ITSELF = 10;
 /** Words about the car a second: straight, over the server. */
 const WORDS = 60, SERVED = 20;
 /** Metres between two times that are kept to tell the gap; seconds that the clock may be behind before the race makes them up at once. */
-const EVERY = 4, LATE = .25;
+const EVERY = 4, LATE = .25, SLOTS = Math.ceil((FINISH - START) / EVERY) + 40;
 /** What only the computer of the car itself knows; see `news`. */
 const TOLD: CarEventType[] = ['hit', 'scrape', 'crunch', 'shatter', 'torn'];
 
@@ -88,7 +88,7 @@ export class Race implements Mate {
   /** the server has brought the two together: their first race starts by itself. eyes: does anybody look at this page? */ random = false; eyes = () => true; private first = true; private soon = 0; /** the own wish to wait, not to race again; does he wait for nothing? */ private hold = false; private declined = false; private will = true;
   private line: Line | null = null; private now: () => number; private copy = new Copied(); private telling = new Telling(); private past = new Past(); private size: number; private buf: Float32Array; private board: number;
   private n = 0; private t0 = 0; /** the cars can touch each other in this race: never changes until the finish · they can right now · but without a blow */ private contact = true; private armed = false; private soft = false; private deep = 0; /** the connection has been judged; since when it says something else than `fit` */ private known = false; private doubt = 0; private way = false; private jumps = 0; private looseTo = 0; private loose = false; private heardAt = -1e9; private saidAt = -1e9; private newsAt = -1e9; private keys = ''; private last = 0;
-  /** his drive so far, picture by picture with the tape of the own car */ readonly tape = new Tape(); private taped = newCarState(); private cuts = 0; private pending: CarEvent[] = []; private mine: CarEvent[] = []; private posts = 0; private own = new Float32Array(420); private his = new Float32Array(420); private ownK = 0; private hisK = 0; private evAt = 0;
+  /** his drive so far, picture by picture with the tape of the own car */ readonly tape = new Tape(); private taped = newCarState(); private cuts = 0; private pending: CarEvent[] = []; private mine: CarEvent[] = []; private posts = 0; private own = new Float32Array(SLOTS); private his = new Float32Array(SLOTS); private ownK = 0; private hisK = 0; private evAt = 0;
 
   constructor(game: Game, now: () => number = () => performance.now()) { this.game = game; this.now = now; this.rival = new Rival(game.track); this.damage = { state: this.copy, t: 0 }; this.size = wordSize(game.body, game.driver); this.buf = new Float32Array(this.size); this.board = fingerprint(game.track) * 100 + TALK; game.mate = this; }
 

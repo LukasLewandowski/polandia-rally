@@ -1,5 +1,5 @@
 {
-  "name": "rallybench",
+  "name": "rally-one",
   "version": "1.0.0",
   "private": true,
   "description": "One rally stage in your browser, WebGPU without a game engine",
@@ -15,10 +15,11 @@
   },
   "type": "module",
   "scripts": {
-    "dev": "vite --port 5199 --strictPort",
+    "stages": "node tools/stages/run.ts",
+    "dev": "node tools/stages/run.ts needed && vite",
     "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build && node tools/manifest.mjs dist/assets drop=car_dummy && node tools/check_release.mjs dist",
-    "preview": "vite preview --port 5198 --strictPort",
+    "build": "node tools/stages/run.ts needed && tsc --noEmit && vite build && node tools/manifest.mjs dist/assets drop=car_dummy && node tools/check_release.mjs dist",
+    "preview": "vite preview",
     "shot": "node tools/shot.mjs",
     "bench": "node tools/bench.mjs",
     "drive": "node tools/drive.mjs",

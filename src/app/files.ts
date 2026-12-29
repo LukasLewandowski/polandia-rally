@@ -4,10 +4,12 @@
  *
  * Without a list (development) this is the plain Loader: a file is fetched when somebody asks for it.
  */
+import { nameOf } from '../content/files';
 import { Loader } from '../core/loader';
 
-interface Item { path: string; bytes: number; hash: string; /** cut into so many pieces: path.0, path.1 … */ parts?: number }
-interface List { /** size of a piece */ part: number; files: Item[] }
+/** path: the name under which the game asks for it, place: where it lies (src/content/files.ts) */
+interface Item { path: string; place: string; bytes: number; hash: string; /** cut into so many pieces: path.0, path.1 … */ parts?: number }
+interface List { /** size of a piece */ part: number; files: Omit<Item, 'place'>[] }
 
 const STORE = 'trollvei-84', LANES = 8;
 /** The film look, the rain and the pages of the interface fetch their few files by themselves. */
@@ -26,11 +28,11 @@ export class Files extends Loader {
   readonly identities = new WeakMap<Uint8Array, string>();
   /** Only the first copy of a byte advances the loading screen, even when a file is retried or read again. */
   private received = new Map<Item, number>();
-  private items: Item[] = []; private byPath = new Map<string, Item>(); private part = 0; private queue: Item[] = []; private here = new Map<string, Promise<Uint8Array>>(); private go = new Map<string, () => void>(); private asked = new Set<string>(); private store: Cache | null = null; private keep = false; private sum = 0; private all = 0; private wire = false;
+  private items: Item[] = []; /** files of other stages in the same list: not loaded, but they may stay in the store */ private others: Item[] = []; private byPath = new Map<string, Item>(); private part = 0; private queue: Item[] = []; private here = new Map<string, Promise<Uint8Array>>(); private go = new Map<string, () => void>(); private asked = new Set<string>(); private store: Cache | null = null; private keep = false; private sum = 0; private all = 0; private wire = false;
 
   /** Both variants use the same version of the stage and baked lighting, even across a deployment. */
   async reuse(first: Files) {
-    this.part = first.part; this.items = first.items; this.byPath = first.byPath;
+    this.part = first.part; this.items = first.items; this.others = first.others; this.byPath = first.byPath;
     this.store = first.store; this.keep = first.keep;
     const shared = new Set(['stage/track.pack', 'stage/run.pack', 'stage/light.pack', 'stage/ground_light.avif', 'sky/sky.pack', 'sky/evening.pack']);
     const needed = this.items.filter(q => !shared.has(q.path));
@@ -39,7 +41,7 @@ export class Files extends Loader {
   }
   override async init() {
     let list: List; try { const r = await fetch(this.base + 'manifest.json', { cache: 'no-cache' }); if (!r.ok) { void r.body?.cancel(); return; } list = await r.json() as List; } catch { return; }
-    this.part = list.part; this.items = list.files.filter(q => !OWN.test(q.path)); for (const q of this.items) { this.byPath.set(q.path, q); this.all += q.bytes; } await this.open();
+    this.part = list.part; for (const q of list.files) { if (OWN.test(q.path)) continue; const name = nameOf(q.path); (name === null ? this.others : this.items).push({ ...q, path: name ?? q.path, place: q.path }); } for (const q of this.items) { this.byPath.set(q.path, q); this.all += q.bytes; } await this.open();
     this.schedule(this.items);
   }
   private schedule(items: Item[]) {
@@ -64,7 +66,7 @@ export class Files extends Loader {
   release() { this.queue.length = 0; this.go.clear(); this.here.clear(); }
   /** Some time after the start: throw old versions out of the store. */
   async tidy() {
-    const s = this.store; if (!s) return; const good = new Set(this.items.map(q => this.key(q))), root = new URL(this.base, location.href).href;
+    const s = this.store; if (!s) return; const good = new Set([...this.items, ...this.others].map(q => this.key(q))), root = new URL(this.base, location.href).href;
     try { for (const r of await s.keys()) if (r.url.startsWith(root) && !good.has(r.url)) await s.delete(r); } catch { /* next time */ }
   }
 
@@ -73,12 +75,12 @@ export class Files extends Loader {
   private next() { const q = this.queue.shift(); if (!q) return; const p = this.here.get(q.path)!, on = () => this.next(); this.start(q); p.then(on, on); }
 
   // ---------------------------------------------------------------- one file
-  private key(q: Item) { return new URL(`${this.base}${q.path}?h=${q.hash}`, location.href).href; }
+  private key(q: Item) { return new URL(`${this.base}${q.place}?h=${q.hash}`, location.href).href; }
   private async load(q: Item): Promise<Uint8Array> {
     const tell = (n: number) => { const last = this.received.get(q) ?? 0; if (n <= last) return; this.received.set(q, n); this.sum += n - last; this.onProgress(this.sum / this.all, q.path); };
     const key = this.key(q);
     if (this.store) try { const r = await this.store.match(key); if (r) { const b = new Uint8Array(await r.arrayBuffer()); if (b.length === q.bytes) { this.stored += b.length; tell(b.length); this.identities.set(b, key); return b; } } } catch { /* then from the network */ }
-    this.wire = true; const out = new Uint8Array(q.bytes), n = q.parts ?? 1, got = new Array(n).fill(0), url = (i: number) => `${this.base}${q.path}${q.parts ? '.' + i : ''}?v=${q.hash}`;
+    this.wire = true; const out = new Uint8Array(q.bytes), n = q.parts ?? 1, got = new Array(n).fill(0), url = (i: number) => `${this.base}${q.place}${q.parts ? '.' + i : ''}?v=${q.hash}`;
     await Promise.all(got.map((_, i) => this.piece(url(i), out.subarray(i * this.part * +(n > 1), n > 1 ? Math.min((i + 1) * this.part, q.bytes) : q.bytes), k => { got[i] = k; tell(got.reduce((a, b) => a + b)); })));
     this.network += q.bytes; this.identities.set(out, key); if (this.store && this.keep) this.store.put(key, new Response(out as BlobPart as Blob, { headers: { 'content-length': String(q.bytes) } })).catch(() => { this.keep = false; }); return out;
   }

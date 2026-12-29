@@ -22,6 +22,7 @@ import { FINISH, newWeather, paceNotes, SPLITS, START, weatherAt, type Note } fr
 import { fingerprint, Recorder, round, type Recorded } from './record.ts';
 import { Ghost, loadBest, saveBest, Tape, TAPE_HZ, type Best } from './tape.ts';
 import { clamp, sst } from './mat.ts';
+import { STAGE } from '../content/stages.ts';
 import { Damage } from '../damage/model.ts';
 import type { DamageNow } from '../damage/types.ts';
 import { cos, hypot, sin } from '../physics/num.ts';
@@ -84,7 +85,7 @@ export class Game {
 
   /** `run` is not needed any more (the track knows the run of the film) and may be null. */
   constructor(track: Track, run: unknown = null, settings: Settings = DEFAULT_SETTINGS) {
-    void run; this.track = track; this.settings = { ...settings }; this.body = new Car(track); this.body.events = this.events; const hurt = this.hurt = new Damage(track); this.damage = { state: hurt, t: 0 }; hurt.onEvent = e => { this.events.push(e); }; this.body.body.onTouch = q => { if (this.phase !== 'menu') hurt.touch(q, this.tick / 480, this.body); }; this.broken = this.body.body.broken; this.driver = new Driver(this.body); this.ai = new Ai(this.body, new Plan(track, paceOn(track.ground), FINISH + 74)); this.cams = new Cameras(track); this.director = new Director(track); this.view = this.cams.view; this.notes = paceNotes(track); this.best = loadBest();
+    void run; this.track = track; this.settings = { ...settings }; this.body = new Car(track); this.body.events = this.events; const hurt = this.hurt = new Damage(track); this.damage = { state: hurt, t: 0 }; hurt.onEvent = e => { this.events.push(e); }; this.body.body.onTouch = q => { if (this.phase !== 'menu') hurt.touch(q, this.tick / 480, this.body); }; this.broken = this.body.body.broken; this.driver = new Driver(this.body); this.ai = new Ai(this.body, new Plan(track, paceOn(track.ground), FINISH + STAGE.runOut)); this.cams = new Cameras(track); this.director = new Director(track); this.view = this.cams.view; this.notes = paceNotes(track); this.best = loadBest();
     this.hud = { phase: 'menu', countdown: COUNT, time: 0, speed: 0, gear: 1, rpm: 0, progress: 0, toGo: FINISH - START, splits: [], best: this.best?.time ?? null, note: null, wrongWay: false, offRoad: false, result: null, fps: 60, penalties: 0, held: false }; this.toMenu(); this.update(0);
   }
 
@@ -177,7 +178,7 @@ export class Game {
     const T = this.tape, rec = this.phase !== 'menu' && !(this.phase === 'finish' && (this.endT > 16 || this.rest > 2));
     for (let i = 0; i < n; i++) {
       if (i === n - 1) this.save(this.a); let c: Controls;
-      if (computer) { c = this.ai.step(); if (this.count > 0) { c.clutch = 1; c.brake = 1; c.steer = 0; c.throttle = clamp((4700 - B.drive.rpm) / 500, 0, 1); this.ai.hold(); } else if (this.phase === 'menu') { c.clutch = 1; c.brake = 1; c.throttle = 0; c.steer = MENU.steer * CAR.steerMax; this.ai.hold(); } }
+      if (computer) { c = this.ai.step(); if (this.count > 0) { c.clutch = 1; c.brake = 1; c.steer = 0; c.throttle = clamp((CAR.startRpm - B.drive.rpm) / 500, 0, 1); this.ai.hold(); } else if (this.phase === 'menu') { c.clutch = 1; c.brake = 1; c.throttle = 0; c.steer = MENU.steer * CAR.steerMax; this.ai.hold(); } }
       else { inp.clutch = this.count > 0 ? 1 : 0; c = this.driver.step(inp, m); if (this.count > 0) c.brake = 1; inp.shiftUp = inp.shiftDown = false; }
       M?.before(); B.step(c); M?.after(this.tick, i === n - 1); this.hurt.step(this.tick / 480, B); this.helmet.step(B); this.rules(); if (this.tick++ % (480 / TAPE_HZ) === 0 && rec) { this.save(this.b); T.add(this.b); M?.stamp(); }
     }

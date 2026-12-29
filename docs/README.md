@@ -3,12 +3,14 @@
 | | |
 | --- | --- |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Start here: axes, units, folders, the passes of a picture, how light gets into the cabin |
+| [content.md](content.md) | How to add a stage or a car, field by field |
 | [ASSETS.md](ASSETS.md) | Every file in `public/assets`, byte by byte |
 | [app.md](app.md) | Start, loop, control of the picture size, all parameters of the address, tools |
 | [race.md](race.md) | The online race for two: common clock, the opponent's car, contact, connection, the server's part |
 | [voice.md](voice.md) | Voice chat of the two: what is private, microphone, gate, keys |
 | [physics.md](physics.md), [handling.md](handling.md) | The car, the clock, the computer driver, the replay; how it feels and how that is measured |
 | [stage.md](stage.md), [road.md](road.md) | Where everything stands along the road; tarmac, water and land |
+| [stages.md](stages.md) | Nordskog, Vinterhei, Skyggedal: three stages out of the data of Trollvei, and how to make another one |
 | [vegetation.md](vegetation.md) | 80 plants in levels of detail |
 | [light.md](light.md), [sun.md](sun.md) | Light of the sky baked in Cycles, fog; low sun and its beams |
 | [probes.md](probes.md) | Live pictures of the surroundings: what paint, glass and wet road reflect, how bright the cabin is |

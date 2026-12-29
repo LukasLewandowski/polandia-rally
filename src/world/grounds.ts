@@ -1,22 +1,17 @@
-/** What the road is made of: wet tarmac, gravel or snow. One word per stage; ?ground=gravel in the address puts it on any stage. docs/grounds.md describes the whole.
+/** What the road is made of: wet tarmac, gravel or snow. One word per stage (`ground` in src/content/stages.ts); ?ground=gravel in the address puts it on any stage. docs/grounds.md describes the whole.
  *
- *  Tarmac is the stage as it was measured: nothing in this file touches it. Gravel and snow lie ON that stage as a relief: relief() is the shape that the eye sees (src/render/shape.ts moves the meshes once while loading), carried() is what holds a wheel
- *  (Track.height). In loose things a wheel sinks in, so carried() is lower there. Both are plain functions of the place, made of + − × ÷ and whole numbers only: they give the same height in every browser, and the physics may use them. */
+ *  Tarmac is the stage as it was measured: nothing in this file touches it. Gravel and snow lie ON that stage as a relief, lift(): `seen` is the shape for the eye (src/render/shape.ts moves the meshes once while loading), `firm` what carries
+ *  a wheel (Track.height); in loose things it sinks in. lift() is a plain function of the place, made of + − × ÷ and whole numbers only: it gives the same height in every browser, and the physics may use it. */
+import { STAGE } from '../content/stages.ts';
 
 export type GroundKind = 'tarmac' | 'gravel' | 'snow';
 export const GROUNDS: readonly GroundKind[] = ['tarmac', 'gravel', 'snow'];
 export const groundOf = (x: unknown): GroundKind | null => GROUNDS.includes(x as GroundKind) ? x as GroundKind : null;
 
-const asked = typeof location === 'object' ? new URLSearchParams(location.search ?? '') : null;
-/** The ground that the address asks for; it wins over the one of the stage. */
-export const ASKED = groundOf(asked?.get('ground'));
-/** Ground of the scene that is built now. Change it only between scenes, with the previous loop stopped (like WIDE in wide.ts). */
-export let GROUND: GroundKind = ASKED ?? 'tarmac';
-
-/** Shader texts that depend on the ground. */
-const variants: (() => void)[] = [];
-export function onGroundChange(select: () => void) { variants.push(select); }
-export function selectGround(kind: GroundKind) { if (kind === GROUND) return; GROUND = kind; for (const select of variants) select(); }
+/** The ground that the address asks for, or RALLY_GROUND in Node; it wins over the one of the stage. */
+export const ASKED = groundOf(typeof location === 'object' ? new URLSearchParams(location.search ?? '').get('ground') : (globalThis as any).process?.env?.RALLY_GROUND);
+/** Ground of this page: decided once, like the stage. */
+export const GROUND: GroundKind = ASKED ?? STAGE.ground;
 
 // ---------------------------------------------------------------- the numbers to turn, metres
 /** The two worn tracks lie beside the line that the cars before us drove (lineD of the stage). */

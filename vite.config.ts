@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import fs from 'fs';
 import path from 'path';
+import { PORT, PREVIEW } from './tools/port.mjs';
 import { scores } from './tools/scores_server.ts';
 
 /** During development the data files change all the time: look at the disk for every request, answer 404 when they are missing and 304 when the browser has the same version already. */
@@ -29,6 +30,8 @@ export class ErrorOverlay extends HTMLElement {}`;
 export default defineConfig({
   base: './',
   plugins: [quiet(), assets(), scores()],
-  server: { port: 5199, strictPort: true, hmr: false, ws: false, watch: { ignored: ['**/public/assets/**', '**/shots/**', '**/pipeline/**', '**/ref/**', '**/docs/**'] } },
+  // .claude/ holds worktrees, each with its own server. Only the one below this folder: this may be such a worktree itself
+  server: { port: PORT, strictPort: true, hmr: false, ws: false, watch: { ignored: ['**/public/assets/**', '**/shots/**', '**/pipeline/**', '**/ref/**', '**/docs/**', path.resolve(import.meta.dirname, '.claude') + '/**'] } },
+  preview: { port: PREVIEW, strictPort: true },
   build: { target: 'es2023', chunkSizeWarningLimit: 4000, assetsDir: 'code' },
 });

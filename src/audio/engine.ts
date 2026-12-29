@@ -1,17 +1,13 @@
-/** The power unit, live: five cylinders in line, exhaust, intake, turbo, straight-cut gears. The same model as sound_engine.py of the film, rewritten for a stream of blocks.
+/** The power unit, live, out of the numbers of an EngineSound (src/content/cars.ts). That of the VARG R4: five cylinders in line, exhaust, intake, turbo, straight-cut gears. The same model as sound_engine.py of the film, rewritten for a stream of blocks.
  *  Firing order 1-2-4-5-3, every 144 degrees: the firing note is order 2.5 (321 Hz at 7700 rpm). Runners of unequal length and small differences between the cylinders leave the half orders
  *  0.5, 1, 1.5 … audible: that is the growl of such an engine. */
 import { Biquad, BLOCK, clamp, clip01, design, FRAME, Matrix, Partials, Rand, type Sampler, SIN, sin1, Slow, type SoundSet, SR, sst, Table, type Tape, tanh } from './dsp.ts';
+import type { EngineSound } from '../content/cars.ts';
 import type { Kit } from './kit.ts';
 
 const TAU = 2 * Math.PI;
-/** Revs at which the ignition of the film's engine cuts in, and how each cylinder fills (index = firing position). */
-const ORDER = [0, 1, 3, 4, 2], TRIM = [1.00, .94, 1.06, .96, 1.04];
 /** Slowest revs of the film. Below them the model needs more than the film knew: the gas leaves a cylinder in nearly the same time at any speed, not over the same angle, and the valve gear does not fall silent. */
 const SLOW = 5300;
-const TEETH = [37, 34, 31, 29, 27, 25], TYRE_R = .325;
-/** Limiter: seconds without spark and seconds from cut to cut (physics/powertrain.ts at the top speed). The pictures come too seldom to hand that beat on, so the engine keeps it by itself as long as it has heard of the limiter within `hold` seconds. */
-const LIMIT = { cut: .028, beat: .046, hold: .11, from: 7800 };
 /** A backfire: height of its blows (least, and with the strength), how many of them, seconds between them, how much deeper blow than sharp crack; limit of a single one. */
 const BANG = { least: .14, more: 1.5, blows: 6, apart: .0052, deep: 1.35, most: 4 };
 
@@ -22,10 +18,13 @@ export interface Drive {
 
 // one crank cycle (two turns) as a table: opening of the inlet valves, pressure of the firings on the gears, open wastegate, shaking of the block
 const CYC = 2048, wave = (f: (x: number) => number) => { const a = new Float32Array(CYC + 1); for (let i = 0; i <= CYC; i++) a[i] = f(i / CYC); return a; }, frac = (x: number) => x - Math.floor(x);
-const INLET = wave(x => { let p = 0; for (let c = 0; c < 5; c++) { const th = frac(x - c / 5 + .5) * 720; if (th < 230) p += TRIM[ORDER[c]] * Math.sin(Math.PI * th / 230) ** 2; } return p; });
-const FIRE = wave(x => { let p = 0; for (let c = 0; c < 5; c++) p += TRIM[c] * Math.exp(-(((frac(x - c / 5) * 720 - 75) / 42) ** 2)); return p; });
-const GATE = wave(x => { let p = 0; for (let c = 0; c < 5; c++) p += Math.exp(-(((frac(x - c / 5) * 720 - 34) / 26) ** 2)); return p; });
-const SHAKE = wave(x => .9 * Math.sin(2 * TAU * x + .4) + .8 * Math.sin(4 * TAU * x + 1.9) + .35 * Math.sin(TAU * x) + .25 * Math.sin(3 * TAU * x + 2));
+/** One working cycle of an engine: the pull at the inlet, the firings, the gas at the wastegate, the shaking of the block. */
+const cycle = ({ order, shake }: EngineSound, TRIM: number[], n = order.length) => ({
+  inlet: wave(x => { let p = 0; for (let c = 0; c < n; c++) { const th = frac(x - c / n + .5) * 720; if (th < 230) p += TRIM[order[c]] * Math.sin(Math.PI * th / 230) ** 2; } return p; }),
+  fire: wave(x => { let p = 0; for (let c = 0; c < n; c++) p += TRIM[c] * Math.exp(-(((frac(x - c / n) * 720 - 75) / 42) ** 2)); return p; }),
+  gate: wave(x => { let p = 0; for (let c = 0; c < n; c++) p += Math.exp(-(((frac(x - c / n) * 720 - 34) / 26) ** 2)); return p; }),
+  shake: wave(x => { let p = 0; for (const [k, a, late] of shake) p += a * Math.sin(k * TAU * x + late); return p; }),
+});
 const BLOW = new Table(u => u * u * Math.exp(2 * (1 - u)), 12, 1536), PUSH = new Table(x => Math.sin(Math.PI * x) ** 2, 1, 512), P17 = new Table(x => x ** 1.7, 5, 1024), P14 = new Table(x => x ** 1.4, 6, 1024);
 
 /** Loud waves run faster at their crests: the front turns into a shock (`lead` seconds per unit of pressure). Four times oversampled. Delay: BLOCK samples. */
@@ -50,7 +49,7 @@ class Steepen {
 
 export class Engine {
   /** Dry signals of the current frame: exhaust gas in the runners, noise of the engine bay in three parts, gears, turbo. */
-  readonly runner = Array.from({ length: 5 }, () => new Float32Array(FRAME)); readonly intake = new Float32Array(FRAME); readonly shake = new Float32Array(FRAME); readonly gate = new Float32Array(FRAME); readonly gears = new Float32Array(FRAME); readonly whistle = new Float32Array(FRAME); readonly flutter = new Float32Array(FRAME);
+  readonly runner: Float32Array[]; readonly intake = new Float32Array(FRAME); readonly shake = new Float32Array(FRAME); readonly gate = new Float32Array(FRAME); readonly gears = new Float32Array(FRAME); readonly whistle = new Float32Array(FRAME); readonly flutter = new Float32Array(FRAME);
   /** Pressure wave after the pipe has made it steep, and the same with the hiss of the jet: what goes down the pipe under the floor and out of the tail. */
   readonly hot = new Float32Array(FRAME); readonly wall = new Float32Array(FRAME);
   /** Written by the sampler: knocks of the valve gear, shots in the exhaust. */
@@ -59,7 +58,8 @@ export class Engine {
   rpm = 900; load = 0; boost = 0; turbo = .34; spark = 1; shots = 0;
 
   private r = new Rand(21); private col = new Float32Array(FRAME); private flow = new Float32Array(FRAME); private late = new Float32Array(FRAME); private hp18 = new Biquad(design.hp1(18)); private lpFlow = new Biquad(design.lp1(1800)); private steep = new Steepen(.00042); private runners: Matrix;
-  private th = new Float64Array(5); private A = new Float64Array(5); private D = new Float64Array(5); private J = new Float64Array(5); private W = new Float64Array(5); private cyc = 0; private count = 0; private time = 0; private cutAt = -9; /** limiter: time left, start of the beat, has the last firing been cut */ private held = 0; private beatAt = 0; private dead = false; private thr = 0; private thrSlow = 0; private thrTorque = 0; private noise = new Slow([2.5, 13, 34, 60, 18, 11, 1.6, 7, 30, 42, 14, 9, 12], 32);
+  /** cylinders; how each of them fills: many small ones together are as loud as five */ private n: number; private trim: number[]; private spec: EngineSound; private wave: ReturnType<typeof cycle>;
+  private th: Float64Array; private A: Float64Array; private D: Float64Array; private J: Float64Array; private W: Float64Array; private cyc = 0; private count = 0; private time = 0; private cutAt = -9; /** limiter: time left, start of the beat, has the last firing been cut */ private held = 0; private beatAt = 0; private dead = false; private thr = 0; private thrSlow = 0; private thrTorque = 0; private noise = new Slow([2.5, 13, 34, 60, 18, 11, 1.6, 7, 30, 42, 14, 9, 12], 32);
   private hpIn = new Biquad(design.hp1(30)); private bpIn = new Biquad(design.bp1(120, 4200)); private eqIn = [new Biquad(design.peq(255, 1.4, 4)), new Biquad(design.peq(610, 1.6, 6)), new Biquad(design.peq(1180, 1.8, 5))]; private pulse = new Float32Array(BLOCK); private tone = new Float32Array(BLOCK);
   private mode: Float64Array; private modeZ: Float64Array; private modes: number; private wheelTurn = 0; private outTurn = 0; private gearP = new Partials([16, 34, 60, 18, 40, 9, 18, 28, 40], .55, 26); private whP = [new Partials([55], .35, 25), new Partials([30], .3, 27), new Partials([120], .1, 28)]; private press = new Float32Array(BLOCK); private torque = 0;
   private lift = { on: false, t: 0, a: 0, f: 38, q: 0, open: 1 }; private wasThr = 0; private ringT = 9; private ringUp = true; private blipT = 9; private jolt = 0; private hush = new Float32Array(FRAME);
@@ -67,10 +67,10 @@ export class Engine {
   private tapes: Record<'jet' | 'white' | 'gate' | 'gearRub' | 'gearRattle' | 'air' | 'flutter' | 'flutterIn', Tape>;
 
   constructor(kit: Kit, sampler: Sampler, busClatter: number, busBang: number) {
-    const runner = kit.ir('ir_runner'), shake = kit.meta.shake; this.g = kit.g; this.sampler = sampler; this.busClatter = busClatter; this.busBang = busBang; sampler.bus[busClatter] = this.clatter; sampler.bus[busBang] = this.bangs; this.runners = new Matrix(FRAME, 5, 1); for (let c = 0; c < 5; c++) this.runners.route(c, 0, runner[ORDER[c]]); this.K = { clatter: sampler.set('clatter'), valve: sampler.set('valve'), bang: sampler.set('bang'), boom: sampler.set('boom') };
+    const e = this.spec = kit.engine, C = this.n = e.order.length, many = () => new Float64Array(C), runner = kit.ir('ir_runner'), shake = kit.meta.shake; this.trim = e.trim.map(q => q * (5 / C)); this.wave = cycle(e, this.trim); this.runner = Array.from({ length: C }, () => new Float32Array(FRAME)); this.th = many(); this.A = many(); this.D = many(); this.J = many(); this.W = many(); this.g = kit.g; this.sampler = sampler; this.busClatter = busClatter; this.busBang = busBang; sampler.bus[busClatter] = this.clatter; sampler.bus[busBang] = this.bangs; this.runners = new Matrix(FRAME, C, 1); for (let c = 0; c < C; c++) this.runners.route(c, 0, runner[e.order[c] % runner.length]); this.K = { clatter: sampler.set('clatter'), valve: sampler.set('valve'), bang: sampler.set('bang'), boom: sampler.set('boom') };
     this.tapes = { jet: kit.tape('jet'), white: kit.white(), gate: kit.tape('gate'), gearRub: kit.tape('gearRub'), gearRattle: kit.tape('gearRattle'), air: kit.tape('air'), flutter: kit.tape('flutter'), flutterIn: kit.tape('flutter_in') };
     this.modes = shake.f.length; this.mode = new Float64Array(this.modes * 4); this.modeZ = new Float64Array(this.modes * 2); shake.f.forEach((f, i) => { const k = Math.exp(-1 / shake.tau[i] / SR), p = i * 1.7; this.mode.set([k * Math.cos(TAU * f / SR), k * Math.sin(TAU * f / SR), shake.a[i] * Math.cos(p), shake.a[i] * Math.sin(p)], i * 4); });
-    for (let c = 0; c < 5; c++) this.th[c] = 720 - 144 * c - 1;
+    for (let c = 0; c < C; c++) this.th[c] = 720 - 720 / C * c - 1;
   }
 
   /** The car was put somewhere else: revs without the way between. */
@@ -89,28 +89,28 @@ export class Engine {
 
   /** One firing of the cylinder at position c, `at` samples into the block. */
   private fire(c: number, at: number, load: number, rpm: number, spark: number) {
-    const r = this.r, k = ++this.count, soft = Math.pow(1 - load, 1.4), w = r.normal() + .35 * this.W[c]; this.W[c] = w; const now = this.time + at / SR, dead = this.held > 0 && (now - this.beatAt) % LIMIT.beat < LIMIT.cut, fuel = spark >= .5 && !(dead && k % 3) ? 1 : 0; if (!fuel) this.cutAt = now; const back = now - this.cutAt;
-    let a = clamp(1 + (.085 + .17 * soft) * w, .15, 2.2); if (r.next() < .035 * soft) a *= .25; a *= TRIM[ORDER[c]]; if (back > 0 && back < .035) a *= 1.35;
+    const r = this.r, LIMIT = this.spec.limiter, k = ++this.count, soft = Math.pow(1 - load, 1.4), w = r.normal() + .35 * this.W[c]; this.W[c] = w; const now = this.time + at / SR, dead = this.held > 0 && (now - this.beatAt) % LIMIT.beat < LIMIT.cut, fuel = spark >= .5 && !(dead && k % 3) ? 1 : 0; if (!fuel) this.cutAt = now; const back = now - this.cutAt;
+    let a = clamp(1 + (.085 + .17 * soft) * w, .15, 2.2); if (r.next() < .035 * soft) a *= .25; a *= this.trim[this.spec.order[c]]; if (back > 0 && back < .035) a *= 1.35;
     // at idle the cylinders hold little: the film never went below 5000 rpm
     const fill = .42 + .58 * sst(900, 4200, rpm + 2600 * load);
     this.A[c] = a * fill * (.13 + .87 * fuel * (.42 + .58 * load)); this.D[c] = a * fill * (.35 + .65 * load); this.J[c] = Math.abs(r.normal()) * (2 + 7 * soft) + r.normal() * 1.2;
-    const e = rpm > SLOW ? Math.pow(rpm / 7000, 1.4) : .677 * Math.pow(Math.max(rpm, 300) / SLOW, .8), s = this.sampler; s.play(this.K.clatter, c, this.busClatter, a * (.35 + .65 * load * fuel) * r.lognormal(0, .30) * e, at + .0009 * SR); s.play(this.K.valve, r.int(6), this.busClatter, .5 * r.lognormal(0, .4) * e, at + (.0011 + .0002 * r.normal()) * SR); s.play(this.K.valve, r.int(6), this.busClatter, .5 * r.lognormal(0, .4) * e, at + (.0023 + .0002 * r.normal()) * SR);
+    const e = rpm > SLOW ? Math.pow(rpm / 7000, 1.4) : .677 * Math.pow(Math.max(rpm, 300) / SLOW, .8), s = this.sampler; s.play(this.K.clatter, c % 5, this.busClatter, a * (.35 + .65 * load * fuel) * r.lognormal(0, .30) * e, at + .0009 * SR); s.play(this.K.valve, r.int(6), this.busClatter, .5 * r.lognormal(0, .4) * e, at + (.0011 + .0002 * r.normal()) * SR); s.play(this.K.valve, r.int(6), this.busClatter, .5 * r.lognormal(0, .4) * e, at + (.0023 + .0002 * r.normal()) * SR);
     // what goes off by the way, all of it quiet: crackle on the overrun and behind a spark cut, a small crack at the end of every cut of the limiter
     const after = back > .004 && back < .045, over = clip01((.20 - load) / .20) * (rpm > 4700 ? 1 : 0) * (.35 + 1.3 * sst(-.3, .8, this.noise.v[6])), p = this.held > 0 ? 0 : after ? .22 : over * .11; if (r.next() < p) this.shot(r.lognormal(Math.log(.22), .45), at + r.range(.001, .004) * SR); if (this.dead && !dead && this.held > 0) this.shot(r.lognormal(Math.log(.26), .16), at + .002 * SR); this.dead = dead;
   }
 
   /** Generates one block; `at` = 0 or BLOCK, the half of the frame. */
   block(d: Drive, at: number) {
-    const N = BLOCK, dt = N / SR, n = this.noise, v = n.v, s = n.d; n.next(); this.time += dt;
+    const N = BLOCK, dt = N / SR, n = this.noise, v = n.v, s = n.d, LIMIT = this.spec.limiter, C = this.n, { inlet: INLET, fire: FIRE, gate: GATE, shake: SHAKE } = this.wave, beats = C * 4096; n.next(); this.time += dt;
     // ---- the driver's foot and the revs, 375 times a second
     let foot = d.throttle; this.blipT += dt; const b = this.blipT; if (b < .3) { foot = Math.max(foot, .95 * Math.exp(-(((b - .062) / .040) ** 2))); foot *= 1 - .9 * Math.exp(-(((b - .150) / .022) ** 2)); }
     const thr0 = this.thr, k24 = 1 - Math.exp(-TAU * 24 * dt), thr = this.thr += (foot - thr0) * k24; this.thrSlow += (thr - this.thrSlow) * (1 - Math.exp(-TAU * 1.2 * dt)); this.thrTorque += (40 * (thr - this.thrSlow) - this.thrTorque) * (1 - Math.exp(-TAU * 9 * dt)); this.jolt += (clamp(d.jolt, -12, 14) - this.jolt) * (1 - Math.exp(-TAU * 14 * dt));
     let rpm = d.rpm + clip01(d.rpm / 3000) * (16 * v[0] + 16 * v[1] + 9 * v[2]) - 2.5 * this.jolt + this.thrTorque; this.ringT += dt; const g = this.ringT; if (g > 0 && g < .6) rpm += this.ringUp ? -150 * Math.exp(-g / .075) * Math.sin(TAU * 9.5 * g) : 110 * Math.exp(-g / .085) * Math.sin(TAU * 8.5 * g); if (rpm < 0) rpm = 0;
     if (rpm < LIMIT.from) this.held = 0; else if (d.limiter) { if (this.held <= 0) this.beatAt = this.time; this.held = LIMIT.hold; } else this.held -= dt;
     const boost = d.boost * .92, load0 = this.load, way = thr * (.55 + .45 * sst(4200, 6200, rpm)) * (1 - .55 * d.air), load1 = clip01(way) * (.55 + .45 * clip01(boost / .95)), spin = .34 + .70 * way * Math.min(rpm / 7600, 1.05); this.turbo += (spin - this.turbo) * dt / (spin > this.turbo ? .22 : .80); this.boost = boost; this.high = Math.max(boost, this.high * Math.exp(-dt / .20)); this.spark = d.spark;
-    // ---- exhaust: gas pressed out of the five cylinders. Blow-down at first, then the piston pushes
+    // ---- exhaust: gas pressed out of the cylinders. Blow-down at first, then the piston pushes
     const flow = this.flow, dth0 = this.rpm * 6 / SR, dth1 = rpm * 6 / SR, dd = (dth1 - dth0) / N, dl = (load1 - load0) / N, BL = BLOW.v, bk = BLOW.k, PU = PUSH.v, pk = PUSH.k / 240, slim = rpm < SLOW ? bk * Math.pow(SLOW / Math.max(rpm, 600), .62) : bk; for (let i = at; i < at + N; i++) flow[i] = 0;
-    for (let c = 0; c < 5; c++) {
+    for (let c = 0; c < C; c++) {
       const y = this.runner[c]; let th = this.th[c], A = this.A[c], D = .20 * this.D[c], J = this.J[c], w = dth0, l = load0;
       for (let i = at; i < at + N; i++) {
         w += dd; l += dl; th += w; if (th >= 720) { th -= 720; this.fire(c, i - at, l, rpm, d.spark); A = this.A[c]; D = .20 * this.D[c]; J = this.J[c]; }
@@ -122,7 +122,7 @@ export class Engine {
     }
     // ---- everything that follows the crank: inlet valves, wastegate, shaking of the block, firings on the gears
     const cyc0 = this.cyc, dc0 = this.rpm / 120 / SR, dc = (rpm / 120 / SR - dc0) / N, pulse = this.pulse, press = this.press, gate = this.gate, open = sst(.72, .92, boost), wob = .5 / TAU, sh0 = v[4] * wob, shd = s[4] * wob; let cyc = cyc0, w = dc0; const shk = this.hush, five = this.five;
-    for (let i = 0; i < N; i++) { w += dc; cyc += w; if (cyc >= 1) cyc -= 1; const x = cyc * CYC, j = x | 0, f = x - j; pulse[i] = INLET[j] + (INLET[j + 1] - INLET[j]) * f; press[i] = FIRE[j] + (FIRE[j + 1] - FIRE[j]) * f; gate[at + i] = GATE[j] + (GATE[j + 1] - GATE[j]) * f; let y = x + (sh0 + shd * i) * CYC; if (y < 0) y += CYC; else if (y >= CYC) y -= CYC; const m = y | 0; shk[i] = SHAKE[m] + (SHAKE[m + 1] - SHAKE[m]) * (y - m); five[i] = SIN[((cyc * 20480) | 0) & 4095]; } this.cyc = cyc;
+    for (let i = 0; i < N; i++) { w += dc; cyc += w; if (cyc >= 1) cyc -= 1; const x = cyc * CYC, j = x | 0, f = x - j; pulse[i] = INLET[j] + (INLET[j + 1] - INLET[j]) * f; press[i] = FIRE[j] + (FIRE[j + 1] - FIRE[j]) * f; gate[at + i] = GATE[j] + (GATE[j + 1] - GATE[j]) * f; let y = x + (sh0 + shd * i) * CYC; if (y < 0) y += CYC; else if (y >= CYC) y -= CYC; const m = y | 0; shk[i] = SHAKE[m] + (SHAKE[m + 1] - SHAKE[m]) * (y - m); five[i] = SIN[((cyc * beats) | 0) & 4095]; } this.cyc = cyc;
     { const T = this.tapes.gate, D = T.d, M = D.length - 1, p = T.p; if (open > 0) for (let i = 0; i < N; i++) gate[at + i] *= D[(p + i) & M] * open; else gate.fill(0, at, at + N); T.skip(); }
     // ---- shaking of the block through its mounts: seven modes of the shell
     { const q = (rpm / 7000) ** 2, a0 = (.45 + .55 * load0) * q * (1 + .35 * v[5]), a1 = (.45 + .55 * load1) * q * (1 + .35 * (v[5] + s[5] * N)), da = (a1 - a0) / N, o = this.shake; let a = a0; for (let i = 0; i < N; i++) { shk[i] *= a; a += da; o[at + i] = 0; }
@@ -134,9 +134,9 @@ export class Engine {
 
   /** Straight-cut gears: the wheel of the selected gear, transfer case, final drive. The teeth are pressed together by the firing pulses, so the whine carries the roughness of the engine. */
   private gearbox(d: Drive, at: number, load: number, press: Float32Array) {
-    const N = BLOCK, n = this.noise, v = n.v, y = this.gears, wheel = d.speed / (TAU * TYRE_R), out = wheel * 4.89 * (1 + .006 * v[7] + .003 * v[8]), P = this.gearP; P.next(); y.fill(0, at, at + N); const go = d.speed > .15 ? 1 : 0;
+    const N = BLOCK, n = this.noise, v = n.v, y = this.gears, S = this.spec, wheel = d.speed / (TAU * S.tyreR), out = wheel * S.final * (1 + .006 * v[7] + .003 * v[8]), P = this.gearP; P.next(); y.fill(0, at, at + N); const go = d.speed > .15 ? 1 : 0;
     const tq = Math.abs(load * 1.15 - .16) * (.2 + .8 * d.spark) * (1 - .8 * d.clutch) * (d.gear === 0 ? 0 : 1); this.torque += (tq - this.torque) * (1 - Math.exp(-TAU * 40 * N / SR)); if (!go) return;
-    const teeth = d.gear < 0 ? 40 : TEETH[clamp(d.gear, 1, 6) - 1], sel = d.gear === 0 ? 0 : 1;
+    const teeth = d.gear < 0 ? S.reverse : S.teeth[clamp(d.gear, 1, S.teeth.length) - 1], sel = d.gear === 0 ? 0 : 1;
     P.add(0, out * teeth, sel, y, at); P.add(1, out * teeth * 2, .50 * sel, y, at); P.add(2, out * teeth * 3, .26 * sel, y, at); P.add(3, out * 33, .50, y, at); P.add(4, out * 66, .24, y, at); P.add(5, out * 9, .60, y, at); P.add(6, out * 18, .36, y, at); P.add(7, out * 27, .22, y, at); P.add(8, out * 45, .10, y, at);
     const a = (.12 + .88 * Math.pow(this.torque, .8)) * Math.pow(d.speed / 28, 1.1), rough = Math.exp(.38 * v[9]), rough1 = Math.exp(.38 * (v[9] + n.d[9] * N)), R = this.tapes.gearRub, Q = this.tapes.gearRattle, rd = R.d, qd = Q.d, M = rd.length - 1, rp = R.p, qp = Q.p, dOut = out / SR, dWheel = wheel / SR, fk = 1.5 * (.35 + .65 * load), chat = (1 - load) * .45; let po = this.outTurn, pw = this.wheelTurn;
     for (let i = 0; i < N; i++) {
@@ -148,7 +148,7 @@ export class Engine {
 
   /** Whistle of the compressor, hiss of the air, and the flutter when the throttle shuts against the boost. */
   private turbine(at: number, load: number) {
-    const five = this.five, N = BLOCK, dt = N / SR, v = this.noise.v, w = this.whistle, f = this.flutter, T = this.turbo, P = this.boost, F = 9300 * T * (1 + .004 * v[11]), L = this.lift; w.fill(0, at, at + N); f.fill(0, at, at + N); for (const p of this.whP) p.next();
+    const five = this.five, N = BLOCK, dt = N / SR, v = this.noise.v, w = this.whistle, f = this.flutter, T = this.turbo, P = this.boost, F = this.spec.whistle * T * (1 + .004 * v[11]), L = this.lift; w.fill(0, at, at + N); f.fill(0, at, at + N); if (!F) return; for (const p of this.whP) p.next();
     const am = (1 + .30 * v[10]) * Math.pow(clip01(T - .30), 1.6); this.whP[0].add(0, F, am, w, at); this.whP[1].add(0, F / 6, .20 * am, w, at);
     { const A = this.tapes.air, D = A.d, M = D.length - 1, p = A.p, h = .85 * clip01(T - .35) ** 2 * (.25 + .75 * P); const beat = .30 * load; for (let i = 0; i < N; i++) w[at + i] = w[at + i] * (1 + beat * five[i]) + D[(p + i) & M] * h * (1 + .35 * five[i]); A.skip(); }
     // surge: the air runs back through the wheel, 35 times a second and slowing down
@@ -166,7 +166,7 @@ export class Engine {
 
   /** After both blocks of a frame and the sampler: runners, collector, steep wave, jet. */
   frame() {
-    const N = FRAME, col = this.col, wall = this.wall, hot = this.hot, flow = this.flow, late = this.late, B = this.bangs, k = this.g.collector; for (let c = 0; c < 5; c++) this.runners.feed(c, this.runner[c]); this.runners.collect(0, col); this.hp18.run(col, col, N); for (let i = 0; i < N; i++) col[i] = col[i] * k + 1.5 * B[i]; this.steep.run(col, hot);
+    const N = FRAME, col = this.col, wall = this.wall, hot = this.hot, flow = this.flow, late = this.late, B = this.bangs, k = this.g.collector; for (let c = 0; c < this.n; c++) this.runners.feed(c, this.runner[c]); this.runners.collect(0, col); this.hp18.run(col, col, N); for (let i = 0; i < N; i++) col[i] = col[i] * k + 1.5 * B[i]; this.steep.run(col, hot);
     // the jet hisses in time with the gas; it waits for the wave, which took BLOCK samples longer
     for (let i = 0; i < N; i++) flow[i] = flow[i] > 0 ? flow[i] / 1.2 : 0; this.lpFlow.run(flow, flow, N); const T = this.tapes.jet, D = T.d, M = D.length - 1, p = T.p, g = .24 * (.30 + .70 * this.load); for (let i = 0; i < N; i++) { const q = i < BLOCK ? late[i] : flow[i - BLOCK]; wall[i] = hot[i] + g * D[(p + i) & M] * P17.at(q); } for (let i = 0; i < BLOCK; i++) late[i] = flow[i + N - BLOCK]; T.skip(N);
   }

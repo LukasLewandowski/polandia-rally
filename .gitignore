@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# made by npm run stages
+public/assets/stages/
 # results of tests, large test data, stand-ins and working copies
 shots/
 /build/
@@ -17,7 +19,8 @@ public/assets/car_dummy/
 /test/road_variants3.json
 # frames of the film with its caption (test/ui.html and test/textures.html look for them)
 /ref/
-# belongs to one computer or one account
+# belongs to one computer or one account; .claude/ holds the worktrees
+.claude/
 .browsers.json
 .scores/
 /check.sql

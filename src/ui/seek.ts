@@ -7,6 +7,7 @@ import { agreed } from './contact';
 import { Flag, Txt, h } from './dom';
 import { Lights } from './lights';
 import type { StageMap } from './map';
+import { ABOUT_TWO, NUMBER, NUMBER_TWO } from './names';
 import { titleSign } from './pages';
 import { BigMap } from './roadmap';
 import { List, Plate, cap, enter, type Nav } from './widgets';
@@ -49,13 +50,13 @@ export class SearchPage {
   readonly name = 'search'; readonly el: HTMLElement; private own = new Plate(''); private his = new Plate('mate'); private quest = new Quest(this.his); private list: List; private word = new Txt(); private last = performance.now(); private actions: HTMLElement;
   constructor(private o: SearchDesk, private big = new BigMap(true), private lights = new Lights(big), kept = false) {
     const say = h('p', 'word'); say.append(this.word.node); this.list = new List([...(o.drive ? [{ label: 'Drive while you wait', run: () => { if (!this.hit) o.drive!(); } }] : []), { label: 'Stop looking', run: () => o.stop() }], 520, 72, it => (it.label === 'Stop looking' ? cap('Esc', 'B') : enter()));
-    this.actions = h('div', 'actions', this.list.el, say); this.el = h('section', 'page load two search' + (kept ? ' kept' : ''), h('header', '', titleSign(), h('p', 'sub', 'Special stage 7, wet tarmac, widened for two cars')), big.el, this.own.el, this.his.el, this.actions);
+    this.actions = h('div', 'actions', this.list.el, say); this.el = h('section', 'page load two search' + (kept ? ' kept' : ''), h('header', '', titleSign(), h('p', 'sub', ABOUT_TWO)), big.el, this.own.el, this.his.el, this.actions);
     if (o.map) big.setMap(o.map, true); big.own.pace = 1.5; big.own.target = 0; this.live();
   }
   /** Somebody was found: nothing to choose any more. */
   private get hit() { const s = this.o.seek.view.state; return s === 'found' || s === 'go'; }
   live() {
-    const now = performance.now(), dt = Math.min(.1, (now - this.last) / 1000), v = this.o.seek.view, B = this.big, [a, b] = v.side ? ['17', '84'] : ['84', '17']; this.last = now; this.quest.tick(v, dt, b, this.o.contact); this.own.set(a, '', '', this.o.me, (this.hit ? 'You' : 'You drive number ' + a) + (this.o.contact && this.o.contact !== 'auto' ? ', contact ' + this.o.contact : '')); B.own.no.set(a); B.his!.no.set(b); B.met = this.lights.met; this.el.classList.toggle('both', B.met); this.el.classList.toggle('hit', this.hit); B.tick(dt); this.lights.tick(v, dt);
+    const now = performance.now(), dt = Math.min(.1, (now - this.last) / 1000), v = this.o.seek.view, B = this.big, [a, b] = v.side ? [NUMBER_TWO, NUMBER] : [NUMBER, NUMBER_TWO]; this.last = now; this.quest.tick(v, dt, b, this.o.contact); this.own.set(a, '', '', this.o.me, (this.hit ? 'You' : 'You drive number ' + a) + (this.o.contact && this.o.contact !== 'auto' ? ', contact ' + this.o.contact : '')); B.own.no.set(a); B.his!.no.set(b); B.met = this.lights.met; this.el.classList.toggle('both', B.met); this.el.classList.toggle('hit', this.hit); B.tick(dt); this.lights.tick(v, dt);
     this.word.set(this.hit ? '' : v.state === 'line' ? '' : !this.o.drive ? (v.time > LONG ? 'It can take a while until somebody comes.' : '') : v.time > LONG ? 'It can take a while. The search goes on while you drive, and then you are asked.' : 'The search goes on while you drive.');
   }
   open() { this.list.select(this.list.index); }

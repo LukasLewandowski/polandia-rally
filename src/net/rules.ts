@@ -1,4 +1,5 @@
 /** What a run must look like to stand in the table of the world: one truth for the game, the server and the tests. No DOM, nothing of the game. */
+import { STAGE } from '../content/stages.ts';
 import { cleanName } from './name.ts';
 import { isRude } from './rude.ts';
 
@@ -6,8 +7,8 @@ import { isRude } from './rude.ts';
 export const TOP = 100;
 /** Largest body of a request, bytes: a quarter of an hour with a gamepad fits. */
 export const MAX_BODY = 170000;
-/** Metres: start line, the three splits, finish (src/game/stage.ts). */
-export const LINES = [10, 401, 802, 1203, 1500];
+/** Metres: start line, the three splits, finish. */
+export const LINES = [STAGE.start, ...STAGE.splits.map(q => q * STAGE.length), STAGE.finish];
 /** The car is never faster than this, m/s, not even downhill; LAUNCH = seconds that every car loses while it gets going. */
 const VMAX = 44, LAUNCH = 2.2, LONGEST = 15 * 60e3 + 600e3;
 

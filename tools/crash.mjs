@@ -1,7 +1,7 @@
 // Accidents of two cars in the online race, picture by picture as contact sheets (needs the dev server). The cases and the lines are in test/crash.page.ts.
 //   node tools/crash.mjs out=shots/crash what=cut,side net=100 look=own,chase,drone,top side=0,1 from=300 every=4 cols=4 rows=4 log=.12 ms=6000 (log=1: every picture, ms: longer or shorter than the case, skip: parts of the water effects, see src/render/fx.ts)
-import fs from 'node:fs'; import { openBrowser } from './browser.mjs';
-const o = Object.fromEntries(process.argv.slice(2).map(a => { const i = a.indexOf('='); return i < 0 ? [a, '1'] : [a.slice(0, i), a.slice(i + 1)]; })), list = (x, d) => (x ?? d).split(','), base = o.base ?? 'http://localhost:5199', out = o.out ?? 'shots/crash', w = +(o.w ?? 960), h = Math.round(w * 9 / 16);
+import fs from 'node:fs'; import { openBrowser } from './browser.mjs'; import { HOST } from './port.mjs';
+const o = Object.fromEntries(process.argv.slice(2).map(a => { const i = a.indexOf('='); return i < 0 ? [a, '1'] : [a.slice(0, i), a.slice(i + 1)]; })), list = (x, d) => (x ?? d).split(','), base = o.base ?? HOST, out = o.out ?? 'shots/crash', w = +(o.w ?? 960), h = Math.round(w * 9 / 16);
 const LOOK = { own: 'own', chase: 'chase', drone: [205, 9, 3.4, .5], left: [270, 9, 2, .5], right: [90, 9, 2, .5], top: [180, .6, 13, .5], front: [20, 9, 2.4, .5], near: [240, 6, 1.6, .5], nearr: [120, 6, 1.6, .5] };
 const B = await openBrowser({ w, h, timeout: 170000 }), p = await B.browser.newPage(); let n = 0; p.on('console', m => { const t = m.text(); if (!/\[vite\]|404/.test(t) && n++ < 20) console.log(`[${m.type()}]`, t.slice(0, 900)); }); p.on('pageerror', e => console.log('[page error]', e.message)); fs.mkdirSync(out, { recursive: true }); const t0 = Date.now();
 try {

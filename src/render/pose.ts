@@ -1,4 +1,5 @@
 /** One car in the picture: where its moving parts are, its driver at work, and the numbers that the shaders of the car want (CarU in wgsl/car_common.wgsl). The own car and that of the opponent each have one. */
+import { MODEL } from '../content/cars';
 import type { Gpu } from '../core/gpu';
 import { mat4, transformPoint } from '../core/math';
 import { Below, bellyLevel } from './below';
@@ -31,7 +32,7 @@ export class CarPose {
     if (b) { c.bones.set(b.bones); this.rim = [b.grip[0] + b.grip[1] + b.grip[2] > .5 ? 'hands_rim_held' : 'hands_rim_free']; } c.upload(); c.hurt?.prepare(i); const inv = mat4.invRigid(mat4.create(), i.car), eye = transformPoint(inv, [i.camera[12], i.camera[13], i.camera[14]]); this.eye[0] = eye[0]; this.eye[1] = eye[1]; this.eye[2] = eye[2];
     const l = [0, 1, 2].map(k => i.sunDir[0] * i.car[k * 4] + i.sunDir[1] * i.car[k * 4 + 1] + i.sunDir[2] * i.car[k * 4 + 2]), cam = mat4.lookAlong(mat4.create(), [l[0] * 6, .1 + l[1] * 6, .75 + l[2] * 6], [-l[0], -l[1], -l[2]], [0, 0, 1]), m = mat4.mul(mat4.create(), mat4.ortho(mat4.create(), -2.6, 2.6, -2.6, 2.6, 3, 9), mat4.invRigid(mat4.create(), cam));
     const f = this.data, angles = c.sets.get('driver')?.meta.morph?.angles, shape = (steer: number) => { let at = 0; if (angles) { const a = Math.min(Math.max(steer, angles[0]), angles[angles.length - 1]); while (at + 2 < angles.length && angles[at + 1] <= a) at++; at += (a - angles[at]) / (angles[at + 1] - angles[at]); } return at; }, at = shape(s?.steerWheel ?? 0), arm = shape(b?.sleeve ?? s?.steerWheel ?? 0), grip = b ? [...b.grip, 0] : [0, 0, 0, 0];
-    f.set([...eye, fill, ...l, i.sun, ...i.sunColor, at]); f.set(m, 12); const rpm = s?.rpm ?? 0; this.ints[28] = rpm > 5200 ? (1 << Math.min(10, Math.ceil((rpm - 5200) / 260))) - 1 : 0; f[29] = gain; f[30] = i.rain; f[31] = s && s.brake > .05 ? 1 : 0; f.set([0, .25, 1.05, 0, ...this.eyeWas, .2], 32);
+    f.set([...eye, fill, ...l, i.sun, ...i.sunColor, at]); f.set(m, 12); const rpm = s?.rpm ?? 0; this.ints[28] = rpm > MODEL.lights.from ? (1 << Math.min(10, Math.ceil((rpm - MODEL.lights.from) / MODEL.lights.step))) - 1 : 0; f[29] = gain; f[30] = i.rain; f[31] = s && s.brake > .05 ? 1 : 0; f.set([0, .25, 1.05, 0, ...this.eyeWas, .2], 32);
     f[56] = this.steerWas; f[57] = arm; f[58] = this.armWas; f[59] = seen; f.set(grip, 60); f.set(this.gripWas, 64); this.below.write(f, 68, i.car); this.steerWas = at; this.armWas = arm; this.gripWas = grip;
   }
   /** Level of the underbody for a picture in which one metre at the car is so many pixels; null: not wanted. */

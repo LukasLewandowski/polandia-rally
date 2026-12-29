@@ -1,4 +1,5 @@
 /** Everything that lies on the picture during the drive. update() only moves things and switches classes; texts change a few times per corner. */
+import { MODEL } from '../content/cars';
 import type { RaceView } from '../game/race';
 import type { HudState } from '../types';
 import { ledsOn } from './dash';
@@ -12,7 +13,7 @@ import type { VoiceDesk } from '../net/voice';
 import { RaceLine } from './race';
 import { hint } from './widgets';
 
-const DARK = 10, REV0 = 2000, REV1 = 5200;                                                              // rev bar: 10 plain segments up to the first shift light, then the 10 lights of the dash
+const DARK = 10, REV0 = MODEL.lights.bar, REV1 = MODEL.lights.from;                                                              // rev bar: 10 plain segments up to the first shift light, then the 10 lights of the dash
 const MAP = 250, WARN = 150;                                                                            // width of the map in 1/100 rem; a pace note's bar is full at this distance in metres
 /** The keys that a new driver has to know. */
 export const driveHints = () => [hint('↑', 'throttle', 'RT'), hint('↓', 'brake', 'LT'), hint('← →', 'steer', 'Stick'), hint('Space', 'handbrake', 'A'), hint('R', 'back to the road', 'Y')];
@@ -83,7 +84,7 @@ export class Hud {
     // speed, gear, revs
     this.speed.set(speed(s.speed, this.units)); this.unit.set(this.units); this.gear.set(s.gear > 0 ? String(s.gear) : s.gear < 0 ? 'R' : 'N');
     const leds = ledsOn(s.rpm), lit = leds ? DARK + leds : Math.max(0, Math.min(DARK, Math.ceil((s.rpm - REV0) / (REV1 - REV0) * DARK)));
-    while (this.lit < lit) this.segs[this.lit++].classList.add('on'); while (this.lit > lit) this.segs[--this.lit].classList.remove('on'); this.shift.set(leds > 8 && s.gear > 0 && s.gear < 6);
+    while (this.lit < lit) this.segs[this.lit++].classList.add('on'); while (this.lit > lit) this.segs[--this.lit].classList.remove('on'); this.shift.set(leds > 8 && s.gear > 0 && s.gear < MODEL.physics.top.length);
     this.corner(drive && !this.open && !s.wrongWay ? s.note : null);
     // map: the dot moves smoothly, the line behind it grows every 8 metres
     const at = s.progress * (this.stage?.length ?? 0);

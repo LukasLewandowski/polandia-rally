@@ -6,6 +6,7 @@
  *   POST   api/scores                      a run (Post in src/net/rules.ts); only the best one of every driver is kept. Answer: the table
  *   DELETE api/scores  { id }              all runs of this browser
  */
+import { STAGE } from '../../src/content/stages.ts';
 import { MAX_BODY, TOP, checkPost, checkTimes, cut, tagOf, type Board, type Line, type Post } from '../../src/net/rules.ts';
 import { read } from '../../src/game/record.ts';
 import { MAKE } from '../../src/net/table.ts';
@@ -71,7 +72,7 @@ async function allowed(request: Request, env: Env, now: number): Promise<boolean
 let stage: Promise<any> | null = null;
 async function drive_(run: Post, request: Request, env: Env): Promise<Post | null> {
   const [{ checkRun }, { Track }, { parsePack }] = await Promise.all([import('../../src/game/check.ts'), import('../../src/world/track.ts'), import('../../src/core/pack.ts')]);
-  const pack = async (f: string) => parsePack(new Uint8Array(await (await env.ASSETS!.fetch(new URL('/assets/stage/' + f, request.url))).arrayBuffer()), f); stage ??= Promise.all([pack('track.pack'), pack('run.pack')]).then(([a, b]) => Track.from(a, b)); stage.catch(() => { stage = null; });
+  const pack = async (f: string) => parsePack(new Uint8Array(await (await env.ASSETS!.fetch(new URL(`/assets/${STAGE.assets.stage}/${f}`, request.url))).arrayBuffer()), f); stage ??= Promise.all([pack('track.pack'), pack('run.pack')]).then(([a, b]) => Track.from(a, b)); stage.catch(() => { stage = null; });
   const c = checkRun(await stage, run.record); if (!c.ok) return c.why === 'other physics' ? run : null; const q = c.result, again: Post = { ...run, time: cut(q.time), splits: q.splits.map(cut), pen: Math.round(q.penalties), top: Math.round(q.topSpeed * 100) / 100 }; return checkTimes(again) ? null : again;
 }
 

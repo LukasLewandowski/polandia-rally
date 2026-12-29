@@ -1,4 +1,5 @@
 /** The stage as a big drawing in the middle of the page: on the loading screen its road fills up from the start to the finish, during the search for an opponent people drive on it (lights.ts). For a race the road has two lanes with a start number on each. */
+import { stageKey } from '../content/keys';
 import { FINISH_BOARD, START_BOARD } from './drawings';
 import { Txt, h, markup } from './dom';
 import { StageMap, type Place } from './map';
@@ -72,6 +73,6 @@ export class BigMap {
 
 // ------------------------------------------------------------------ from page to page
 /** The centre line is kept for the page of the race that comes next (only as long as this window is open), so that the drawing stands there from the first moment as it was left. */
-const KEY = 'trollvei84.road';
+const KEY = stageKey('road');
 export function keepRoad(x: ArrayLike<number>, y: ArrayLike<number>, z: ArrayLike<number>, length: number) { const n = Math.min(900, x.length), pick = (a: ArrayLike<number>) => Array.from({ length: n }, (_, i) => { const t = i / (n - 1) * (a.length - 1), k = Math.min(a.length - 2, Math.floor(t)); return Math.round((a[k] + (a[k + 1] - a[k]) * (t - k)) * 1000) / 1000; }); try { sessionStorage.setItem(KEY, JSON.stringify([length, pick(x), pick(y), pick(z)])); } catch { /* then it bends once more */ } }
 export function keptRoad(): StageMap | null { try { const [l, x, y, z] = JSON.parse(sessionStorage.getItem(KEY) ?? ''); return l > 100 && x.length > 100 && x.length === y.length && x.length === z.length ? new StageMap(x, y, z, l) : null; } catch { return null; } }

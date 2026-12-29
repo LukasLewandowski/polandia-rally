@@ -10,10 +10,12 @@
  * A replay needs nothing more: the clock of the car (car.t) tells when it is held, when it winds (both silent) and when it runs in slow motion (everything gets slower and deeper together). */
 import type { CarEvent, CarState, Weather } from '../types.ts';
 import type { DamageNow } from '../damage/types.ts';
+import { MODEL } from '../content/cars.ts';
 import { loadPack, parsePack } from '../core/pack.ts';
 import { type Clips, unpackClips } from './clips.ts';
 import { BEEPS, C as COL, Controls, type AudioView } from './controls.ts';
 import { SR } from './dsp.ts';
+import type { GroundSound } from './ground.ts';
 import type { SoundArrays, SoundData, SoundMeta } from './kit.ts';
 import { reach, share } from './pair.ts';
 import type { ToWorklet } from './worklet.ts';
@@ -24,7 +26,7 @@ export type BeepKind = keyof typeof BEEPS;
 
 /** Reads audio.pack into plain arrays. */
 export async function loadSound(url: string, onProgress?: (part: number) => void, bytes?: Uint8Array): Promise<SoundData> {
-  const p = bytes ? parsePack<SoundMeta>(bytes, url) : await loadPack<SoundMeta>(url, onProgress ? (n, all) => onProgress(all ? n / all : 0) : undefined), arrays: SoundArrays = {}; await Promise.all(Object.keys(p.entries).map(async k => { arrays[k] = { shape: p.shape(k), data: await p.get(k) as Float32Array }; })); return { meta: p.meta, arrays };
+  const p = bytes ? parsePack<SoundMeta>(bytes, url) : await loadPack<SoundMeta>(url, onProgress ? (n, all) => onProgress(all ? n / all : 0) : undefined), arrays: SoundArrays = {}; await Promise.all(Object.keys(p.entries).map(async k => { arrays[k] = { shape: p.shape(k), data: await p.get(k) as Float32Array }; })); return { meta: p.meta, arrays, engine: MODEL.sound };
 }
 /** Reads crash.pack or bang.pack. The browser decodes Opus without a click, too. */
 export const loadClips = (bytes: Uint8Array): Promise<Clips> => unpackClips(bytes, async ogg => (await new OfflineAudioContext(1, 1, SR).decodeAudioData(ogg.slice().buffer as ArrayBuffer)).getChannelData(0));
@@ -74,6 +76,9 @@ export class GameAudio {
     const H = this.his, own = this.controls; if (!H) return; const x = own.row, stands = x[COL.still] > .5, hear = !!car && !!view && view.distance < reach(stands) && this.wanted && !this.paused && !this.held && dt > 0 && this.context?.state === 'running'; if (hear) { H.solids = own.solids; H.volumes = own.volumes; H.update(car, events, DRY, view, dt, damage); } else H.reset();
     const hush = !hear || H.still; if (hush !== this.hush) { this.hush = hush; this.send({ hush }); } if (!hush) this.send({ his: H.row.slice(), events: H.events.length ? Float32Array.from(H.events) : null, time: this.time, closed: x[COL.inside] * Math.max(0, 1 - .4 * (x[COL.holeL] + x[COL.holeR])), gain: share(view.distance, stands) }); H.events.length = 0;
   }
+
+  /** Another road than that of audio.pack, after load(). */
+  setGround(g: GroundSound) { for (const C of [this.controls, this.his]) if (C) { C.open = g.open; C.openStep = g.step; C.patch = g.patch; } }
 
   /** 0 … 1 each. master .8 = loudness of the film; 0 = silent. */
   setVolumes(master: number, engine: number, effects: number) { this.controls.volumes = [master, engine, effects]; }

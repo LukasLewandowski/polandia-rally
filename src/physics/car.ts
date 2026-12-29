@@ -69,7 +69,7 @@ export class Car {
     const pitch = atan2((z[0] + z[1] - z[2] - z[3]) / 2, this.p.yFront - this.p.yRear), roll = atan2((z[0] + z[2] - z[1] - z[3]) / 2, 2 * this.p.trackHalf); this.attitude(yaw, pitch, roll);
     const R = this.R, zb = (z[0] + z[1] + z[2] + z[3]) / 4, cy = this.p.cgY, cz = this.p.cgZ; this.pos[0] = x + R[3] * cy + R[6] * cz; this.pos[1] = y + R[4] * cy + R[7] * cz; this.pos[2] = zb + R[5] * cy + R[8] * cz;
     for (let k = 0; k < 3; k++) { this.vel[k] = R[3 + k] * v; this.rot[k] = 0; this.acc[k] = 0; } for (const a of [this.heave, this.heaveV, this.bendX, this.bendY, this.slipX, this.slipY, this.wet, this.bang, this.use, this.useX, this.useY]) a.fill(0); this.spinV.fill(v / this.p.tyreR); for (let i = 0; i < 4; i++) this.load[i] = this.rest[i] + this.p.cornerMass * G;
-    { const D = this.drive; let gear = 1; while (gear < 6 && v / this.p.top[gear - 1] > .84) gear++; D.reset(Math.max(1050, v * D.ratioOf(gear) / this.p.tyreR * 30 / Math.PI), gear); } this.s = s; this.d = d; this.steerNow = 0; this.rim.set(); this.steer.fill(0); this.air = 0; this.lifted = false; this.fall = 0; this.sinceHit = 9; this.hit = 0; this.scrape = 0; this.body.moved();
+    { const D = this.drive; let gear = 1; while (gear < this.p.top.length && v / this.p.top[gear - 1] > .84) gear++; D.reset(Math.max(this.p.idle, v * D.ratioOf(gear) / this.p.tyreR * 30 / Math.PI), gear); } this.s = s; this.d = d; this.steerNow = 0; this.rim.set(); this.steer.fill(0); this.air = 0; this.lifted = false; this.fall = 0; this.sinceHit = 9; this.hit = 0; this.scrape = 0; this.body.moved();
   }
 
   /** The state of the car as numbers: written to a from place o on, or (read) taken over. Returns the place behind it. */

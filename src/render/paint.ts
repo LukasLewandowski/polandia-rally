@@ -1,12 +1,10 @@
-/** The second livery of an online race, so that the two cars can be told apart: other colours and another start number. It is made on the graphics card out of the picture of the first one while the page loads, nothing more has to be downloaded.
+/** Another livery than the one in the pictures (Livery in src/content/cars.ts): other colours and another start number, for the second car of an online race, so that the two can be told apart, and for a car that wears its own. It is made on the graphics card out of that picture while the page loads, nothing more has to be downloaded.
  *
  *  What is paint is told by the material: clear coat, and not as smooth as glass. So lamps, tyres, plastic and mud stay as they are, and dirt and shade of the first livery stay in the second one. The numbers are painted over and written anew in the typeface of the game. */
 import { shader } from '../core/gpu';
+import type { Paint } from '../content/cars';
 import type { Textures } from '../core/textures';
 
-/** Colours as #rrggbb: where the first car is cream, red and navy; the number on the roof. */
-export interface Livery { number: number; body: string; stripes: string; rear: string; roof: string }
-export const FIRST = 84, SECOND: Livery = { number: 17, body: '#0f4a31', stripes: '#e8e2cf', rear: '#d9a51e', roof: '#0f4a31' };
 
 const STRIP = 1024, SHEET = 512, INK = '#16140f';
 /** Fields of the picture in which the number stands. All of them are mirrored: turn 0 reads downwards, 1 upwards, 2 is upside down. x, y, w, h: what is cleaned and written anew; at: middle of each figure; high: height of the figures, all in texels. clean: 1 = white figures on paint, 2 = black ones on a plate. */
@@ -67,11 +65,11 @@ async function sheet(n: number): Promise<HTMLCanvasElement> {
 }
 
 /** The picture of the first livery to that of another one. orm: clear coat, roughness, metal of the same car. bare: it is that of the metal behind the bodywork, which has no numbers and no stickers. */
-export async function repaint(d: GPUDevice, textures: Textures, picture: ImageBitmap, orm: GPUTexture, look: Livery, bare = false): Promise<GPUTexture> {
-  const SIZE = bare ? 2048 : 4096; if (picture.width !== SIZE || picture.height !== SIZE || orm.width !== SIZE) throw new Error('the livery has another size'); const P = places(), c = await sheet(look.number), U = GPUTextureUsage;
+export async function repaint(d: GPUDevice, textures: Textures, picture: ImageBitmap, orm: GPUTexture, { number, paint: look }: { number: number; paint: Paint }, bare = false): Promise<GPUTexture> {
+  const SIZE = bare ? 2048 : 4096; if (picture.width !== SIZE || picture.height !== SIZE || orm.width !== SIZE) throw new Error('the livery has another size'); const P = places(), c = await sheet(number), U = GPUTextureUsage;
   const marks = d.createTexture({ size: [c.width, c.height], format: 'rgba8unorm', usage: U.TEXTURE_BINDING | U.COPY_DST | U.RENDER_ATTACHMENT, label: 'start number' }); d.queue.copyExternalImageToTexture({ source: c }, { texture: marks, premultipliedAlpha: false }, [c.width, c.height]);
   const pipe = await d.createComputePipelineAsync({ label: 'livery', layout: 'auto', compute: { module: shader(d, `const BARE = ${bare};\n` + CODE.replace('@@', FIELDS.map((f, k) => `vec3f(${P.at[k][0]}.0, ${P.at[k][1]}.0, ${f.clean}.0)`).join(', ')), 'livery'), entryPoint: 'repaint' } }), strip = d.createTexture({ size: [SIZE, STRIP], format: 'rgba8unorm', usage: U.TEXTURE_BINDING | U.COPY_DST, label: 'livery, strip' }), trash: (GPUBuffer | GPUTexture)[] = [marks, strip];
-  const t = textures.source(picture, { kind: 'color', label: `${bare ? 'under' : 'exterior'}, second livery`, change: (enc, tmp) => {
+  const t = textures.source(picture, { kind: 'color', label: `${bare ? 'under' : 'exterior'}, livery ${number}`, change: (enc, tmp) => {
     for (let y = 0; y < SIZE; y += STRIP) {
       const u = d.createBuffer({ size: 80, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); trash.push(u); d.queue.writeBuffer(u, 0, new Float32Array([look.body, look.stripes, look.rear, look.roof].flatMap(h => [...linear(h), 0]))); d.queue.writeBuffer(u, 64, new Uint32Array([y, 0, 0, 0])); enc.copyTextureToTexture({ texture: tmp, origin: [0, y] }, { texture: strip }, [SIZE, STRIP]);
       const p = enc.beginComputePass({ label: 'livery' }); p.setPipeline(pipe); p.setBindGroup(0, d.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [strip.createView(), orm.createView(), marks.createView(), tmp.createView({ baseMipLevel: 0, mipLevelCount: 1 }), { buffer: u }].map((resource, binding) => ({ binding, resource })) })); p.dispatchWorkgroups(SIZE / 8, STRIP / 8); p.end();

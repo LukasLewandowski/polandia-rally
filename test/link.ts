@@ -1,9 +1,9 @@
 /** The connection of an online race between real pages, without the game: straight, over the server, the quicker of both, a broken line; two pages of one browser; three pages and one room; the search for an opponent. Needs the dev server.   node test/link.ts [only=straight,served,quicker,broken,near,line,twice,seek]
  *  The lines are made slow by the test: every message waits before it is sent. */
 // @ts-nocheck – runs in Node, and the project does without the types of Node
-import { openBrowser } from '../tools/browser.mjs';
+import { openBrowser } from '../tools/browser.mjs'; import { HOST } from '../tools/port.mjs';
 
-const o = Object.fromEntries(process.argv.slice(2).map(a => a.split('='))), only = (o.only ?? 'straight,served,quicker,broken,near,line,twice,seek').split(','), base = o.base ?? 'http://localhost:5199', wait = ms => new Promise(r => setTimeout(r, ms)), t0 = Date.now(); let bad = 0;
+const o = Object.fromEntries(process.argv.slice(2).map(a => a.split('='))), only = (o.only ?? 'straight,served,quicker,broken,near,line,twice,seek').split(','), base = o.base ?? HOST, wait = ms => new Promise(r => setTimeout(r, ms)), t0 = Date.now(); let bad = 0;
 const test = (what, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'ok   ' : 'WRONG', what, typeof more === 'string' ? more : JSON.stringify(more)); };
 
 /** Before the page: how long each way takes, ms; rtc = false: a browser that knows no straight way. Every page counts as seen, although only one is in front. */

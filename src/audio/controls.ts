@@ -1,4 +1,5 @@
 /** From the state of the car to what the synthesiser listens to. Runs in the page, once per picture: the result is one row of numbers and a list of events for the audio thread. No Web Audio in here. */
+import { CAR } from '../physics/params.ts';
 import type { CameraMode, CarEvent, CarState, Weather } from '../types.ts';
 import { ID, type DamageNow, type PartName } from '../damage/types.ts';
 import { OTHER } from '../physics/meet.ts';
@@ -48,7 +49,7 @@ const MADE_OF: Record<string, number> = { stump: MADE.wood, log: MADE.wood, stac
 const madeOf = (e: CarEvent, d: number, solids: ArrayLike<{ type: string }> | null) => e.solid !== undefined && e.solid >= OTHER ? MADE.metal : e.solid === undefined ? (Math.abs(d) < 3 ? MADE.road : MADE.earth) : MADE_OF[solids?.[e.solid]?.type ?? ''] ?? MADE.tree;
 
 /** Load of a wheel at rest, N; half track and axles, m; sweep of the wiper, rad, and its highest speed, rad/s. */
-const STATIC = 1090 * 9.81 / 4, HALF = .78, AXLE = 1.23, SWEEP = 2.4664, FASTEST = 1.272 * SWEEP / .54;
+const STATIC = CAR.bodyMass * 9.81 / 4, HALF = CAR.trackHalf, AXLE = CAR.yFront, SWEEP = 2.4664, FASTEST = 1.272 * SWEEP / .54;
 const turn = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 /** Way of the wiper 0 … 1 for a phase as in AudioView (law of the film). */
 export function wiperWay(phase: number) { const s = phase < .5 ? 2 * phase : 2 - 2 * phase; return .5 * (1 - Math.cos(Math.PI * s) + .05 * (1 - Math.cos(3 * Math.PI * s))) / 1.05; }

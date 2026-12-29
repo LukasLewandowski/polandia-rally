@@ -19,6 +19,8 @@ import { Voice } from '../net/voice';
 import { newCode } from '../net/code';
 import { STATE_SIZE, loadCar, newCarState, storeCar } from '../physics/state';
 import { fingerprint } from '../game/record';
+import { addressOf, sameChoice } from '../content/address';
+import { STAGE, type Stage } from '../content/stages';
 import { FINISH, START } from '../game/stage';
 import { UI, chosen, loadSettings, saveSettings } from '../ui';
 import { loadContact } from '../ui/contact';
@@ -90,7 +92,7 @@ export class App {
     if (p.ui && !p.test) addEventListener('popstate', () => this.change(location.href, true), this.events);
     this.settings = p.ui && !p.test ? loadSettings() : { ...DEFAULT_SETTINGS }; if (p.quality) this.settings.quality = p.quality; if (p.grain !== null) this.settings.grain = p.grain;
     canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;outline:none';
-    if (p.ui) this.ui = new UI(document.body, this.settings, { start: () => this.go(() => this.game?.start()), restart: () => this.go(() => this.game?.restart()), resume: () => this.go(() => this.game?.resume()), menu: () => this.game?.toMenu(), replay: () => this.game?.replay(), settings: s => this.use(s), fullscreen: () => this.fullscreen(), friend: c => { const code = newCode(); void this.voice.takes(code).then(() => { this.change('?race=' + code + (c === 'auto' ? '' : '&contact=' + c)); }); } }, { test: p.test || undefined, race: p.race !== null && !p.test ? this.desk() : null, seek: this.seek, voice: p.test ? null : this.voice }); if (this.ui && !p.test) this.talk(this.ui);
+    if (p.ui) this.ui = new UI(document.body, this.settings, { start: () => this.go(() => this.game?.start()), restart: () => this.go(() => this.game?.restart()), resume: () => this.go(() => this.game?.resume()), menu: () => this.game?.toMenu(), replay: () => this.game?.replay(), settings: s => this.use(s), fullscreen: () => this.fullscreen(), friend: c => { const code = newCode(); void this.voice.takes(code).then(() => { this.change(addressOf('race=' + code + (c === 'auto' ? '' : '&contact=' + c))); }); } }, { test: p.test || undefined, race: p.race !== null && !p.test ? this.desk() : null, seek: this.seek, voice: p.test ? null : this.voice }); if (this.ui && !p.test) this.talk(this.ui);
     if (p.ui && !p.test) this.search(); Online.where = () => { const G = this.game; return G && (G.phase === 'drive' || G.phase === 'countdown') ? (G.car.s - START) / (FINISH - START) : null; };
   }
 
@@ -100,8 +102,8 @@ export class App {
   private async change(url: string, back = false) {
     if (this.switching || this.dead) return;
     const target = new URL(url, location.href), wide = target.searchParams.has('race');
-    const normal = (u: URL) => [...u.searchParams.keys()].every(k => ['race', 'random', 'side', 'contact', 'way'].includes(k));
-    if (!this.ui || !this.raf || !this.game || !this.gpu.bc || this.scene.missing.length || wide === WIDE || !normal(target) || (!back && !normal(new URL(location.href)))) {
+    const normal = (u: URL) => [...u.searchParams.keys()].every(k => ['race', 'random', 'side', 'contact', 'way', 'stage', 'car'].includes(k));
+    if (!this.ui || !this.raf || !this.game || !this.gpu.bc || this.scene.missing.length || wide === WIDE || !sameChoice(target) || !normal(target) || (!back && !normal(new URL(location.href)))) {
       if (back) location.reload(); else location.assign(url);
       return;
     }
@@ -157,19 +159,19 @@ export class App {
       session.manifest ??= loader;
       this.track = await loading.run('Stage', 2, async () => {
         if (!session.stage) {
-          const [a, b] = await Promise.all([loader.pack('stage/track.pack'), loader.pack('stage/run.pack')]);
+          const [a, b] = await Promise.all([loader.pack('stage/track.pack'), STAGE.film ? loader.pack('stage/run.pack') : undefined]);
           session.stage = await Track.prepare(a, b);
         }
         const track = WIDE && session.wide ? session.wide : session.stage(WIDE ? WideTrack : Track);
         session.wide = undefined; return Track.last = track;
       });
       this.scene = new Scene(this.gpu, this.canvas, this.track, p, { w: p.w, h: p.h });
-      if (p.car) this.scene.R.car.car.folder = p.car;
+      if (p.carfiles) this.scene.R.car.car.folder = p.carfiles;
     }
     const S = this.scene, track = this.track;
     if (this.ui) { this.ui.setTrack(...track.centreLine); this.ui.board = () => fingerprint(track); }
     this.stats = new Stats(S.R, this.pace); this.hooks();
-    if (!saved) await Promise.all([S.load(loader, loading, p.no, session.textures, session.parked?.scene), p.audio ? loading.tryRun('Sound', 1, () => this.sound.load(loader, WIDE)) : null]);
+    if (!saved) await Promise.all([S.load(loader, loading, p.no, session.textures, session.parked?.scene), p.audio ? loading.tryRun('Sound', 1, () => this.sound.load(loader, WIDE, STAGE.sound === 'track' ? track : null)) : null]);
     if (session.parked && S.missing.length) throw Error('Incomplete stage after switching mode');
     if (p.film !== null) { this.film = new FilmMoment(track, p.shot); await this.settleSize(); this.loaded(); return; }
     this.game = new Game(track, null, this.settings); this.game.counts = !p.test && p.race === null;
@@ -197,9 +199,9 @@ export class App {
     addEventListener('pageshow', e => { if (e.persisted) location.reload(); }, this.events); const room = p.any ? '' : p.race || newCode(); this.enterRoom(room, p.any || p.random, p.side, p.contact === 'auto' ? recall(room) ?? undefined : mine(p.contact));
     // while the page loads it knows already what is agreed here: from the own choice, or from the other one, who has told it to the race that does not exist yet
     const early = () => { const o = app.link?.unheard('touch'), [c, by] = o ? [contactOf(o.c), o.by === 1 ? 'me' : 'he'] as Terms : app.terms; none.choice = c; none.touchBy = c === 'auto' ? '' : by; none.fit = o?.fit !== false; none.touch = c === 'auto' ? none.fit : c === 'on'; return none; };
-    return { get code() { return app.link?.code ?? ''; }, get address() { return `${location.origin}${location.pathname}?race=${app.link?.code ?? 'any'}`; }, get link() { return app.link?.state ?? 'opening'; }, get side() { return app.link?.side ?? 0; }, get state() { return app.race?.state ?? 'lobby'; }, get view() { return app.race?.view ?? early(); }, get far() { return app.link?.far ?? 0; }, get name() { return app.race?.view.name || app.link?.who || ''; }, loads: part => { app.part = part; app.link?.loads(part, app.who); },
+    return { get code() { return app.link?.code ?? ''; }, get address() { return addressOf('race=' + (app.link?.code ?? 'any')); }, get link() { return app.link?.state ?? 'opening'; }, get side() { return app.link?.side ?? 0; }, get state() { return app.race?.state ?? 'lobby'; }, get view() { return app.race?.view ?? early(); }, get far() { return app.link?.far ?? 0; }, get name() { return app.race?.view.name || app.link?.who || ''; }, loads: part => { app.part = part; app.link?.loads(part, app.who); },
       get random() { return app.random; }, seek: this.seek, get full() { return app.link?.full ?? null; }, get waiting() { return app.link?.waiting ?? 0; }, get away() { return app.link?.away ?? false; }, back: () => app.link?.back(), decline: () => app.race?.decline(), next: () => app.next(), fresh: c => { app.seek.stop(); app.enterRoom(newCode(), false, 0, mine(c ?? 'auto')); }, touch: c => { if (app.race) app.race.choose(c); else keep(app.link?.code ?? '', app.terms = mine(c)); },
-      ready: on => app.go(() => app.race?.ready(on)), lobby: () => app.race?.lobby(), leave: () => app.change(location.pathname), called: n => { app.who = n; app.race?.called(n); app.seek.called(n); app.link?.loads(app.part, n); app.link?.is(n, app.race?.state ?? 'lobby'); } };
+      ready: on => app.go(() => app.race?.ready(on)), lobby: () => app.race?.lobby(), leave: () => app.change(addressOf()), called: n => { app.who = n; app.race?.called(n); app.seek.called(n); app.link?.loads(app.part, n); app.link?.is(n, app.race?.state ?? 'lobby'); } };
   }
   /** The voice chat: its place in the settings, its keys, and the sign in the corner. On the page of the game for one only the switch stands there as it stood the last time; nobody is asked for a microphone, nothing is opened. */
   private talk(ui: UI) {
@@ -229,15 +231,15 @@ export class App {
       const prepare = () => { if (!this.dead && S.view.state !== 'off' && this.game?.phase === 'menu') this.session.prepareRace(); };
       if (window.requestIdleCallback) window.requestIdleCallback(prepare); else setTimeout(prepare, 0);
     };
-    S.onroom = (code, side, contact) => { const terms: Terms = [contact, contact === 'auto' ? '' : S.contact === contact ? 'me' : 'he']; if (page) { S.stop(); this.enterRoom(code, true, side, terms); return; } keep(code, terms); this.change(`${location.pathname}?race=${code}&random=1${side ? '&side=1' : ''}`); };
+    S.onroom = (code, side, contact) => { const terms: Terms = [contact, contact === 'auto' ? '' : S.contact === contact ? 'me' : 'he']; if (page) { S.stop(); this.enterRoom(code, true, side, terms); return; } keep(code, terms); this.change(addressOf(`race=${code}&random=1${side ? '&side=1' : ''}`)); };
     // on the page of a race everybody waits only for this; in the solo game somebody may be in the middle of a drive and is asked
     S.onfound = () => { this.ring('Opponent found'); if (page) { if (!document.hidden) S.yes(); return; } const G = this.game; if (G && (G.phase === 'drive' || G.phase === 'countdown')) G.pause(); }; document.addEventListener('visibilitychange', () => { if (page && !document.hidden) S.yes(); }, this.events); if (page && this.p.any) S.start(this.who, loadContact());
   }
 
   /** Everything that will be drawn is drawn once behind the loading screen: shaders are compiled, textures arrive, buffers get their size. */
   private async warmUp(tell: (done: number) => void) {
-    const G = this.game!, S = this.scene, st = this.settings; await this.settleSize(); const places: [number, Settings['quality'] | null, typeof G.camera][] = this.p.test ? [[Math.max(this.p.s ?? 20, 11), null, 'cockpit']] : [[20, null, 'cockpit'], [520, null, 'cockpit'], [560, null, 'chase'], [900, null, 'trackside'], [1200, null, 'cockpit'], [1200, null, 'trackside'], [60, null, 'trackside']];
-    let n = 0; const steps = places.length + 4; for (const [s, , cam] of places) { tell(n++ / steps); G.demo(s); G.camera = cam; for (let k = 0; k < 3; k++) { G.update(1 / 60); this.time += 1 / 60; if (WIDE) this.pretend(G.car, k ? 1 : .5); S.fit(st.maxPixels, this.first, this.pace.scale, performance.now()); S.draw(this.moment(G), G.hud, st, this.time, 1 / 60); } await S.done(); await nextFrame(); if (this.dead) return; }
+    const G = this.game!, S = this.scene, st = this.settings; await this.settleSize(); const places: Stage['warmUp'] = this.p.test ? [[Math.max(this.p.s ?? STAGE.start + 10, STAGE.start + 1), 'cockpit']] : STAGE.warmUp;
+    let n = 0; const steps = places.length + 4; for (const [s, cam] of places) { tell(n++ / steps); G.demo(s); G.camera = cam; for (let k = 0; k < 3; k++) { G.update(1 / 60); this.time += 1 / 60; if (WIDE) this.pretend(G.car, k ? 1 : .5); S.fit(st.maxPixels, this.first, this.pace.scale, performance.now()); S.draw(this.moment(G), G.hud, st, this.time, 1 / 60); } await S.done(); await nextFrame(); if (this.dead) return; }
     this.other = null; await this.calibrate(() => tell(n++ / steps)); if (this.dead) return; this.choose(); this.preset(); G.camera = this.p.cam ?? 'cockpit'; G.toMenu(); S.restart(G);
     // the pictures in the size that was chosen
     for (let k = 0; k < 3; k++) { G.update(1 / 60); this.time += 1 / 60; S.fit(st.maxPixels, this.pace.size, this.pace.scale, performance.now()); S.draw(G, G.hud, this.settings, this.time, 1 / 60); await S.done(); }
