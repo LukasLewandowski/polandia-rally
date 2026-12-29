@@ -9,6 +9,7 @@
  */
 import { MODEL } from '../content/cars';
 import { STAGE } from '../content/stages';
+import { GROUND, surfaceOf } from '../world/grounds';
 import { ABOUT, NAME, NUMBER, NUMBER_TWO } from './names';
 import './typeface.css';
 import './ui.css';
@@ -216,7 +217,7 @@ export class UI {
   /** first = in front of the first start, else somebody only changes the name */
   private entryPage(first: boolean, then?: () => void, text?: string): Page {
     if (first) this.guard = performance.now() + 500;                                                    // a second, impatient Enter must not open the page of the author
-    return new EntryForm(this.driver, first, [['Car', MODEL.texts.name], ['Stage', this.way || STAGE.texts.number], ['Road', STAGE.texts.surface]], { text: text ?? (this.race ? 'Ready' : undefined), save: name => { this.driver = { ...this.driver, name, entered: true }; if (!this.test) saveDriver(this.driver); this.race?.called(name); }, go: () => { if (then) { this.close(); then(); return; } if (first && !this.race) { this.on.start(); return; } this.close(); if (first) this.race!.ready(true); }, back: () => this.close() }, this.el.dataset.input !== 'touch', this.net, this.net && this.scores.any ? () => this.scores.remove(this.driver.id) : undefined);
+    return new EntryForm(this.driver, first, [['Car', MODEL.texts.name], ['Stage', this.way || STAGE.texts.number], ['Road', surfaceOf(GROUND, STAGE)]], { text: text ?? (this.race ? 'Ready' : undefined), save: name => { this.driver = { ...this.driver, name, entered: true }; if (!this.test) saveDriver(this.driver); this.race?.called(name); }, go: () => { if (then) { this.close(); then(); return; } if (first && !this.race) { this.on.start(); return; } this.close(); if (first) this.race!.ready(true); }, back: () => this.close() }, this.el.dataset.input !== 'touch', this.net, this.net && this.scores.any ? () => this.scores.remove(this.driver.id) : undefined);
   }
   private pausePage(s: HudState): Page {
     const people = this.crowd(), items = (): Item[] => { const v = this.seek?.view, on = !!v && seeks(v); return [{ label: 'Continue', run: () => this.on.resume() }, { label: 'Restart stage', run: () => this.on.restart() }, ...(on ? [{ label: 'Stop looking', note: waited(v.time), run: () => this.seek!.stop() }] : []), { label: 'Settings', run: () => this.open(this.settingsPage()) }, { label: 'Controls', run: () => this.open(this.controls()) }, { label: 'Leave stage', run: () => this.on.menu() }]; }, list = new List(items());
