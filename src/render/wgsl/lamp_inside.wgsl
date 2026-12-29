@@ -3,14 +3,14 @@
 
 struct LampRoom { mid: vec3f, half: vec2f /* of the room behind this piece of the lens */, deep: f32, out: f32 /* 1 = looks forward */, bowl: f32 /* 1 = flat at top and bottom, 2 = round, 0 = a box */ }
 fn lamp_room(group: u32, p: vec3f) -> LampRoom {
-  let s = sign(p.x); if (group == 1u) { return LampRoom(vec3f(s * .556, 1.922, .6065), vec2f(.099, .0545), .080, 1, 1); } if (group == 2u) { return LampRoom(vec3f(s * select(.098, .292, abs(p.x) > .195), 2.010, .6395), vec2f(.076), .072, 1, 2); }
-  if (p.z < .4) { return LampRoom(vec3f(-.420, -1.826, .276), vec2f(.057, .020), .035, -1, 0); } if (p.y > 0) { return LampRoom(vec3f(s * .7125, 1.895, .6055), vec2f(.0455, .0565), .092, 1, 0); }
-  if (group == 5u) { return LampRoom(vec3f(s * .724, -1.700, .707), vec2f(.045, .077), .055, -1, 0); } if (group == 3u) { return LampRoom(vec3f(s * .531, -1.744, .738), vec2f(.040, .046), .055, -1, 0); }
-  if (group == 6u) { return LampRoom(vec3f(s * .5345, -1.744, .660), vec2f(.0395, .030), .055, -1, 0); } return LampRoom(vec3f(s * .6265, -1.726, .707), vec2f(.0595, .077), .055, -1, 0);
+  let s = sign(p.x); if (group == 1u) { return LampRoom(vec3f(s * .556, 1.922 + MORE_NOSE, .6065 + LAMP_UP), vec2f(.099, .0545), .080, 1, 1); } if (group == 2u) { return LampRoom(vec3f(s * select(.098, .292, abs(p.x) > .195), 2.010 + MORE_NOSE, .6395 + LAMP_UP), vec2f(.076), .072, 1, 2); }
+  if (p.z < .4) { return LampRoom(vec3f(-.420, -1.826 + MORE_TAIL, .276), vec2f(.057, .020), .035, -1, 0); } if (p.y > 0) { return LampRoom(vec3f(s * .7125, 1.895 + MORE_NOSE, .6055 + LAMP_UP), vec2f(.0455, .0565), .092, 1, 0); }
+  if (group == 5u) { return LampRoom(vec3f(s * .724, -1.700 + MORE_TAIL, .707), vec2f(.045, .077), .055, -1, 0); } if (group == 3u) { return LampRoom(vec3f(s * .531, -1.744 + MORE_TAIL, .738), vec2f(.040, .046), .055, -1, 0); }
+  if (group == 6u) { return LampRoom(vec3f(s * .5345, -1.744 + MORE_TAIL, .660), vec2f(.0395, .030), .055, -1, 0); } return LampRoom(vec3f(s * .6265, -1.726 + MORE_TAIL, .707), vec2f(.0595, .077), .055, -1, 0);
 }
 /** Place on the lens and half its size, mm; lenses that go round a corner are rolled out, the four pieces of a tail lamp share one frame. */
 fn lamp_plane(group: u32, p: vec3f, r: LampRoom) -> vec4f {
-  let x = abs(p.x); if (r.bowl > 0 || p.z < .4) { return vec4f(p.x - r.mid.x, p.z - r.mid.z, r.half) * 1000; } if (p.y > 0) { return vec4f(x - .667 + 1.897 - p.y - .0935, p.z - .6055, .0935, .0565) * 1000; } return vec4f(x - .630, p.z - .707, .139, .077) * 1000;
+  let x = abs(p.x); if (r.bowl > 0 || p.z < .4) { return vec4f(p.x - r.mid.x, p.z - r.mid.z, r.half) * 1000; } if (p.y > 0) { return vec4f(x - .667 + 1.897 + MORE_NOSE - p.y - .0935, p.z - (.6055 + LAMP_UP), .0935, .0565) * 1000; } return vec4f(x - .630, p.z - .707, .139, .077) * 1000;
 }
 fn lamp_hash(a: f32, b: f32) -> vec4f { var q = fract(vec4f(a, b, a + 7.3, b + 3.1) * vec4f(.1031, .1030, .0973, .1099) + .137); q += dot(q, q.wzxy + 33.33); return fract((q.xxyz + q.yzzw) * q.zywx); }
 fn lamp_tint(group: u32) -> vec3f { return select(select(vec3f(.80, .84, .82), vec3f(.60, .02, .02), group == 3u || group == 4u), vec3f(.86, .17, .015), group == 5u); }

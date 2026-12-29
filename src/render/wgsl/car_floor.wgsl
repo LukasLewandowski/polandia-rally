@@ -3,7 +3,7 @@ struct FloorOut { @builtin(position) pos: vec4f, @location(0) p: vec3f, @locatio
 
 /** Two rays stand for each of the lowest lobes: sine and cosine of their elevation, weight. below.ts has the same numbers. */
 const FLOOR_RAYS = array<vec3f, 2>(vec3f(-.809, .588, .73), vec3f(-.358, .934, .27));
-const FLOOR_HALF = vec2f(.85, 1.92);                                        // the car seen from the road: a plate of this half size
+const FLOOR_HALF = vec2f(.85 + MORE_WIDE, 1.92 + .5 * (MORE_NOSE - MORE_TAIL));                                        // the car seen from the road: a plate of this half size
 const FLOOR_UP = .21;                                                       // and at this height in car space
 
 /** One edge of a polygon of light (Lambert), a and b = unit vectors to its ends. The fraction stands for angle / sine. */

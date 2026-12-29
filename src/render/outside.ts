@@ -1,4 +1,5 @@
 /** The car seen from outside: what it does to its surroundings. See docs/outside.md. */
+import { MOVED } from '../content/shape';
 import { burning } from '../damage/parts';
 import { shader } from '../core/gpu';
 import type { Loader } from '../core/loader';
@@ -33,7 +34,7 @@ class Around {
   }
   /** Where the wheels are and how far they turn while the shutter is open; false = they stand still. */
   turn(i: FrameInput): boolean {
-    const s = i.state, w = this.wheels; let any = false; if (!s) return false; for (let k = 0; k < 4; k++) { const q = s.wheels[k], a = k < 2 ? q.steer : 0, turn = q.spinVel * i.shutter; w.set([k & 1 ? .78 : -.78, k < 2 ? 1.23 : -1.23, .325 + Math.min(q.heave, ARCH), turn, Math.cos(a), -Math.sin(a), 0, 0], k * 8); if (Math.abs(turn) > .015) any = true; }
+    const s = i.state, w = this.wheels; let any = false; if (!s) return false; for (let k = 0; k < 4; k++) { const q = s.wheels[k], a = k < 2 ? q.steer : 0, turn = q.spinVel * i.shutter; w.set([(k & 1 ? 1 : -1) * (.78 + MOVED.track), k < 2 ? 1.23 + MOVED.front : -1.23 + MOVED.rear, .325 + MOVED.up + Math.min(q.heave, ARCH), turn, Math.cos(a), -Math.sin(a), 0, 0], k * 8); if (Math.abs(turn) > .015) any = true; }
     if (any) this.d.queue.writeBuffer(this.wheelBuf, 0, w); return any;
   }
 }

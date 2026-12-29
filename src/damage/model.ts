@@ -1,4 +1,5 @@
 /** From touches to damage: dents, loose and lost parts, broken panes and lamps, each with its time. Runs with the physics (480 steps a second), only listens to it and never changes the car. Always gives the same for the same drive: chance comes from a hash. */
+import { MOVED, bend, bent, bentEdges } from '../content/shape.ts';
 import { displace, deepest } from './field.ts';
 import { centreOf, HOLDS, INFO, infoOf, SITS_ON } from './parts.ts';
 import { COUNT, FIRST_LAMP, FIRST_PANE, ID, newTouch, type Burst, type DamageState, type Dent, type Fate, type Launch, type Made, type Mover, type Star, type Touch } from './types.ts';
@@ -32,8 +33,10 @@ interface Lean { t0: number; t1: number; end: number; up: number; depth: number;
 const SUDDEN = .04, FELT = 1.2;
 /** Seconds that it takes the car to come back from where it leaned. */
 const BACK = .35;
+/** On the body of this car: the radiator, and the four corners of the bumpers (left −1, right 1; end 1 = front). */
+const RADIATOR = bent([0, 1.84, .5]), cornerAt = (e: number, end: number) => { const p = bend(e * .806, end > 0 ? 1.832 : -1.662, .45); return { x: p[0], y: p[1] }; };
 /** Edges of the body, car space: middle, half length across and along the car. */
-const EDGES = [...[-1, 1].flatMap(e => [[e * .86, -.36, .90, 0, 1.36], [e * .60, -.58, 1.42, 0, .70], [e * .80, 1.45, .74, 0, .45], [e * .86, 0, .27, 0, 1.2]]), [0, 1.93, .68, .75, 0], [0, .14, 1.42, .55, 0], [0, -1.32, 1.42, .55, 0], [0, -1.74, .92, .72, 0], [0, 1.97, .30, .72, 0], [0, -1.80, .33, .72, 0]];
+const EDGES = bentEdges([...[-1, 1].flatMap(e => [[e * .86, -.36, .90, 0, 1.36], [e * .60, -.58, 1.42, 0, .70], [e * .80, 1.45, .74, 0, .45], [e * .86, 0, .27, 0, 1.2]]), [0, 1.93, .68, .75, 0], [0, .14, 1.42, .55, 0], [0, -1.32, 1.42, .55, 0], [0, -1.74, .92, .72, 0], [0, 1.97, .30, .72, 0], [0, -1.80, .33, .72, 0]]);
 const never = (seed: number): Fate => ({ loose: Infinity, gone: Infinity, side: 0, force: 0, x: 0, y: 0, z: 0, seed, off: null });
 const MADE: Record<string, Made> = { tree: 'wood', stump: 'wood', log: 'wood', stack: 'wood', pole: 'wood', post: 'wood', fence: 'wood', board: 'wood', boulder: 'stone', culvert: 'stone', sign: 'metal' };
 
@@ -88,7 +91,7 @@ export class Damage implements DamageState {
     // the axis of the obstacle, at right angles to the push; the ground has none
     let ux = q.ux, uy = q.uy, uz = q.uz; if (ground) { ux = 0; uy = Math.abs(ny) < .8 ? 1 : 0; uz = 1 - uy; } const k = ux * nx + uy * ny + uz * nz; ux -= nx * k; uy -= ny * k; uz -= nz * k; const m = 1 / Math.max(Math.hypot(ux, uy, uz), 1e-6); D.ux = ux * m; D.uy = uy * m; D.uz = uz * m; D.top = ground ? -1 : clamp(q.top - p.z, .02, 9); if (!ground && Math.abs(ny) > .8 && D.depth > .25) this.draw(p, D);
     this.hurt = true; this.version++;
-    if (this.steam === Infinity || this.leak < 1) { const e = displace(this.dents, t + 9, [0, 1.84, .5], this.tmp), in_ = -e[1]; if (in_ > .13) { if (this.steam === Infinity) this.steam = t; this.leak = Math.max(this.leak, clamp((in_ - .08) / .2, .25, 1)); } }
+    if (this.steam === Infinity || this.leak < 1) { const e = displace(this.dents, t + 9, RADIATOR, this.tmp), in_ = -e[1]; if (in_ > .13) { if (this.steam === Infinity) this.steam = t; this.leak = Math.max(this.leak, clamp((in_ - .08) / .2, .25, 1)); } }
   }
 
   /** The physics stops the car where its body stood when it was new. In the picture it goes on until the bent metal touches the obstacle, see `lean`. */
@@ -104,7 +107,7 @@ export class Damage implements DamageState {
   lift(t: number) { this.up = NaN; this.jolt = 0; for (const L of this.leans) L.end = Math.min(L.end, t); }
   /** A nose or tail that is folded around a trunk draws its corners in: two dents without a touch. */
   private draw(p: Press, D: Dent) {
-    for (const k of [0, 1]) { const e = k ? 1 : -1, end = D.ny < 0 ? 1 : -1; if (!p.drawn[k]) { if (this.dents.length >= MOST_DENTS) return; this.dents.push(p.drawn[k] = { ...D, x: e * .806, y: end > 0 ? 1.832 : -1.662, nx: -e * .8, ny: -end * .6, nz: 0, r: .4, ux: 0, uy: 0, uz: 1, top: 9, sx: 0, sy: 0, sz: 0, scratch: 0 }); } const q = p.drawn[k]; q.t1 = D.t1; q.depth = Math.max(q.depth === D.depth ? 0 : q.depth, .7 * (D.depth - .24) * (1 - .4 * Math.abs(D.x - q.x))); }
+    for (const k of [0, 1]) { const e = k ? 1 : -1, end = D.ny < 0 ? 1 : -1; if (!p.drawn[k]) { if (this.dents.length >= MOST_DENTS) return; this.dents.push(p.drawn[k] = { ...D, ...cornerAt(e, end), nx: -e * .8, ny: -end * .6, nz: 0, r: .4, ux: 0, uy: 0, uz: 1, top: 9, sx: 0, sy: 0, sz: 0, scratch: 0 }); } const q = p.drawn[k]; q.t1 = D.t1; q.depth = Math.max(q.depth === D.depth ? 0 : q.depth, .7 * (D.depth - .24) * (1 - .4 * Math.abs(D.x - q.x))); }
   }
   /** How much of a blow gets to a part: all of it where the metal is pressed in, nothing 40 cm further on. Lying on the ground the car also rests on everything that sticks out there. */
   private share(i: number, q: Touch, ground: boolean, deep: number): number {
@@ -124,7 +127,7 @@ export class Damage implements DamageState {
     }
     // wheels
     if (!ground || q.nz < .5) for (let k = 0; k < 4; k++) {
-      const x = k & 1 ? .78 : -.78, y = k < 2 ? 1.23 : -1.23, w = 1 - sst(.25, .62, Math.hypot(gap(q.x, x - .1, x + .1), gap(q.y, y - .33, y + .33)) - depth); if (w <= .01) continue; const i = COUNT + k, all = Math.sqrt(this.borne[i] + (this.load[i] += dv * w) ** 2), b = this.bent[k]; if (all < 4.5) continue; if (b.t === Infinity) b.t = t; const m = clamp((all - 4) / 10, 0, 1), s = hash(k, 11) - .5;
+      const x = (k & 1 ? 1 : -1) * (.78 + MOVED.track), y = k < 2 ? 1.23 + MOVED.front : -1.23 + MOVED.rear, w = 1 - sst(.25, .62, Math.hypot(gap(q.x, x - .1, x + .1), gap(q.y, y - .33, y + .33)) - depth); if (w <= .01) continue; const i = COUNT + k, all = Math.sqrt(this.borne[i] + (this.load[i] += dv * w) ** 2), b = this.bent[k]; if (all < 4.5) continue; if (b.t === Infinity) b.t = t; const m = clamp((all - 4) / 10, 0, 1), s = hash(k, 11) - .5;
       b.camber = m * .13; b.toe = m * .09 * (s < 0 ? -1 : 1); b.back = m * .045 * (q.ny < 0 ? -1 : 1) * Math.abs(q.ny); this.version++;
     }
   }

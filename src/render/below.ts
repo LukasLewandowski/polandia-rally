@@ -2,16 +2,17 @@
  *
  *  A car on its wheels hides the sky from the road below it, and next to nothing comes up from there. In a jump, on its side or on its roof it is different: then one looks at the underside, and road, grass or the whole sky light it. The light maps of the
  *  underbody (wgsl/car_floor.wgsl) are baked without a ground, those of the bodywork for a car that stands on its wheels; here are the numbers with which the shaders put both right. */
+import { MOVED, bent } from '../content/shape';
 import { transformPoint, type Mat4, type Vec3 } from '../core/math';
 import { StageFloor } from '../damage/fall';
 import { Track } from '../world/track';
 
 /** The rays, the plate and its height as in car_floor.wgsl. */
-const RAYS = [[-.809, .588, .73], [-.358, .934, .27]], HALF = [.85, 1.92], UP = .21, sst = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const RAYS = [[-.809, .588, .73], [-.358, .934, .27]], HALF = [.85 + MOVED.wide, 1.92 + .5 * (MOVED.nose - MOVED.tail)], UP = .21, sst = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** How the picture of the surroundings fills the lowest lobes (lobe_share in probe_light.wgsl): sine, cosine of the elevation, weight. */
 const SEEN = (() => { const L = [-85, -75, -65, -55, -45, -35, -25, -15, -5, 5].map(e => { const a = e * Math.PI / 180, w = Math.cos(Math.PI / 2 * Math.min(1, Math.max(0, (e + 25) / 33))) ** 2 * Math.cos(a); return [Math.sin(a), Math.cos(a), w]; }), sum = L.reduce((s, q) => s + q[2], 0); return L.map(([z, r, w]) => [z, r, w / sum]); })();
 /** Places of the wheel arches: there the bodywork asks for its light from below. */
-const ARCHES = [[-.7, 1.23, .3], [.7, 1.23, .3], [-.7, -1.23, .3], [.7, -1.23, .3]];
+const ARCHES = [[-.7, 1.23, .3], [.7, 1.23, .3], [-.7, -1.23, .3], [.7, -1.23, .3]].map(bent);
 /** Middle of the picture of the surroundings in car space: top of the windscreen; m that it keeps from the road at least. */
 const CENTRE = [0, .3, 1.35], CLEAR = .65;
 

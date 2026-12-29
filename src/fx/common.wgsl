@@ -19,7 +19,7 @@ struct FxFrame {
 }
 @group(1) @binding(0) var<uniform> X: FxFrame;
 
-const G9 = 9.81; const DROPS = 65536u; const PUFFS = 16384u; const STREAKS = 163840u; const TREAD = .205; const RADIUS = .325; const ROUND = .350;   // of a tyre: how high its middle is above the road; where water leaves it (outside of the blocks)
+const G9 = 9.81; const DROPS = 65536u; const PUFFS = 16384u; const STREAKS = 163840u; const TREAD = .205 * TYRE_BROAD; const RADIUS = .325 + MORE_UP; const ROUND = .350 + MORE_UP;   // of a tyre: how high its middle is above the road; where water leaves it (outside of the blocks)
 struct Job { p0: vec3f, t0: f32, p1: vec3f, t1: f32, f: vec2f, v: f32, side: f32, slope: vec2f, water: f32, area: f32, head: vec2f, spin: f32, rear: f32, seed: u32, first: u32, count: u32, kind: u32 }
 /** p, t0 = birth; d, s0 = direction and speed; air = the air that the car drags along; k = drag per metre; life = until it meets road or car; w = area that it covers, m2; r = radius to be seen, m */
 struct Drop { p: vec3f, t0: f32, d: vec3f, s0: f32, air: vec2f, k: f32, life: f32, w: f32, r: f32, glint: f32, kind: u32 }
@@ -66,8 +66,8 @@ fn throw_bow(o: Slot, be: f32, layer: f32, fine: f32) -> Throw {
 }
 /** Is this place (car space) inside of the body? Box with bonnet, windscreen and open wheel arches. */
 fn in_body(q: vec3f) -> bool {
-  let ax = abs(q.x); if (ax > .86 || q.y < -1.84 || q.y > 2.02 || q.z < .235) { return false; }
-  var top = 1.42; if (q.y > .75) { top = .93 - (q.y - .75) * .10; } else if (q.y > .0) { top = .95 + (.75 - q.y) * .62; } else if (q.y < -1.1) { top = 1.42 + (q.y + 1.1) * .62; }
+  let ax = abs(q.x); if (ax > .86 + MORE_WIDE || q.y < -1.84 + MORE_TAIL || q.y > 2.02 + MORE_NOSE || q.z < .235) { return false; }
+  var top = 1.42; if (q.y > .75) { top = .93 - (q.y - .75) * .10; } else if (q.y > .0) { top = .95 + (.75 - q.y) * .62; } else if (q.y < -1.1) { top = 1.42 + max(q.y + 1.1, DECK_AT) * .62; }
   if (q.z > top) { return false; }
-  let w = vec2f(min(abs(q.y - 1.23), abs(q.y + 1.23)), q.z - RADIUS); return !(ax > .60 && dot(w, w) < .385 * .385);
+  let w = vec2f(min(abs(q.y - (1.23 + MORE_FRONT)), abs(q.y + (1.23 - MORE_REAR))), q.z - RADIUS); return !(ax > .60 && dot(w, w) < .385 * .385);
 }

@@ -2,6 +2,7 @@
  * What leaves the wheels in the time between two pictures: a short list of jobs for the graphics card, which makes the single drops out of them.
  * Works in fixed steps of time and takes all chance from the clock of the car, so a replay throws the same water as the drive.
  */
+import { MOVED, bent } from '../content/shape.ts';
 import type { FrameInput } from '../render/parts.ts';
 import type { CarState } from '../types.ts';
 import { CAR } from '../physics/params.ts';
@@ -18,7 +19,7 @@ const hash = (a: number, b: number) => { let x = Math.imul(a ^ Math.imul(b, 0x9E
 /** numbers per wheel in a snapshot: place, direction of the way, speed over the ground, speed of the tread, water, dirt, soft, on the ground, slope of the ground, heading of the wheel, slip along and across */
 const W = 17, CARV = 4 * W, TIP = CARV + 3, SNAP = TIP + 9;
 /** mouth of the exhaust, middle of the rear bumper (car space) */
-const MOUTH = [.413, -1.865, .313], TAIL = [0, -1.75, .1];
+const MOUTH = bent([.413, -1.865, .313]), TAIL = [0, -1.75 + MOVED.tail, .1];
 interface Aim { fx?: number; fy?: number; v?: number; hx?: number; hy?: number; spin?: number; water?: number; p?: number[] }
 
 /** How much of everything, 1 = as chosen below. The film shows about a third of the water that such a car moves; the game shows more of it. */

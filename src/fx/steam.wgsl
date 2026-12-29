@@ -54,13 +54,13 @@ fn whirl(p: vec3f) -> vec3f {
 
 /** The bodywork: which way its nearest side looks and how far outside of it a place is (car space). */
 fn skin(q: vec3f) -> vec4f {
-  let at = (q.xy - vec2f(-1.0, -2.2)) / vec2f(2.0, 4.48); if (any(at < vec2f(0)) || any(at > vec2f(1)) || q.z < .2) { return vec4f(0, 0, 1, 9); }
+  let on = q - vec3f(0, TOP_ON, 0); let at = (on.xy - vec2f(-1.0, -2.2)) / vec2f(2.0, 4.48); if (any(at < vec2f(0)) || any(at > vec2f(1)) || q.z < .2) { return vec4f(0, 0, 1, 9); }
   let h = textureSampleLevel(top, linearClamp, at, 0).xyz; if (h.x < .25) { return vec4f(0, 0, 1, 9); } let n = normalize(vec3f(-h.yz, 1)); return vec4f(n, (q.z - h.x) * n.z);
 }
 
 /** 0 = inside of the cabin or the boot, 1 = clear of them (car space). */
 fn outside(q: vec3f) -> f32 {
-  let top = select(1.42 + min(q.y + 1.1, 0) * .62, .95 + (.75 - q.y) * .62, q.y > 0); return smoothstep(-.05, .05, max(max(abs(q.x) - .86, q.z - top), max(max(q.y - .72, -1.84 - q.y), .235 - q.z)));
+  let top = select(1.42 + max(min(q.y + 1.1, 0), DECK_AT) * .62, .95 + (.75 - q.y) * .62, q.y > 0); return smoothstep(-.05, .05, max(max(abs(q.x) - .86, q.z - top), max(max(q.y - .72, -1.84 + MORE_TAIL - q.y), .235 - q.z)));
 }
 
 fn grid_at(p: vec3f) -> vec3f { return (vec3f(p.x * K.ahead.y - p.y * K.ahead.x, p.x * K.ahead.x + p.y * K.ahead.y, p.z) - K.box) * K.inv; }
@@ -82,7 +82,7 @@ fn grid_at(p: vec3f) -> vec3f { return (vec3f(p.x * K.ahead.y - p.y * K.ahead.x,
   loop {
     i += 1; let next = min(STEP * i * i, age); let dt = next - a; let free = smoothstep(.8, 1.5, a / inside); let q = unrot(c.q, p - c.p); let b = skin(q); let near = exp(-max(b.w, 0) / .14); let n = rot(c.q, b.xyz);
     // the air flows around the car, close to it more slowly; behind it some of it goes along
-    let clock = birth + a; var flow = K.air * ((1 + .45 * sin(clock * .83) * sin(clock * .31 + 1)) * smoothstep(-.3, 1.6, q.z)) - c.v; flow -= n * (min(dot(flow, n), 0) * near); flow *= 1 - .5 * near; let back = -1.7 - q.y; if (back > 0) { flow *= 1 - .55 * exp(-back / 5 - sq(q.x / 1.1) - sq((q.z - .7) / .9)); }
+    let clock = birth + a; var flow = K.air * ((1 + .45 * sin(clock * .83) * sin(clock * .31 + 1)) * smoothstep(-.3, 1.6, q.z)) - c.v; flow -= n * (min(dot(flow, n), 0) * near); flow *= 1 - .5 * near; let back = -1.7 + MORE_TAIL - q.y; if (back > 0) { flow *= 1 - .55 * exp(-back / 5 - sq(q.x / 1.1) - sq((q.z - .7) / .9)); }
     // warm steam rises, less and less; it draws in the air around, so the streams grow together
     let out = max(a - inside, 0); let rise = 1.50 * heat * (1 - exp(-out / .22)) * pow(1 + out / 1.1, -.45) * stirred; let pull = rise * .24 * exp(-a / 1.1);
     let w0 = K.at + p - vec3f(K.air.xy * clock, clock * .85); let wild = (1 - exp(-out / .05)) * (1 + .20 * length(flow) * (near + .35 * select(0.0, 1.0, back > 0 || q.y < .8)));

@@ -27,17 +27,26 @@ export function bend(x: number, y: number, z: number, out: P3 = [0, 0, 0]): P3 {
   if (z > 1.468 && w < .19 && y > -.31 && y < .05) out[2] = 1.468 + (z - 1.468) * S.scoop;
   else if (y < -.5) {
     // the side below the windows goes with the axle, everything behind the rear window with the tail
-    const mid = ss(.54, .62, z), top = ss(.84, .91, z), end = ss(1.64 - .06 * mid + .075 * top, 1.78 - .10 * mid + (M.tail > 0 ? .15 : .03) * top, -y) * (1 - ss(1.10, 1.25, z)), side = M.rear * run(.50, .82, -y) * (1 - ss(.80, .91, z));
+    const mid = M.tail < -.1 ? ss(.44, .74, z) : ss(.54, .62, z), top = ss(.84, .91, z), end = ss(1.64 - .06 * mid + .075 * top, 1.78 - .10 * mid + (M.tail > 0 ? .15 : .03) * top, -y) * (1 - ss(1.10, 1.25, z)), side = M.rear * run(.50, .82, -y) * (1 - ss(.80, .91, z));
     out[1] += side + (M.tail - side) * end;
     out[0] += Math.sign(x) * ss(.60, .84, w) * M.wide * ss(.54, .82, -y) * (1 - .35 * ss(1.65, 1.85, -y)) * (1 - ss(.72, .90, z));
     out[2] += S.deck * end * ss(.60, .90, z);
   }
   return out;
 }
+/** The grid of heights over the car (leaks.ts, steam.wgsl) lies so much farther to the front. */
+export const TOP_ON = Math.max(0, M.nose - .15);
+/** The same shifts for the shaders, which know the VARG by numbers of their own: all of them 0 for that car. */
+export const SHIFTS = (() => { const n = (x: number) => { const t = x.toFixed(5); return t.includes('.') ? t : t + '.0'; }, lamp = bend(0, 1.92, .61); return `
+const MORE_FRONT = ${n(M.front)}; const MORE_REAR = ${n(M.rear)}; const MORE_NOSE = ${n(lamp[1] - 1.92)}; const MORE_TAIL = ${n(M.tail)}; const MORE_LIP = ${n(S?.lip[0] ?? 0)}; const MORE_TRACK = ${n(M.track)}; const MORE_WIDE = ${n(M.wide)};   // axles, nose, tail to the front; wheels and arches to the side
+const MORE_UP = ${n(M.up)}; const LAMP_UP = ${n(lamp[2] - .61)}; const TYRE_BROAD = ${n(M.broad)}; const DECK_AT = ${S && M.tail < -.1 ? '-.74' : '-99.0'};   // radius of the tyres, height of the front lamps, width of the tyres; where the slope of the rear window ends and a boot begins
+const TOP_ON = ${n(TOP_ON)};\n`; })();
 /** The same for a list of numbers x, y, z, x, y, z … or for a point with more numbers behind it. */
 export const bent = <T extends number[]>(p: T): T => { if (!S) return p; const q = [...p] as T, o: P3 = [0, 0, 0]; for (let i = 0; i + 2 < p.length; i += 3) { bend(p[i], p[i + 1], p[i + 2], o); q[i] = o[0]; q[i + 1] = o[1]; q[i + 2] = o[2]; } return q; };
 /** The box of the big wing, if this car has one. */
 export const WING: { lo: P3; hi: P3 } | null = S?.wing ? { lo: [-S.wing.half - .015, S.wing.y - S.wing.deep * 1.3, S.wing.z - .60], hi: [S.wing.half + .015, S.wing.y + .1, S.wing.z + S.wing.plate * .62] } : null;
+/** Edges of the bodywork: middle, then half their length across and along the car. */
+export const bentEdges = (list: number[][]): number[][] => !S ? list : list.map(([x, y, z, a, b]) => { const p = bend(x - a, y - b, z), q = bend(x + a, y + b, z); return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, (q[0] - p[0]) / 2, (q[1] - p[1]) / 2]; });
 /** Height and place along the car of a point in its middle: outlines are lists of [y, z]. */
 export const bentLine = (line: readonly (readonly number[])[]): number[][] => line.map(([y, z]) => bend(0, y, z).slice(1));
 /** The box around what was in a box. */

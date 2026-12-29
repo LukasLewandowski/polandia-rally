@@ -1,4 +1,5 @@
 /** Things beside the road: marker posts, snow poles, tape, arrow boards, signs, fences, culverts, timber. Data: pipeline/stage (docs/stage.md), shader: wgsl/props.wgsl. */
+import { MOVED, bentLine } from '../content/shape';
 import type { CarEvent, CarState } from '../types';
 import type { Loader } from '../core/loader';
 import { bufferOf, shader } from '../core/gpu';
@@ -32,7 +33,7 @@ const BODY: Record<string, Body> = {
   sign: { mid: .68, corners: [[0, -.06], [-1, .735], [1, .735], [-.5, 1.02], [.5, 1.02]], thick: .03, air: .022 }, pole: { mid: .5, corners: [[0, -.06], [0, 1]], air: .05 }, fence: { mid: .5, corners: [[0, -.09], [0, 1]], air: .018 }, tape: { mid: .5, corners: [[0, -.08], [0, 1]], air: .05 },
 };
 /** Car seen from the side: place along it and height of its upper edge, from the nose to the tail. */
-const HULL = [[2.02, .60], [1.86, .72], [.85, .97], [.15, 1.40], [-1.1, 1.42], [-1.6, 1.06], [-1.95, .95]], WIDE = .86;
+const HULL = bentLine([[2.02, .60], [1.86, .72], [.85, .97], [.15, 1.40], [-1.1, 1.42], [-1.6, 1.06], [-1.95, .95]]), WIDE = .86 + MOVED.wide;
 type V3 = readonly [number, number, number];
 export interface Hit { solid: number; /** time of the hit and velocity of the car just before it */ t: number; v: V3 }
 /** Place of the car `age` seconds after the hit; between two pictures it goes straight on. */
@@ -48,7 +49,7 @@ export class Flight {
     const p = piece, H = p.height, b = BODY[p.type] ?? BODY.pole, up = p.top.map(x => x / H), s = p.side, W = p.half, spot = (a: number, h: number) => [0, 1, 2].map(k => s[k] * a * W + p.top[k] * (h - b.mid)); this.r = b.thick ?? W; this.air = b.air; this.reach = H + 2.6; this.mid = p.top.map(x => x * b.mid); this.c = [p.x + this.mid[0], p.y + this.mid[1], p.z + this.mid[2]];
     this.B = b.corners.map(([a, h]) => spot(a, h)); this.spots = [...this.B, ...[.12, .24, .36, .48, .6, .72, .86].map(h => spot(0, h))]; const n = cross(up, s), wide = W > .1 ? W * W / 3 : 0; this.axes = [s, n, up]; this.inv = [12 / (H * H), 1 / (H * H / 12 + wide), 1 / (wide + .0025)];
     // the push of the body work: at the height of the bumper, away from the nearest point of the car
-    const v = hit.v, sy = Math.sin(car.yaw), cy = Math.cos(car.yaw), dx = p.x - car.x, dy = p.y - car.y, lx = dx * cy - dy * sy, ly = dx * sy + dy * cy, ex = lx - clamp(lx, -.42, .42), ey = ly - clamp(ly, -1.45, 1.6), l = len(ex, ey) || 1, speed = len(v[0], v[1]) || 1; let nx = (ex * cy + ey * sy) / l, ny = (-ex * sy + ey * cy) / l;
+    const v = hit.v, sy = Math.sin(car.yaw), cy = Math.cos(car.yaw), dx = p.x - car.x, dy = p.y - car.y, lx = dx * cy - dy * sy, ly = dx * sy + dy * cy, ex = lx - clamp(lx, -.42 - MOVED.wide, .42 + MOVED.wide), ey = ly - clamp(ly, -1.45 + MOVED.tail, 1.6 + MOVED.nose), l = len(ex, ey) || 1, speed = len(v[0], v[1]) || 1; let nx = (ex * cy + ey * sy) / l, ny = (-ex * sy + ey * cy) / l;
     if (nx * v[0] + ny * v[1] < .15 * speed) { nx = nx * .5 + v[0] / speed; ny = ny * .5 + v[1] / speed; } const m = len(nx, ny, .16), N = [nx / m, ny / m, .16 / m], at = [0, 1, 2].map(k => up[k] * (.44 - H * b.mid)); this.push(at, N, Math.max(v[0] * N[0] + v[1] * N[1], 1) * 1.12); this.keep();
   }
 

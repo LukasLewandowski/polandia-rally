@@ -12,8 +12,8 @@ struct OutsideU {
 
 /** Is p (car space) a place on the car itself? Its own shade is baked. */
 fn on_car(p: vec3f) -> bool {
-  let a = abs(p.xy - vec2f(0, .085)); if (a.x > .98 || a.y > 1.97) { return false; } if (p.z > .165) { return true; }
-  let heave = O.heave[select(0u, 1u, p.x > 0) + select(2u, 0u, p.y > 0)]; return p.z > heave + .035 && abs(abs(p.x) - .78) < .115 && abs(abs(p.y) - 1.23) < .34;
+  let a = abs(p.xy - vec2f(0, .085 + .5 * (MORE_NOSE + MORE_LIP + MORE_TAIL))); if (a.x > .98 + MORE_WIDE || a.y > 1.97 + .5 * (MORE_NOSE + MORE_LIP - MORE_TAIL)) { return false; } if (p.z > .165) { return true; }
+  let heave = O.heave[select(0u, 1u, p.x > 0) + select(2u, 0u, p.y > 0)]; return p.z > heave + .035 && abs(abs(p.x) - (.78 + MORE_TRACK)) < .115 * TYRE_BROAD && abs(p.y - select(-1.23 + MORE_REAR, 1.23 + MORE_FRONT, p.y > 0)) < .34 + MORE_UP;
 }
 
 /** Multiplies the picture. The car itself is left out by its place. */
@@ -45,8 +45,8 @@ fn halo(at: vec3f, axis: vec3f, ray: vec3f, len: f32, size: f32, thin: f32) -> f
   let car = F.carPos - V.cam; var c = vec3f(0);
   for (var i = 0; i < 2; i++) {
     let s = f32(i) * 2 - 1; let front = O.front[i]; let tail = O.back[i];
-    if (front > 0) { let a = normalize(F.carY + F.carX * (.022 * s) - F.carZ * .02); let at = car + F.carX * O.front[i + 2] + F.carY * 2.03 + F.carZ * .63; c += vec3f(1, .895, .745) * ((mist(at, a, ray, min(len, 70), .075, .003) + halo(at, a, ray, min(len, 70), .10, .003) * .0019) * front); }
-    if (tail > 0) { c += vec3f(1, .035, .012) * (halo(car + F.carX * (.62 * s) - F.carY * 1.97 + F.carZ * .67, normalize(-F.carY - F.carZ * .05), ray, min(len, 30), .20, O.back.w) * .35 * tail); }
+    if (front > 0) { let a = normalize(F.carY + F.carX * (.022 * s) - F.carZ * .02); let at = car + F.carX * O.front[i + 2] + F.carY * (2.03 + MORE_NOSE) + F.carZ * (.63 + LAMP_UP); c += vec3f(1, .895, .745) * ((mist(at, a, ray, min(len, 70), .075, .003) + halo(at, a, ray, min(len, 70), .10, .003) * .0019) * front); }
+    if (tail > 0) { c += vec3f(1, .035, .012) * (halo(car + F.carX * (.62 * s) - F.carY * (1.97 - MORE_TAIL) + F.carZ * .67, normalize(-F.carY - F.carZ * .05), ray, min(len, 30), .20, O.back.w) * .35 * tail); }
   }
   if (O.back.z > 0) { c += vec3f(1, .40, .10) * (halo(car + F.carX * O.flame.x + F.carY * O.flame.y + F.carZ * O.flame.z, -F.carY, ray, min(len, 30), .12, O.back.w) * .5 * O.back.z); }
   return vec4f(c / max(through, .02), 0);

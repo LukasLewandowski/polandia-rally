@@ -1,4 +1,5 @@
 /** The way of a part that has come off the car: it leaves low and fast, turns once or twice, scrapes over the ground and comes to lie on its broad side. Worked out while the time goes on and kept, so that a replay can go back. */
+import { MOVED, bentLine } from '../content/shape.ts';
 import { ID, type Fate } from './types.ts';
 import { infoOf } from './parts.ts';
 import type { Solid, Track } from '../world/track.ts';
@@ -74,7 +75,7 @@ function kick(id: number, side: number, e: number, v: number, a: number, b: numb
 }
 
 /** The car without its bumpers as the parts meet it, seen from the side: place along it and height of its upper edge. What lies lower than FLOOR goes under it. */
-const HULL = [[1.90, .68], [1.80, .74], [.80, .88], [.18, 1.45], [-.5, 1.48], [-1.3, 1.45], [-1.6, 1.12], [-1.76, .92]], NOSE = 1.90, TAIL = -1.76, FLOOR = .14, N = [0, 0, 0];
+const HULL = bentLine([[1.90, .68], [1.80, .74], [.80, .88], [.18, 1.45], [-.5, 1.48], [-1.3, 1.45], [-1.6, 1.12], [-1.76, .92]]), NOSE = 1.90 + MOVED.nose, TAIL = -1.76 + MOVED.tail, FLOOR = .14, N = [0, 0, 0];
 /** How deep a place (car space) lies in the car, with the nearest way out in N; negative: outside. The nose pushes aside like a plough. */
 function inside(x: number, y: number, z: number): number {
   const a = Math.abs(x), e = x < 0 ? -1 : 1, corner = clamp(a - .47, 0, .42), ahead = (y > 0 ? NOSE - y : y - TAIL) - .42 + Math.sqrt(.1764 - corner * corner), flank = (z < .86 ? .88 : .80 - (z - .86) * .24) - a; if (z < FLOOR || ahead <= 0 || flank <= 0) return -1;

@@ -8,6 +8,7 @@ import sun from './wgsl/sun.wgsl?raw';
 import light from './wgsl/light.wgsl?raw';
 import around from './wgsl/around.wgsl?raw';
 import beside from './wgsl/outside_light.wgsl?raw';
+import { SHIFTS } from '../content/shape';
 import { WIDE, onWidthChange } from '../world/wide';
 import { STAGE } from '../content/stages';
 import { endsCode, stageCode } from './stage_code';
@@ -16,7 +17,7 @@ import { besideTwo, sunTwo } from './two';
 /** On the page of an online race the shaders know two cars (two.ts). */
 export let SHARED: string, SHARED_GROUND: string;
 onWidthChange(() => {
-  SHARED = [frame, stageCode(STAGE), endsCode(ends, STAGE), ambient, brdf, surface, WIDE ? sunTwo(sun) : sun, light, WIDE ? besideTwo(beside) : beside].join('\n');
+  SHARED = [frame, SHIFTS, stageCode(STAGE), endsCode(ends, STAGE), ambient, brdf, surface, WIDE ? sunTwo(sun) : sun, light, WIDE ? besideTwo(beside) : beside].join('\n');
   // Road, ditch water and props use group 1.
   SHARED_GROUND = SHARED + '\n' + around;
 });

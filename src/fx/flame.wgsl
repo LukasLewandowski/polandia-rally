@@ -1,5 +1,5 @@
 // Part 7: unburnt fuel that goes off behind the exhaust: a torn tongue of glowing gas and the smoke it leaves, both summed up along the ray in the full resolution of the picture. Their numbers: src/render/flames.ts. The flame is drawn over the finished picture and into the mirrored one of the wet road.
-const MOUTH = vec3f(.4130, 1.8585, .3130);                                  // of the tail pipe in car space: to the right, behind, up
+const MOUTH = vec3f(.4130, 1.8585 - MORE_TAIL, .3130);                                  // of the tail pipe in car space: to the right, behind, up
 // noise3() of common.wgsl from a picture of its corners (Effects.whirls): the filter of the texture unit does the sums. A pixel in the flame asks for it some two hundred times
 @group(2) @binding(0) var corners: texture_3d<f32>;
 @group(2) @binding(1) var cornerWrap: sampler;

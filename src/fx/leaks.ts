@@ -1,6 +1,7 @@
 /** Where steam gets out of the engine bay (`leaksOf`): the real openings of the bodywork as the dents have left them; and the upper side of the bent car over which it flows (`topOf`). The edges on both sides of every gap were measured on the mesh of the car at rest. Here they are bent by the formula of the picture (`moved`, `tent` and `creases` in render/wgsl/dent.wgsl and noise3.wgsl: change both) and the loose bonnet hangs as in damage/pose.ts, so a slit lies in the gap that is to be seen.
  * Bonnet on: 4 pieces of its front edge, its 2 louvres, the 2 gaps beside it, the one below the windscreen, the grille where the nose is pushed in most, 2 wheel arches. Bonnet off: the open bay instead of everything that belongs to the bonnet.
  * Runs without a graphics card and without the mesh; test/leaks.test.ts holds both against it. */
+import { MOVED, TOP_ON, bend, bent } from '../content/shape.ts';
 import { displace, grown, press, reach } from '../damage/field.ts';
 import { hang } from '../damage/pose.ts';
 import { ID, type DamageState, type Dent } from '../damage/types.ts';
@@ -42,10 +43,10 @@ export class Metal {
   /** How far everything is pushed here, without an end. */
   private push(x: number, y: number, z: number): [number, number, number] { const o: [number, number, number] = [0, 0, 0]; for (const { D, deep } of this.dents) { const m = press(D, deep, x, y, z) - Math.max(0, o[0] * D.nx + o[1] * D.ny + o[2] * D.nz); if (m > 0) { o[0] += D.nx * m; o[1] += D.ny * m; o[2] += D.nz * m; } } return o; }
   /** The bonnet cannot get shorter: it rises like a tent. */
-  private tent(x: number, y: number): number { const d = Math.max(-this.push(x * .92, 1.9, .66)[1], 0), l = y + .05 * noise(x * 5, 1.3, 2.1); return .155 * (1 - Math.exp(-d / .13)) * clamp(Math.min((l - .80) / .5, (1.93 - l) / .62), 0, 1) * (1 - .35 * sst(.45, .66, Math.abs(x))); }
+  private tent(x: number, y: number): number { const d = Math.max(-this.push(...bend(x * .92, 1.9, .66))[1], 0), l = y + .05 * noise(x * 5, 1.3, 2.1); return .155 * (1 - Math.exp(-d / .13)) * clamp(Math.min((l - .80) / .5, (1.93 - l) / .62), 0, 1) * (1 - .35 * sst(.45, .66, Math.abs(x))); }
   /** Where the place is now. */
   at([x, y, z, give]: Spot, bonnet = false): V3 {
-    if (!this.dents.length) return [x, y, z]; const d = this.push(x, y, z); if (!d[0] && !d[1] && !d[2]) return [x, y, bonnet ? z + this.tent(x, y) : z]; const k = (1 + (Math.hypot(d[0], d[1], d[2]) / give) ** 4) ** -.25, o: [number, number, number] = [x + d[0] * k, y + d[1] * k, z + d[2] * k + (bonnet ? this.tent(x, y) : 0)];
+    const X = x, Y = y; [x, y, z] = bend(x, y, z); if (!this.dents.length) return [x, y, z]; const d = this.push(x, y, z); if (!d[0] && !d[1] && !d[2]) return [x, y, bonnet ? z + this.tent(X, Y) : z]; const k = (1 + (Math.hypot(d[0], d[1], d[2]) / give) ** 4) ** -.25, o: [number, number, number] = [x + d[0] * k, y + d[1] * k, z + d[2] * k + (bonnet ? this.tent(X, Y) : 0)];
     let most = 0, wx = 0, wy = 0, wz = 0; for (const { D, deep } of this.dents) {
       let a = (x - D.x) * D.nx + (y - D.y) * D.ny + (z - D.z) * D.nz; const ss = D.sx * D.sx + D.sy * D.sy + D.sz * D.sz; if (ss > 1e-6) a -= clamp(((x - D.x) * D.sx + (y - D.y) * D.sy + (z - D.z) * D.sz) / ss, 0, 1) * (D.sx * D.nx + D.sy * D.ny + D.sz * D.nz);
       const T = press(D, deep, x - a * D.nx, y - a * D.ny, z - a * D.nz), R = reach(x, z, D.nx, D.ny, D.nz), s = a <= 0 ? T / .3 : T / R * sst(0, .25, 1 - a / R); most = Math.max(most, s); wx += D.nx * s; wy += D.ny * s; wz += D.nz * s;
@@ -87,7 +88,7 @@ export function leaksOf(S: DamageState, t: number): Leak[] {
   const ahead = (a: V3, b: V3, up: number): V3 => { const x = a[1] - b[1], y = b[0] - a[0], l = 1 / Math.max(Math.hypot(x, y), 1e-9); return [x * l, y * l, up]; };
 
   // the frame over the grille shows how far the nose is pushed in, and where most
-  const low = X.map(x => M.at(frame(x))), deep = X.map((x, i) => Math.max(0, frame(x)[1] - low[i][1])), most = Math.max(...deep); let n = 0, mid = 0; X.forEach((x, i) => { const w = (deep[i] / Math.max(most, .01)) ** 8; n += w; mid += x * w; }); const m = n > 0 ? clamp(mid / n, -.24, .24) : 0;
+  const low = X.map(x => M.at(frame(x))), deep = X.map((x, i) => Math.max(0, bent([...frame(x)])[1] - low[i][1])), most = Math.max(...deep); let n = 0, mid = 0; X.forEach((x, i) => { const w = (deep[i] / Math.max(most, .01)) ** 8; n += w; mid += x * w; }); const m = n > 0 ? clamp(mid / n, -.24, .24) : 0;
 
   if (!off) {
     // how the bonnet hangs when it has come loose, on a standing car after it has stopped swinging: at speed it only opens wider
@@ -120,7 +121,7 @@ export function leaksOf(S: DamageState, t: number): Leak[] {
 
 // ---------------------------------------------------------------- the upper side of the car
 /** Grid of heights over the car: x = X0 + STEP * i (i < NX), y = Y0 + STEP * j (j < NY). */
-export const TOP = { nx: 25, ny: 56, x0: -.96, y0: -2.16, step: .08 } as const;
+export const TOP = { nx: 25, ny: 56, x0: -.96, y0: -2.16 + TOP_ON, step: .08 } as const;
 /** Heights measured on the mesh from above, three digits each: millimetres over half a metre. Right half, the left one is the same.
  * Tail, roof, windows: a row every 8 cm from y = −1.84 to the sheet below the windscreen, in it a place every 8 cm from the middle to the side. Wing: a row every 8 cm from y = .80, from the edge of the bonnet to the side. */
 const CABIN = '046046046046046045045044044046046046046433433434436438442444436432046046046046412412412413413414415416418410159044044507506502496487476462447438418330276243' +
@@ -150,7 +151,7 @@ const NETS = {
   wings: [-1, 1].map(s => net(6, 15, (c, r) => { const i = Math.max(c - 1, 0), y0 = .80 + .08 * r, d = Math.min(y0, 1.86) - SIDE0, y = Math.min(y0, [1.89, 1.885, 1.765, 1.68, 1.61][i]); return [s * [.660 - .008 * d - .010 * d * d - (c ? 0 : .05), .72, .80, .88, .905][i], y, mm(WING, r * 5 + i) - (c ? 0 : .03), giveWing(y)]; })),
   bonnet: net(17, 14, (c, r) => { const i = Math.abs(c - 8); let x = .65 * i / 8, y = 1; for (let k = 0; k < 3; k++) { y = .865 - .165 * x * x; y += (nose(x) - y) * r / 13; const d = y - SIDE0; x = (.654 - .008 * d - .010 * d * d) * i / 8; } return [Math.sign(c - 8) * x, y, bonnetZ(x, y) - (r === 13 ? .01 : 0), .015 * parseInt(GIVE_TOP[r * 9 + i], 36)]; }),
   // without the bonnet: the engine, the wheel houses on both sides of it, in front the panel over the radiator, the frame of the grille and the grille
-  bay: net(17, 13, (c, r) => { const x = (c - 8) * .0805, y = r < 10 ? .87 + .099 * r : nose(x) - [.045, .011, -.004][r - 10], engine = y < 1.6 ? .70 : .70 - .05 * sst(1.6, 1.72, y); return [x, y, r < 10 ? Math.abs(x) > .44 ? Math.max(.64, .79 - 1.05 * (y - 1.22) ** 2) : engine : [.658, .678, .60][r - 10], Math.abs(x) > .44 ? Math.max(.05, giveWing(y)) : .4]; }),
+  bay: net(17, 13, (c, r) => { const x = (c - 8) * .0805, y = r < 10 ? .87 + .099 * r - (r || !MOVED.front ? 0 : .06) : nose(x) - [.045, .011, -.004][r - 10], engine = y < 1.6 ? .70 : .70 - .05 * sst(1.6, 1.72, y); return [x, y, r < 10 ? Math.abs(x) > .44 ? Math.max(.64, .79 - 1.05 * (y - 1.22) ** 2) : engine : [.658, .678, .60][r - 10], Math.abs(x) > .44 ? Math.max(.05, giveWing(y)) : .4]; }),
   // in front of the grille: the upper side of the bumper, without it the beam behind it. Both reach back under the bonnet
   bumper: net(23, 3, (c, r) => { const i = Math.abs(c - 11), x = (c - 11) * .08; return [x, r < 2 ? nose(x) - (r ? .06 : .2) : BUMPER[i], .538, giveNose(x)]; }),
   beam: net(15, 3, (c, r) => { const x = (c - 7) * .08; return [x, r < 2 ? nose(x) - (r ? .06 : .2) : 1.953 - .09 * x * x, .526, giveNose(x)]; }),

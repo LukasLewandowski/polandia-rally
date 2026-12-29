@@ -1,5 +1,5 @@
 /** How a part hangs that has come loose: turned about the place that still holds it, as far down as that or the road lets it, trembling in the wind. A function of the time, so the replay can run any way. */
-import { WING } from '../content/shape.ts';
+import { MOVED, WING, bent } from '../content/shape.ts';
 import type { Floor } from './fall.ts';
 import { displace } from './field.ts';
 import { ID, type Dent, type Fate } from './types.ts';
@@ -36,12 +36,12 @@ function turn(m: Float64Array | number[], p: ArrayLike<number>, x: number, y: nu
 /** Matrix (car space to car space, column by column) of part `id` at the time t. Returns false while nothing is loose. */
 export function hang(id: number, f: Fate, t: number, A: Around, m: Float64Array | number[]): boolean {
   const a = t - f.loose; for (let i = 0; i < 16; i++) m[i] = i % 5 ? 0 : 1; if (!(a >= 0)) return false;
-  const s = f.side || 1, wind = Math.min(1.3, (A.v / 28) ** 2), key = id * 7, shake = (hz: number, by: number, n = 0) => wind * by * tremble(t, hz, key + n), at = (x: number, y: number, z: number) => { const d = A.bent([x, y, z]); return [x + d[0], y + d[1], z + d[2]]; };
+  const s = f.side || 1, wind = Math.min(1.3, (A.v / 28) ** 2), key = id * 7, shake = (hz: number, by: number, n = 0) => wind * by * tremble(t, hz, key + n), at = (x: number, y: number, z: number) => { const p = id === ID.spoiler && WING ? [x, y, z] : bent([x, y, z]), d = A.bent(p); return [p[0] + d[0], p[1] + d[1], p[2] + d[2]]; };
   switch (id) {
     // it hangs on the other wing: the loose end falls until it meets the road or what still holds stops it, and the tyre behind it keeps it outside
     case ID.bumperF: case ID.bumperR: {
       const e = id === ID.bumperF ? 1 : -1, k = drop(a, .19, .34), p = at(-s * .80, e * 1.66, .49), tip = -.05 * e, gap = .004 + hop(t, .045 * Math.min(1, wind), key); let low = .13 + .10 * f.force, out = .03;
-      for (const q of A.points) { const d = (q[0] - p[0]) * s; if (d < .5) continue; if (A.up > .3) low = Math.min(low, (q[2] + tip * (q[1] - p[1]) - A.road(q[0], q[1]) - gap) / d); if (Math.abs(q[0]) > .64 && q[2] < .72) out = Math.max(out, (1.585 - e * q[1]) / d); }
+      for (const q of A.points) { const d = (q[0] - p[0]) * s; if (d < .5) continue; if (A.up > .3) low = Math.min(low, (q[2] + tip * (q[1] - p[1]) - A.road(q[0], q[1]) - gap) / d); if (Math.abs(q[0]) > .64 && q[2] < .72) out = Math.max(out, (1.585 + (e > 0 ? MOVED.front : -MOVED.rear) - e * q[1]) / d); }
       turn(m, p, tip * k, s * Math.max(low, -.05) * k * Math.max(0, A.up), e * s * (Math.min(out, .3) * k + shake(4.3, .006))); break;
     }
     case ID.skirtL: case ID.skirtR: {

@@ -1,16 +1,17 @@
 /** The car as a listener outside hears it: travel time (that alone gives the Doppler shift), distance, direction, the mirror image in the wet road, and the wood that answers. Same laws as sound_space.py of the film.
  *  Everything is computed in the frame of the car; the listener moves in it. */
+import { MOVED } from '../content/shape.ts';
 import { Biquad, BLOCK, clamp, db, design, FRAME, Matrix, Rand, Slow, SR, sst } from './dsp.ts';
 import type { Kit } from './kit.ts';
 
 export const SRC = { tail: 0, bay: 1, gear: 2, front: 3, rear: 4, body: 5 } as const;
 /** Where the sources sit (right, forward, up), the way they face (1 forward, −1 back), and how much is left at the side and at the far end: low, middle, high. Then their share in the echo. */
 const PLACE: { at: number[]; face: number; side: number[]; back: number[]; echo: number }[] = [
-  { at: [.41, -1.87, .31], face: -1, side: [.92, .78, .58], back: [.84, .56, .27], echo: 1 },
-  { at: [0, 1.35, .60], face: 1, side: [.92, .76, .52], back: [.64, .36, .14], echo: .45 },
+  { at: [.41, -1.87 + MOVED.tail, .31], face: -1, side: [.92, .78, .58], back: [.84, .56, .27], echo: 1 },
+  { at: [0, 1.35 + MOVED.front, .60], face: 1, side: [.92, .76, .52], back: [.64, .36, .14], echo: .45 },
   { at: [0, .30, .28], face: 1, side: [1, 1, 1], back: [.9, .8, .7], echo: .5 },
-  { at: [0, 1.23, .14], face: 1, side: [1, 1, 1], back: [.85, .75, .60], echo: .30 },
-  { at: [0, -1.23, .14], face: -1, side: [1, 1, 1], back: [.85, .75, .60], echo: .30 },
+  { at: [0, 1.23 + MOVED.front, .14], face: 1, side: [1, 1, 1], back: [.85, .75, .60], echo: .30 },
+  { at: [0, -1.23 + MOVED.rear, .14], face: -1, side: [1, 1, 1], back: [.85, .75, .60], echo: .30 },
   { at: [0, 0, .35], face: -1, side: [1, 1, 1], back: [1, .9, .8], echo: .8 },
 ];
 /** dB per metre in the three bands: wet air, leaves, tall grass. */

@@ -1,10 +1,11 @@
 /** Backfires of one car: unburnt fuel that goes off behind its exhaust. The numbers here serve everything that shows them, so all of it belongs together: the burning gas and its smoke (src/fx/flame.wgsl) in the picture and in the mirrored one of the wet road, the light on road, car and plants (beside_flame in outside_light.wgsl) and in drops and mist (src/fx/light.wgsl), the halo around it (outside.ts).
  *
  *  A bang drives a jet of burning gas out of the pipe within a few hundredths of a second. Then nothing follows, the flame leaves the pipe, tears and burns out, a puff of smoke is left. The air that streams past the car takes both along. */
+import { bent } from '../content/shape';
 import type { FrameInput } from './parts';
 
 /** Mouth of the tail pipe in car space, as in flame.wgsl, light.wgsl and outside_light.wgsl. */
-export const MOUTH = [.413, -1.8585, .313] as const;
+export const MOUTH = bent([.413, -1.8585, .313]);
 /** So many can burn and so many can smoke at the same time; numbers of one of them */
 export const FLAMES = 3, SMOKES = 6, FLAME = 8;
 /** Reach of the jet in metres (weakest, and with the strength), its life in seconds (the same), that of the smoke, light per steradian of the strongest. */
