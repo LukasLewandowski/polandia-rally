@@ -34,7 +34,21 @@ A player said again: too easy to fly off the road. On Walim that was no longer s
 | | sometimes | 120 → 93 s | .9 → .8 | 836 → 487 m |
 | | good | 123 → 94 s | 1.3 → 1.3 | 728 → 411 m |
 
-`tarmac.mu` of the VARG went from .74 to .89 on gravel and from .46 to .55 on snow, `dirt` and `soft` with it, and so did what the hands believe (`sideMost`, `laneMost`, `laneFull`) and what the computer dares (`ai`). The other cars follow by their `grip`. Snow stops there because it has to stay below half the grip of tarmac (`grounds.test.ts`). These people judge a bend as if it were tarmac, so they are too fast on snow; somebody who learns the ground does better than the table.
+What changed is the friction of the tyres, in `on.gravel` and `on.snow` of `src/content/cars.ts`. The numbers of the VARG; the other cars get theirs from them by their `grip`:
+
+| | gravel | snow |
+|---|---|---|
+| `tarmac.mu`, the hard part of the road | .74 → .89 | .46 → .55 |
+| `dirt.mu`, what lies loose on it | .68 → .82 | .50 → .60 |
+| `soft.mu`, the land beside it | .56 → .64 | .50 → .58 |
+| `sideMost`, `laneMost`, `laneFull`: what the hands believe the road can carry, g | .68, .40, .62 → .82, .48, .74 | .45, .33, .50 → .54, .40, .60 |
+| `ai.side`, `ai.stop`: what the computer dares in bends and on the brake, m/s² | 5.0, 4.8 → 5.8, 5.6 | 3.35, 3.0 → 4.0, 3.6 |
+| 100 to 0 km/h with the brake key | 53.7 → 45.3 m | 79.5 → 67.2 m |
+| steady circle | .55 → .66 g | .37 → .46 g |
+
+The other numbers of `ai` went along. Weight, engine, springs, brakes and the handbrake are as they were: the car stops earlier only because the tyres hold more, and the help for the handbrake (`lever`) is still 0 on loose ground. Best times and ghosts from before were driven with less grip and are easier to beat now.
+
+Snow stops there because it has to stay below half the grip of tarmac (`grounds.test.ts`). These people judge a bend as if it were tarmac, so they are too fast on snow; somebody who learns the ground does better than the table.
 
 Tarmac was not touched. On Sto Zakrętów beginners still spend 235 m beside the road and need 2 resets, the others 92 and 32 m: that is the road with its hairpins.
 
