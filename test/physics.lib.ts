@@ -4,9 +4,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parsePack } from '../src/core/pack.ts';
 import { Track } from '../src/world/track.ts';
+import { STAGE } from '../src/content/stages.ts';
+import { placeOf } from '../src/content/files.ts';
 
 const dir = path.join(import.meta.dirname, '../public/assets/stage/');
 export const loadTrack = async (): Promise<Track> => Track.from(parsePack(new Uint8Array(fs.readFileSync(dir + 'track.pack'))), parsePack(new Uint8Array(fs.readFileSync(dir + 'run.pack'))));
+/** The stage of RALLY_STAGE with its own road; loadTrack() is always Trollvei. */
+export const loadStage = async (): Promise<Track> => { const read = (n: string) => parsePack(new Uint8Array(fs.readFileSync(path.join(dir, '..', placeOf(n))))); return Track.from(read('stage/track.pack'), STAGE.film ? read('stage/run.pack') : undefined); };
 export const deg = (x: number) => x * 180 / Math.PI;
 /** number with n decimals in w characters */
 export const f = (x: number, n = 2, w = 7) => x.toFixed(n).padStart(w);

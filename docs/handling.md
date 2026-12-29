@@ -19,7 +19,38 @@ All of them take `set=h.catch:.5,p.tarmac.mu:.9` to try other numbers of `HANDS`
 
 ## Before and after
 
-Two rounds. The first one made slides possible, the second one gave more grip and made brake and handbrake help.
+Three rounds. The first one made slides possible, the second one gave more grip on tarmac and made brake and handbrake help, the third one gave more grip on gravel and snow.
+
+### Third round: grip on gravel and snow
+
+A player said again: too easy to fly off the road. On Walim that was no longer so, but the second round had left gravel and snow as they were. Measured on the road of each stage itself (`RALLY_STAGE=nordskog node test/feel.ts road=own n=24`), VARG, help .5, 24 people per line:
+
+| stage | people | middle time | resets | beside the road |
+|---|---|---|---|---|
+| Stańczyki, gravel | never played | 76 → 64 s | .3 → .1 | 169 → 44 m |
+| | sometimes | 79 → 57 s | 1.0 → .1 | 243 → 55 m |
+| | good | 85 → 64 s | 1.4 → .9 | 233 → 90 m |
+| Jakuszyce, snow | never played | 119 → 94 s | .5 → .3 | 722 → 506 m |
+| | sometimes | 120 → 93 s | .9 → .8 | 836 → 487 m |
+| | good | 123 → 94 s | 1.3 → 1.3 | 728 → 411 m |
+
+What changed is the friction of the tyres, in `on.gravel` and `on.snow` of `src/content/cars.ts`. The numbers of the VARG; the other cars get theirs from them by their `grip`:
+
+| | gravel | snow |
+|---|---|---|
+| `tarmac.mu`, the hard part of the road | .74 → .89 | .46 → .55 |
+| `dirt.mu`, what lies loose on it | .68 → .82 | .50 → .60 |
+| `soft.mu`, the land beside it | .56 → .64 | .50 → .58 |
+| `sideMost`, `laneMost`, `laneFull`: what the hands believe the road can carry, g | .68, .40, .62 → .82, .48, .74 | .45, .33, .50 → .54, .40, .60 |
+| `ai.side`, `ai.stop`: what the computer dares in bends and on the brake, m/s² | 5.0, 4.8 → 5.8, 5.6 | 3.35, 3.0 → 4.0, 3.6 |
+| 100 to 0 km/h with the brake key | 53.7 → 45.3 m | 79.5 → 67.2 m |
+| steady circle | .55 → .66 g | .37 → .46 g |
+
+The other numbers of `ai` went along. Weight, engine, springs, brakes and the handbrake are as they were: the car stops earlier only because the tyres hold more, and the help for the handbrake (`lever`) is still 0 on loose ground. Best times and ghosts from before were driven with less grip and are easier to beat now.
+
+Snow stops there because it has to stay below half the grip of tarmac (`grounds.test.ts`). These people judge a bend as if it were tarmac, so they are too fast on snow; somebody who learns the ground does better than the table.
+
+Tarmac was not touched. On Sto Zakrętów beginners still spend 235 m beside the road and need 2 resets, the others 92 and 32 m: that is the road with its hairpins.
 
 ### Second round: grip on tarmac, brake and handbrake
 

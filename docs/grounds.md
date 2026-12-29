@@ -15,7 +15,7 @@ One word per stage, `ground` in `src/content/stages.ts`, says what the road is m
 
 ## How it works
 
-**Gravel and snow do not touch tarmac.** Its shaders are the same letter for letter, its random numbers and its sound too, and its grip numbers stand apart from theirs. Tests hold all of that. A change that is meant for gravel or snow and moves tarmac is a mistake. The other way round as well: when tarmac got more grip later (`tarmac.mu` 1.2 instead of .95, see [handling.md](handling.md)), the grip of the loose grounds stayed. Snow has less than half the grip of tarmac since then.
+**Gravel and snow do not touch tarmac.** Its shaders are the same letter for letter, its random numbers and its sound too, and its grip numbers stand apart from theirs. Tests hold all of that. A change that is meant for gravel or snow and moves tarmac is a mistake. The other way round as well: when tarmac got more grip later (`tarmac.mu` 1.2 instead of .95, see [handling.md](handling.md)), the grip of the loose grounds stayed. They got more of their own afterwards ([handling.md](handling.md#third-round-grip-on-gravel-and-snow)): snow has a little less than half the grip of tarmac.
 
 **Shape.** `lift()` in `src/world/grounds.ts` lays a relief on the stage: worn tracks, ridge, berms, or packed snow and banks. It gives two heights: `seen` for the eye and `firm` for the wheels, which sink into loose things. `src/render/shape.ts` moves the meshes once while loading; `Track.height` adds `firm`. The function uses only + − × ÷ and whole numbers, so every browser gets the same physics.
 
@@ -55,11 +55,11 @@ VARG R4 on Trollvei, `node test/grounds.test.ts`:
 
 | | tarmac | gravel | snow |
 |---|---|---|---|
-| computer, whole stage | 53.8 s | 63.9 s | 75.7 s |
-| 100 to 0 km/h with the brake key | 35.0 m | 53.7 m | 79.5 m |
-| steady circle | 0.97 g | 0.55 g | 0.37 g |
-| how fast a slide grows | 57 °/s | 38 °/s | 28 °/s |
-| back in line after a slide | 0.65 s | 0.89 s | 1.12 s |
+| computer, whole stage | 53.8 s | 60.2 s | 69.9 s |
+| 100 to 0 km/h with the brake key | 35.1 m | 45.3 m | 67.2 m |
+| steady circle | 0.97 g | 0.66 g | 0.46 g |
+| how fast a slide grows | 57 °/s | 43 °/s | 32 °/s |
+| back in line after a slide | 0.65 s | 0.81 s | 0.99 s |
 
 What a picture costs the graphics card, Trollvei from s = 10 to 300, 1920 × 1080, quality high, Apple M4 Pro, 20 pictures a second, `node tools/bench.mjs hz=20 scale=1 s=10 to=300 seconds=11 cam=cockpit "more=&ground=gravel"`:
 
