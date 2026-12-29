@@ -233,11 +233,14 @@ const KITE: CarModel = {
 | `hands` | [below](#hands) |
 | `sound` | [below](#sound) |
 | `lights` | shift lights on the dashboard: `from` = revs above which the first of ten is on, `step` = revs from light to light, `bar` = revs where the bar of the display begins |
-| `livery.number` | start number, two digits |
+| `livery.number` | start number, one or two digits |
 | `livery.paint` | `null` = as the pictures of the model are painted, number included. Else `body`, `stripes`, `rear`, `roof` as `#rrggbb`: they replace cream, red, navy, and the field with the number on the roof. The areas are measured on the pictures of the VARG (4096² outside, 2048² below), so for another body it must be `null` until `src/render/paint.ts` knows it |
 | `livery.flakes` | flakes of paint after a blow, linear colours: body, rear, stripes. Convert the paint from sRGB |
 | `rival` | the second car of an online race: a livery with `paint`. Take another number and other colours than your own |
+| `livery.paint.rims` | colour of the wheels, golden without it |
 | `body.folder` | folder in `public/assets` with the model. `'car'` = the VARG |
+| `body.shape` | bends the body of the VARG: [below](#a-body-bent-out-of-the-vargs) |
+| `body.without` | parts of the VARG that this car does not have, by their names in `src/damage/types.ts`: `['spoiler', 'pod']` |
 
 ### Physics
 
@@ -250,9 +253,9 @@ const KITE: CarModel = {
 | `bodyMass`, `cornerMass` | kg; body on the springs, and one corner (wheel, hub, brake). Whole car = body + 4 corners |
 | `Ipitch`, `Iroll`, `Iyaw` | moments of inertia of the whole car, kg m². They grow with the mass: scale them too |
 | `cgY`, `cgZ` | centre of mass: in front of the middle, above the ground |
-| `wheelbase`, `yFront`, `yRear` | `wheelbase = yFront − yRear`. The model has its wheels at 1.23 and −1.23: other values need another body |
+| `wheelbase`, `yFront`, `yRear` | `wheelbase = yFront − yRear`. The VARG has its wheels at 1.23 and −1.23: other values need a [bent body](#a-body-bent-out-of-the-vargs) |
 | `trackHalf`, `tyreR`, `tyreW` | half the track, radius and width of a tyre. The model again |
-| `halfW`, `nose`, `tail` | box for collisions |
+| `halfW`, `nose`, `tail` | box for collisions, and the ends and sides of a bent body |
 
 **Springs**
 
@@ -330,11 +333,53 @@ The engine is made of its cylinders while you drive; there is no recording to re
 | `limiter` | `cut` seconds without spark, `beat` seconds from cut to cut, `hold` how long it goes on, `from` revs from which it can work: a little below `physics.limiter` |
 | `teeth`, `reverse`, `final` | whine of the straight-cut gears. `teeth` has as many values as `physics.top` |
 | `whistle` | turbo at full speed, Hz; 0 = no turbo, no flutter. Fits `noBoost: 1` |
+| `spool` | the turbo that is heard: `from`, `to` = revs between which the exhaust drives it, `full` = revs of full speed, `lag` = seconds it needs |
 | `tyreR` | the same as `physics.tyreR` |
 
 `audio.pack` holds five exhaust runners; more cylinders share them.
 
 ## Another body
+
+There are two ways: bend the body of the VARG, or bring a new model.
+
+### A body bent out of the VARG's
+
+![VARG R4, REV 1600, ELG 28 and JERV](pictures/cars.jpg)
+
+REV, ELG and JERV have no model of their own. While the page loads, one smooth function, `bend(x, y, z)` in `src/content/shape.ts`, moves every point of the outside: whole and damaged body, underside, floor, lamps, collision points, dents, the slits for steam. All of them go through the same function, so they still fit each other. `src/render/bent.ts` applies it to the meshes, `src/render/wing.ts` builds the big wing.
+
+**The room of the driver stays**: between y = -.5 and .5 m nothing moves, so cockpit, seat and hands fit without a change. From there on the sheet is stretched to the front and to the back. Windows and roof keep their form.
+
+Where things go is said by `physics`, always as the difference to the VARG:
+
+| Field of `physics` | Moves |
+|---|---|
+| `yFront`, `yRear`, `wheelbase` | axles, with their arches and wings (`wheelbase` = `yFront` - `yRear`) |
+| `nose`, `tail` | front and rear end with lamps, bumpers, exhaust |
+| `trackHalf`, `halfW` | wheels, and the sheet over them. Move both by about the same, or the tyres stand out of the arches |
+| `tyreR`, `tyreW` | size of the wheels. The arches keep theirs: more than 1 cm of radius should be looked at with the wheels turned |
+
+What the physics does not know stands in `body.shape`, in metres, 0 = as on the VARG:
+
+| Field | Meaning |
+|---|---|
+| `nose` | front end of the bonnet higher, lamps included |
+| `deck` | sheet behind the rear window higher |
+| `scoop` | height of the scoop on the roof, 1 = the VARG's, .35 = almost flat. There is a hole under it, so it cannot be left off |
+| `lip` | lower edge of the front bumper: farther to the front, wider |
+| `wing` | a wing on struts: `y`, `z` of its front edge, half its width, depth, height of the end plates. Add `'spoiler'` to `without` |
+
+Then:
+
+1. `node test/shape.test.ts ID` (one second): the driver's room is untouched, nothing folds over itself, no inner sheet comes through the paint. If it fails, the change is too steep for the place it names: move the ends less, or spread the transition in `bend()` over a longer way and only for cars like yours.
+2. `node test/cars.test.ts ID` (three seconds): what the car does. Axles and widths are physics, so a new body drives differently.
+3. Look at it from all sides, with the wheels turned, and after `&dmg=front:12,rear:8`.
+
+The shaders know the VARG by numbers of their own. Every place that moves reads `1.977 + MORE_NOSE`; these constants come from `SHIFTS` in `shape.ts`, all of them 0 for the VARG. A new number about the outside must be written the same way: in TypeScript with `MOVED`, `bent()` or `bentLine()`.
+
+Without `shape` nothing is touched, and the VARG keeps its data to the last bit.
+
+### A new model
 
 A new model needs a new folder with the sets `exterior`, `cabin`, `wheel`, `driver`, `under`, `floor`, `hurt` and `pano`, in the formats of [ASSETS.md](ASSETS.md); [car_outside.md](car_outside.md), [car_inside.md](car_inside.md) and [car_under.md](car_under.md) tell how the VARG's were baked. Put it into `public/assets/cars/ID` and write `body: { folder: 'cars/ID' }`. To try a folder without an entry: `/?carfiles=FOLDER`.
 
@@ -345,13 +390,12 @@ A new model needs a new folder with the sets `exterior`, `cabin`, `wheel`, `driv
 | `src/game/cameras.ts` | eye of the driver, camera on the bonnet, limits of looking around, camera of the menu |
 | `src/physics/hands.ts` | `RIM`: place, tilt and size of the steering wheel, grip of the hands (9 : 1, 108°) |
 | `src/render/body.ts` | movement of driver, hands and lever |
-| `src/render/outside.ts`, `below.ts` | wheels, arches, what is drawn from outside |
 | `src/render/paint.ts` | fields for the numbers, stickers that keep their colours |
-| `src/render/wgsl/` | boxes and planes in `car`, `outside`, `outside_light`, `windscreen`, `bits`, `land` and `road`: windows, lamps, shadow of the car |
-| `src/damage/fall.ts` | `HULL`, `NOSE`, `TAIL`, `FLOOR`: outline when it rolls over |
-| `src/damage/parts.ts`, `model.ts`, `field.ts` | boxes of bonnet, lamps, bumpers, spoiler …, places of edges |
-| `src/fx/leaks.ts`, `emit.ts`, `*.wgsl` | roof and bonnet for rain and leaks, exhaust (`MOUTH`), tail, wheels that throw water |
-| `src/audio/space.ts` | places of the sources: exhaust, engine, gearbox |
+| `src/render/wgsl/` | windows and glass in `car`, `windscreen` and `bits`. Lamps, tail, wheels and shade of the car in `outside`, `outside_light`, `lamp_inside` and `car_floor` follow `SHIFTS` |
+| `src/content/shape.ts`, `src/render/bent.ts` | where `bend()` begins and ends, boxes of the scoop and of the raised letters: made for this one mesh |
+| `src/render/outside.ts`, `below.ts`, `props.ts`, `src/physics/collide.ts`, `src/audio/space.ts` | outline, wheels, points of collision, places of the sources: the VARG's, moved by `MOVED` and `bent()` |
+| `src/damage/` | `INFO_VARG` in `parts.ts` (boxes of bonnet, lamps, bumpers, spoiler …), edges in `model.ts`, `HULL` in `fall.ts`: the same |
+| `src/fx/leaks.ts`, `emit.ts`, `*.wgsl` | roof and bonnet for rain and steam, exhaust, wheels that throw water: the same |
 
 ---
 
@@ -370,6 +414,8 @@ The development server runs on `PORT`, 5199 without it. Each worktree takes its 
 ```
 npm run typecheck
 RALLY_STAGE=ID RALLY_CAR=ID node test/physics.test.ts
+node test/cars.test.ts ID                                              # what a car does, next to the others: times, grip, slides, computer, keys
+node test/shape.test.ts ID                                             # a bent body
 node tools/same.mjs take shots/new only=solo "more=stage=ID&car=ID"     # needs the dev server
 ```
 Some expectations in the tests are about Trollvei or the VARG themselves (length, times, places) and fail with another entry. Read what failed: a car that falls through the road or a computer that does not arrive is a fault, another time is not. `same.mjs` drives to places between 10 and 1480 m.
