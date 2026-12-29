@@ -53,13 +53,13 @@ export async function writeProps(file: string, road: Road, old: Source, first: n
 
   // ---- bends: [from, to, curvature]
   const bends: { a: number; b: number; k: number }[] = []; { let at = 0; for (const [l, r] of def.bends) { if (r) bends.push({ a: at, b: at + l, k: 1 / r }); at += l; } } const taken: [number, number][] = [], busy = (s: number, side: number, gap: number) => taken.some(q => q[1] === side && Math.abs(q[0] - s) < gap);
-  const stand = (p: Part | undefined, s: number, d: number) => { if (!p) throw new Error('a sign is missing in props.pack'); put(p, spot(s, d, p.up)); taken.push([s, Math.sign(d)]); };
+  const stand = (p: Part | undefined, s: number, d: number, side = 1) => { if (!p) throw new Error('a sign is missing in props.pack'); put(p, spot(s, d, p.up, side)); taken.push([s, Math.sign(d)]); };
   // ---- the race: at fixed places
   for (const p of parts) if (p.face.startsWith('race_')) stand(p, p.t, p.d); { const l = parts.filter(p => p.name === 'tape' && p.t > 1470); l.forEach((p, i) => { const n = l[i + 1]; put(p, spot(p.t, p.d, p.up), !!n && Math.sign(n.d) === Math.sign(p.d) && n.t > p.t); }); }
   const race = (s: number) => s < 30 || Math.abs(s - 1402) < 12 || s > 1470;
   // ---- arrows on the outside where a tight bend begins; a warning before the tightest ones, a moose where it is straight
   const sharp = bends.filter(b => Math.abs(b.k) > 1 / tight - 1e-9 && b.a > 60); for (const b of sharp) { const f = b.k > 0 ? 'board_right' : 'board_left', l = faces(f), d = b.k > 0 ? -3.55 : 3.55; for (let s = b.a + 6, n = 0; s < b.b - 4 && n < 3; s += Math.max(16, .55 / Math.abs(b.k)), n++) if (!race(s) && free(s, d, 1)) stand(l[n % l.length], s, d); }
-  const before = sharp.slice().sort((a, b) => Math.abs(b.k) - Math.abs(a.k)).slice(0, 4); for (const b of before) { const s = b.a - 62; if (s > 40 && !race(s) && !busy(s, 1, 12)) stand(faces('sign_bend')[0], s, 3.7); }
+  const before = sharp.slice().sort((a, b) => Math.abs(b.k) - Math.abs(a.k)).slice(0, 4); for (const b of before) { const s = b.a - 62; if (s > 40 && !race(s) && !busy(s, 1, 12)) stand(faces('sign_bend')[0], s, 3.7, b.k > 0 ? -1 : 1); /* its arrows point to the left */ }
   { const rest: number[] = []; for (let s = 90; s < 1380; s += 10) if (Math.abs(road.line(road.k, s)) < .002 && Math.abs(road.line(road.k, s + 40)) < .012 && !busy(s, 1, 30)) rest.push(s); const pick = (f: string, salt: number) => { const l = rest.filter(s => !busy(s, 1, 60) && free(s, 3.75, 1)); if (l.length) stand(faces(f)[0], l[Math.floor(chance(def.seed, salt) * l.length)], 3.73); }; pick('sign_moose', 1); pick('sign_moose', 2); pick('sign_pass', 3); }
   // ---- tape on the outside of the tightest bends
   { const from = parts.filter(p => p.name === 'tape' && p.t < 1470), wide = from.map((p, i) => ({ p, i })).filter(q => from[q.i + 1] && Math.abs(from[q.i + 1].t - q.p.t) < 8); let q = 0;

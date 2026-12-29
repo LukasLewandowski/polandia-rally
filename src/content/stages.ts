@@ -164,8 +164,8 @@ const START: Plane = { x: 0, y: 0, tx: 0, ty: -1 }, made = (id: string) => ({ st
 const NORDSKOG: Stage = {
   ...MADE, id: 'nordskog', texts: { name: 'Nordskog', km: '85', number: 'SS8', title: 'Special stage 8', surface: 'Wet tarmac' }, planes: [START, { x: 78.800430, y: 1544.246698, tx: -.2280436918, ty: .9736508998 }], usualTime: 66,
   proof: [[640, 0, 26], [330, .5, 26]], warmUp: [[20, 'cockpit'], [380, 'cockpit'], [700, 'chase'], [900, 'trackside'], [1050, 'cockpit'], [1300, 'trackside'], [60, 'trackside']],
-  weather: { sun: [[840, 0], [900, .8], [960, 1], [1130, 1], [1220, 0]], rain: [[0, .35], [260, .55], [700, .4], [860, .15], [1200, .1], [1400, .35], [1604, .4]], fog: [[0, 1.2], [500, 1], [1604, 1.1]], sky: [[0, 1]], haze: [[0, .8]], wind: [2.2, 1.1] },
-  suns: [{ from: -Infinity, azimuth: -38, elevation: 10, color: [3.4, 3.4 * .76, 3.4 * .50], evening: false }],
+  weather: { sun: [[930, 0], [1030, .8], [1080, 1], [1210, 1], [1280, 0]], rain: [[0, .35], [260, .55], [700, .4], [920, .15], [1200, .08], [1400, .35], [1604, .4]], fog: [[0, 1.2], [500, 1], [1604, 1.1]], sky: [[0, 1]], haze: [[0, .8]], wind: [2.2, 1.1] },
+  suns: [{ from: -Infinity, azimuth: -14, elevation: 9, color: [3.4, 3.4 * .74, 3.4 * .46], evening: false }],
   cameras: {
     shots: [
       { name: 'start', kind: 'stand', from: -99, to: 46, s: 3.4, d: 3.0, h: .62, fov: 24, fov2: 54, near: 9 },
@@ -190,6 +190,67 @@ const NORDSKOG: Stage = {
   menu: { s: 905, d: .25, steer: .3 }, assets: made('nordskog'), still: 'ui/still.avif',
 };
 
+/** A winter road over a high moor: open land, long views, a low sun in the middle. */
+const VINTERHEI: Stage = {
+  ...MADE, id: 'vinterhei', texts: { name: 'Vinterhei', km: '86', number: 'SS9', title: 'Special stage 9', surface: 'Damp tarmac' }, planes: [START, { x: 230.908148, y: 1489.008737, tx: .6827051299, ty: .7306939890 }], usualTime: 66,
+  proof: [[900, 0, 26], [470, .5, 24]], warmUp: [[20, 'cockpit'], [330, 'cockpit'], [560, 'chase'], [800, 'trackside'], [950, 'cockpit'], [1300, 'trackside'], [60, 'trackside']],
+  weather: { sun: [[560, 0], [680, .7], [760, 1], [1000, 1], [1110, 0]], rain: [[0, 0]], fog: [[0, 1.3], [600, .8], [1100, .9], [1604, 1.4]], sky: [[0, 1]], haze: [[0, .5]], wind: [5.5, 2.4] },
+  suns: [{ from: -Infinity, azimuth: 24, elevation: 8, color: [3.3, 3.3 * .80, 3.3 * .58], evening: false }], air: { ...FILM_AIR, color: [.66, .70, .75], z: 20 },
+  cameras: {
+    shots: [
+      { name: 'start', kind: 'stand', from: -99, to: 46, s: 3.4, d: 3.0, h: .62, fov: 24, fov2: 54, near: 9 },
+      { name: 'chase', kind: 'ride', from: 46, to: 140, lead: -7.6, x: -.5, z: .95, fov: 46 },
+      { name: 'right six', kind: 'stand', from: 140, to: 270, s: 236, d: -3.6, h: 1.2, fov: 20, fov2: 46, near: 14 },
+      { name: 'cabin', kind: 'cockpit', from: 270, to: 370, fov: 66 },
+      { name: 'drone', kind: 'drone', from: 370, to: 500, lead: -12.5, lead2: -48, h: 6.5, h2: 24, fov: 58 },
+      { name: 'front', kind: 'ride', from: 500, to: 610, lead: 12.6, lead2: 9, x: 1.4, y: -1.6, z: .46, fov: 30, aim: [0, 1.6, .74] },
+      { name: 'moor', kind: 'stand', from: 610, to: 745, s: 706, d: -3.8, h: 1.6, fov: 20, fov2: 46, near: 14 },
+      { name: 'side', kind: 'track', from: 745, to: 840, lead: 1.8, lead2: -1.2, d: 4.9, h: .68, fov: 50, aim: [.5, .4, .62] },
+      { name: 'jump', kind: 'stand', from: 840, to: 950, s: 930, d: 3.4, h: .5, fov: 23, fov2: 40, near: 13 },
+      { name: 'cabin', kind: 'cockpit', from: 950, to: 1060, fov: 66 },
+      { name: 'right five', kind: 'stand', from: 1060, to: 1180, s: 1148, d: -3.6, h: 1.3, fov: 22, fov2: 46, near: 12 },
+      { name: 'wheel', kind: 'clamp', from: 1180, to: 1250, x: 1.66, y: .02, z: .56, fov: 62, aim: [.86, 1.34, .33] },
+      { name: 'sky', kind: 'drone', from: 1250, to: 1390, lead: -10, lead2: -36, h: 5, h2: 18, fov: 56 },
+      { name: 'last bend', kind: 'stand', from: 1390, to: 1480, s: 1452, d: -3.8, h: 1.3, fov: 22, fov2: 46, near: 12 },
+      { name: 'finish', kind: 'stand', from: 1480, to: 1538, s: 1549, d: -3.3, h: 1.5, fov: 20, fov2: 42, near: 14 },
+    ],
+    stop: { name: 'stop', kind: 'stand', from: 1538, to: 9999, s: 1592, d: 2.7, h: .85, fov: 20, fov2: 34, near: 12 },
+  },
+  menu: { s: 720, d: .25, steer: .3 }, assets: made('vinterhei'), still: 'ui/still.avif',
+};
+
+/** A narrow valley at dusk: 110 m downhill, four hairpins, rain, and fog that gets thicker towards the bottom. No sun: the shadows of Trollvei stay unused. */
+const SKYGGEDAL: Stage = {
+  ...MADE, id: 'skyggedal', texts: { name: 'Skyggedal', km: '87', number: 'SS10', title: 'Special stage 10', surface: 'Wet tarmac' }, planes: [START, { x: -155.159791, y: 1108.237911, tx: -.0970899215, ty: .9952756137 }], usualTime: 100,
+  proof: [[610, 0, 18], [230, .4, 18]], warmUp: [[20, 'cockpit'], [285, 'chase'], [400, 'trackside'], [640, 'cockpit'], [850, 'trackside'], [1200, 'cockpit'], [60, 'trackside']],
+  weather: { sun: [[0, 0]], rain: [[0, .7], [260, .85], [700, 1], [1100, .8], [1604, .6]], fog: [[0, 1], [600, 1.3], [1604, 1.5]], sky: [[0, .62], [500, .5], [1100, .4], [1604, .36]], haze: [[0, .8]], wind: [.6, 1.2] },
+  suns: TROLLVEI.suns.slice(0, 1), air: { ...FILM_AIR, color: [.50, .60, .72], thin: .0011, low: .0032, fall: .03, z: 4 },
+  cameras: {
+    shots: [
+      { name: 'start', kind: 'stand', from: -99, to: 46, s: 3.4, d: 3.0, h: .62, fov: 24, fov2: 54, near: 9 },
+      { name: 'chase', kind: 'ride', from: 46, to: 170, lead: -7.6, x: -.5, z: .95, fov: 46 },
+      { name: 'cabin', kind: 'cockpit', from: 170, to: 246, fov: 66 },
+      { name: 'first hairpin', kind: 'stand', from: 246, to: 318, s: 290, d: 7, h: 1.6, fov: 34, fov2: 46, near: 9 },
+      { name: 'front', kind: 'ride', from: 318, to: 366, lead: 12.6, lead2: 9, x: 1.4, y: -1.6, z: .46, fov: 30, aim: [0, 1.6, .74] },
+      { name: 'second hairpin', kind: 'stand', from: 366, to: 436, s: 408, d: -7, h: 1.6, fov: 34, fov2: 46, near: 9 },
+      { name: 'side', kind: 'track', from: 436, to: 530, lead: 1.8, lead2: -1.2, d: 4.6, h: .68, fov: 50, aim: [.5, .4, .62] },
+      { name: 'left four', kind: 'stand', from: 530, to: 626, s: 596, d: 3.6, h: 1.2, fov: 26, fov2: 48, near: 11 },
+      { name: 'cabin', kind: 'cockpit', from: 626, to: 720, fov: 66 },
+      { name: 'rear', kind: 'ride', from: 720, to: 812, lead: -8.2, lead2: -7.3, x: .6, y: 2, z: .66, fov: 42, aim: [.1, -1.5, .8] },
+      { name: 'third hairpin', kind: 'stand', from: 812, to: 886, s: 856, d: 7, h: 1.6, fov: 34, fov2: 46, near: 9 },
+      { name: 'wheel', kind: 'clamp', from: 886, to: 938, x: 1.66, y: .02, z: .56, fov: 62, aim: [.86, 1.34, .33] },
+      { name: 'last hairpin', kind: 'stand', from: 938, to: 1010, s: 980, d: -7, h: 1.6, fov: 34, fov2: 46, near: 9 },
+      { name: 'chase', kind: 'ride', from: 1010, to: 1120, lead: -7.2, x: .5, z: .9, fov: 46 },
+      { name: 'cabin', kind: 'cockpit', from: 1120, to: 1240, fov: 66 },
+      { name: 'right four', kind: 'stand', from: 1240, to: 1340, s: 1312, d: -3.6, h: 1.3, fov: 24, fov2: 46, near: 12 },
+      { name: 'valley', kind: 'drone', from: 1340, to: 1480, lead: -10, lead2: -34, h: 5, h2: 14, fov: 56 },
+      { name: 'finish', kind: 'stand', from: 1480, to: 1538, s: 1549, d: -3.3, h: 1.5, fov: 20, fov2: 42, near: 14 },
+    ],
+    stop: { name: 'stop', kind: 'stand', from: 1538, to: 9999, s: 1592, d: 2.7, h: .85, fov: 20, fov2: 34, near: 12 },
+  },
+  menu: { s: 640, d: .25, steer: -.45 }, assets: { stage: 'stages/skyggedal', sun: 'sun', sky: 'sky' }, still: 'ui/still.avif',
+};
+
 /** The first one is the default. */
-export const STAGES: readonly Stage[] = [TROLLVEI, NORDSKOG];
+export const STAGES: readonly Stage[] = [TROLLVEI, NORDSKOG, VINTERHEI, SKYGGEDAL];
 export const STAGE: Stage = choose('stage', STAGES);

@@ -2,7 +2,7 @@
 // @ts-nocheck – runs in Node, and the project does without the types of Node
 import { spawn } from 'node:child_process'; import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path';
 
-const HERE = import.meta.dirname, ROOT = path.join(HERE, '../..'), OUT = path.join(ROOT, 'public/assets/stages'), ALL = ['nordskog'];
+const HERE = import.meta.dirname, ROOT = path.join(HERE, '../..'), OUT = path.join(ROOT, 'public/assets/stages'), ALL = ['nordskog', 'vinterhei', 'skyggedal'];
 const args = process.argv.slice(2), needed = args.includes('needed'), named = args.filter(a => a !== 'needed'), wrong = named.filter(a => !ALL.includes(a)); if (wrong.length) { console.error(`no stage ${wrong.join(', ')}, only ${ALL.join(', ')}`); process.exit(2); }
 const files = (dir: string, good: RegExp) => fs.readdirSync(path.join(ROOT, dir)).filter(f => good.test(f)).sort().map(f => path.join(dir, f));
 const common = [...files('tools/stages', /\.ts$/).filter(f => !ALL.includes(path.basename(f, '.ts')) && !f.endsWith('run.ts')), 'tools/stages/source/pictures.pack', ...['track', 'road', 'land', 'scatter', 'props', 'light'].map(f => `public/assets/stage/${f}.pack`), 'src/physics/num.ts'];
