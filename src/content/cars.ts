@@ -54,7 +54,8 @@ export interface Livery {
 export interface CarModel {
   /** ?car=ID, small letters, digits, "-". Best times are kept under it: never change it */
   id: string;
-  texts: { /** "VARG R4" */ name: string };
+  texts: { /** "VARG R4" */ name: string; /** what it is like to drive, one sentence of at most 70 letters, on its card in the menu */ about: string };
+  /** its picture on that card, path in public/assets; docs/content.md says how to take it. Without the file the card shows the colours and the number of the livery */ still: string;
   physics: CarParams;
   hands: HandParams;
   sound: EngineSound;
@@ -218,7 +219,7 @@ export type HandParams = typeof VARG_HANDS;
 
 export const VARG_R4: CarModel = {
   id: 'varg-r4',
-  texts: { name: 'VARG R4' },
+  texts: { name: 'VARG R4', about: 'Pulls out of every corner, and with the foot down the tail helps to turn.' }, still: 'ui/car_varg-r4.jpg',
   physics: VARG, hands: VARG_HANDS,
   // firing order 1-2-4-5-3
   sound: { order: [0, 1, 3, 4, 2], trim: [1.00, .94, 1.06, .96, 1.04], shake: [[2, .9, .4], [4, .8, 1.9], [1, .35, 0], [3, .25, 2]], limiter: { cut: .028, beat: .046, hold: .11, from: 7800 }, teeth: [37, 34, 31, 29, 27, 25], reverse: 40, final: 4.89, whistle: 9300, spool: { from: 4200, to: 6200, full: 7600, lag: .22 }, tyreR: .325 },
@@ -255,7 +256,7 @@ const REV: CarParams = {
 };
 const REV_1600: CarModel = {
   id: 'rev',
-  texts: { name: 'REV 1600' },
+  texts: { name: 'REV 1600', about: 'Slow on the straight, quick in the narrow. Off the throttle it tucks in.' }, still: 'ui/car_rev.jpg',
   physics: REV, hands: VARG_HANDS,
   // 1-3-4-2, a firing every half turn: the plain hard note of a four. It shakes twice per turn, as every four in line does
   sound: { order: [0, 2, 3, 1], trim: [1.00, .97, 1.03, .99], shake: [[4, 1.15, .4], [8, .45, 1.3], [2, .30, 0]], limiter: { cut: .030, beat: .054, hold: .11, from: 7650 }, teeth: [38, 35, 32, 29, 27], reverse: 41, final: 4.4, whistle: 0, spool: { from: 0, to: 1, full: 1, lag: 1 }, tyreR: .305 },
@@ -283,7 +284,7 @@ const ELG: CarParams = {
 };
 const ELG_28: CarModel = {
   id: 'elg',
-  texts: { name: 'ELG 28' },
+  texts: { name: 'ELG 28', about: 'Long and calm. The foot decides how far the tail hangs out.' }, still: 'ui/car_elg.jpg',
   physics: ELG, hands: { ...VARG_HANDS },
   // 1-5-3-6-2-4, a firing every third of a turn, and a block that hardly shakes: a six sings
   sound: { order: [0, 4, 2, 5, 1, 3], trim: [1.00, .985, 1.015, .99, 1.01, 1.00], shake: [[6, .30, .4], [3, .22, 1.1], [12, .12, 0]], limiter: { cut: .034, beat: .064, hold: .12, from: 6950 }, teeth: [36, 32, 29, 27, 25], reverse: 39, final: 3.9, whistle: 0, spool: { from: 0, to: 1, full: 1, lag: 1 }, tyreR: .325 },
@@ -311,7 +312,7 @@ const WOLVERINE: CarParams = {
 };
 const JERV: CarModel = {
   id: 'jerv',
-  texts: { name: 'JERV' },
+  texts: { name: 'JERV', about: 'Hardly an engine below 4000 rpm, then everything at once.' }, still: 'ui/car_jerv.jpg',
   physics: WOLVERINE, hands: VARG_HANDS,
   // four cylinders again, but uneven, rough and choked by the turbo, which whistles lower than that of the VARG because its wheel is larger
   sound: { order: [0, 2, 3, 1], trim: [1.06, .93, 1.05, .96], shake: [[4, 1.35, .4], [2, .70, 1.6], [8, .5, .2], [1, .30, 2]], limiter: { cut: .040, beat: .066, hold: .12, from: 8050 }, teeth: [38, 35, 32, 30, 28, 26], reverse: 41, final: 5.1, whistle: 7400, spool: { from: 4000, to: 6000, full: 8000, lag: .38 }, tyreR: .33 },
