@@ -6,8 +6,8 @@ import { STAGE, STAGES } from '../src/content/stages.ts'; import { nameOf, place
 import { Car } from '../src/physics/car.ts'; import { Ai, PACE, Plan } from '../src/physics/ai.ts'; import { DT } from '../src/physics/params.ts';
 
 const only = process.argv[2];
-if (!only) {
-  const runs = await Promise.all(STAGES.map(q => new Promise(done => { let text = ''; const p = spawn(process.execPath, [import.meta.filename, q.id], { env: { ...process.env, RALLY_STAGE: q.id } }); for (const o of [p.stdout, p.stderr]) o.on('data', b => { text += b; }); p.on('exit', code => done({ text, code })); })));
+if (process.env.RALLY_STAGE !== only || !only) {
+  const runs = await Promise.all(STAGES.filter(q => !only || q.id === only).map(q => new Promise(done => { let text = ''; const p = spawn(process.execPath, [import.meta.filename, q.id], { env: { ...process.env, RALLY_STAGE: q.id } }); for (const o of [p.stdout, p.stderr]) o.on('data', b => { text += b; }); p.on('exit', code => done({ text, code })); })));
   for (const r of runs) console.log(r.text); process.exit(runs.some(r => r.code) ? 1 : 0);
 }
 
