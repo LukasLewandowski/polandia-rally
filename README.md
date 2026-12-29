@@ -2,6 +2,8 @@
 
 Rajd w przeglądarce: cztery odcinki po 1,5 km (asfalt, szuter i śnieg) i cztery samochody. Bez instalacji i bez silnika gier, wszystko rysuje WebGPU (TypeScript i WGSL).
 
+> **Ta gra używa tego, co zrobił Matthew Abides.** rally-one to zmieniona wersja jego gry RallyBench: kod, grafika, fizyka, dźwięk, pierwszy odcinek i samochód VARG R4 pochodzą od niego. [Zagraj w oryginał](https://rallybenchbymatthewabides.xyz) · [repozytorium oryginału](https://github.com/matthewthedude/rallybench). Co zmieniliśmy: [Skąd to jest](#skąd-to-jest).
+
 ![Widok z kabiny: kierowca w kasku, ręce na kierownicy, kałuże na leśnej drodze](docs/pictures/cockpit.jpg)
 
 | Stańczyki | Jakuszyce | Sto Zakrętów |
@@ -34,7 +36,7 @@ Nazwy pochodzą z Polski, same trasy są zmyślone. W adresach i w kodzie odcink
 
 ## Skąd to jest
 
-To zmieniona wersja gry [RallyBench](https://github.com/matthewthedude/rallybench), którą zrobił [Matthew Abides](https://x.com/matthewabides) razem z Claude. Odcinek Walim (u niego Trollvei 84), samochód VARG R4, grafika, fizyka i dźwięk pochodzą od niego.
+To zmieniona wersja gry RallyBench, którą zrobił Matthew Abides razem z Claude. W oryginał zagrasz na [rallybenchbymatthewabides.xyz](https://rallybenchbymatthewabides.xyz), a jego kod jest w repozytorium [matthewthedude/rallybench](https://github.com/matthewthedude/rallybench). Odcinek Walim (u niego Trollvei 84), samochód VARG R4, grafika, fizyka i dźwięk pochodzą od niego.
 
 Co zmieniliśmy:
 
@@ -42,7 +44,7 @@ Co zmieniliśmy:
 * trzy nowe odcinki ułożone z danych pierwszego: Stańczyki, Jakuszyce i Sto Zakrętów ([docs/stages.md](docs/stages.md));
 * interfejs jest po polsku, a odcinki mają polskie nazwy;
 * najlepszy czas, duch i rekord są osobne dla każdego odcinka i samochodu;
-* światowa tabela czasów, wyścig online i prośba o obserwowanie autora są ukryte (`src/content/features.ts`). Czasy zostają na tym komputerze.
+* światowa tabela czasów, wyścig online i prośba o obserwowanie autora są ukryte (`src/content/features.ts`), a link do profilu autora zniknął z ekranu: grę i repozytorium oryginału podaje strona *Twórcy*. Czasy zostają na tym komputerze.
 
 Poprzednia wersja gry, zbudowana na three.js, jest pod tagiem `v0-threejs`.
 

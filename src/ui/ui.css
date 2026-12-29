@@ -260,27 +260,13 @@
 .axles path.on { stroke: currentColor; stroke-width: 2.4; }
 .choice .about { display: block; height: .56rem; margin-top: .06rem; padding: .04rem .04rem 0 .16rem; border-top: var(--hair) solid var(--line); font-size: .2rem; line-height: .26rem; text-wrap: pretty; }
 .pick > .hints { flex: none; height: .34rem; margin-top: .06rem; }
-.ui[data-page=choice] .made { right: 1.1rem; bottom: .56rem; display: flex; align-items: baseline; gap: .1rem; font-size: .26rem; line-height: .34rem; }
-.ui[data-page=choice] .made small { line-height: inherit; }
 .narrow .pick { --edge: .4rem; }
 .narrow .pick h1 { font-size: .5rem; line-height: .56rem; white-space: nowrap; }
 .narrow .pick header p { max-width: 3.4rem; }
 .narrow .pick .hints { gap: .2rem; }
 
-/* who made it */
-.author { display: inline-flex; align-items: center; gap: .1rem; color: inherit; text-decoration: none; white-space: nowrap; cursor: pointer; }
+/* logo of the network, on the entry form */
 .logo { width: .84em; height: .86em; fill: currentColor; flex: none; }
-.author .who { font-weight: 700; }
-.author:is(:hover, :focus) .who { text-decoration: underline; text-decoration-color: var(--sign); text-decoration-thickness: .03rem; text-underline-offset: .06rem; }
-/* the two lines that never leave the screen: in the corner, during the drive above the speed */
-.made { position: absolute; z-index: 3; right: .62rem; bottom: .5rem; display: block; text-align: right; font-size: .44rem; line-height: 1.1; color: var(--bone); text-shadow: var(--shadow); pointer-events: auto; }
-.made small { display: block; line-height: .25rem; opacity: .75; }
-.made .line { display: flex; justify-content: flex-end; align-items: baseline; gap: .17em; }
-.made .logo { width: .69em; height: .7em; filter: drop-shadow(0 0 .015rem rgba(0, 0, 0, .6)) drop-shadow(0 .01rem .05rem rgba(0, 0, 0, .65)); }
-.ui[data-page=drive] .made { pointer-events: none; }
-/* a race goes on behind an open page (data-phase=drive), with its instruments */
-.ui:is([data-page=drive], [data-phase=drive], [data-phase=countdown]):not([data-phase=replay], .bare) .made { right: .62rem; bottom: 1.74rem; display: flex; align-items: baseline; gap: .07rem; font-size: .23rem; line-height: 1.2; }
-.ui:is([data-page=drive], [data-phase=drive], [data-phase=countdown]):not([data-phase=replay], .bare) .made small { display: inline; font-size: .19rem; line-height: inherit; }
 /* what stands beside the list: the credits as a word behind the keys, full screen in the upper right corner */
 .ui :is(.tocredits, .full) { color: var(--dim); text-shadow: var(--shadow); }
 .ui .tocredits { padding: .07rem 0; font-size: .18rem; line-height: .2rem; }
@@ -293,15 +279,6 @@
 .full .small, .whole .full .wide { display: none; }
 .whole .full .small { display: inline; }
 .ui[data-input=pad] .full .keys { display: none; }
-/* a graduated filter behind them, for a corner with fog or a wet road; the instruments have their own */
-.ui::after { content: ''; position: absolute; z-index: -1; right: 0; bottom: 0; width: 6.4rem; height: 2.6rem; background: radial-gradient(100% 100% at 100% 100%, rgba(6, 9, 8, .6), rgba(6, 9, 8, .42) 40%, rgba(6, 9, 8, .13) 75%, rgba(6, 9, 8, 0)); }
-.ui:is([data-page=drive], [data-phase=drive], [data-phase=countdown]):not([data-phase=replay], .bare)::after { display: none; }
-.ui[data-page=finish] .made { right: 9.05rem; }
-.ui[data-page=finish]::after { right: 7.9rem; width: 6.2rem; height: 2rem; background: radial-gradient(50% 100% at 50% 100%, rgba(6, 9, 8, .6), rgba(6, 9, 8, .42) 40%, rgba(6, 9, 8, .13) 75%, rgba(6, 9, 8, 0)); }
-.ui[data-page=finish]:has(.duel) .made { right: 9.6rem; }
-.ui[data-page=finish]:has(.duel)::after { right: 8.45rem; }
-.ui[data-page=besttimes] .made { font-size: .42rem; }
-.ui[data-page=fatal] .made { bottom: .86rem; }
 
 /* ---------------------------------------------------------------- engraved plate: settings, controls, credits */
 .page.plate { left: .9rem; top: .56rem; max-height: calc(100% - 1.12rem); width: 9.4rem; padding: .44rem .5rem .36rem; display: flex; flex-direction: column; background: var(--plate); border-radius: .06rem; box-shadow: 0 .1rem .5rem rgba(0, 0, 0, .45); }
@@ -340,6 +317,7 @@
 .credits dl { display: grid; grid-template-columns: 2.6rem 1fr; column-gap: .4rem; row-gap: .3rem; margin: .16rem 0 .3rem; font-size: .28rem; line-height: 1.36; }
 .credits dt { text-align: right; color: var(--dim); }
 .credits dd { text-wrap: pretty; }
+.credits dd a { color: inherit; text-decoration: underline; text-decoration-color: var(--sign); text-decoration-thickness: .02rem; text-underline-offset: .05rem; }
 
 /* ---------------------------------------------------------------- paper: best times, time card */
 .paper { --line: rgba(19, 22, 21, .42); color: var(--ink); background: var(--grain, none) var(--paper); box-shadow: 0 .02rem .04rem rgba(0, 0, 0, .4), 0 .16rem .6rem rgba(0, 0, 0, .45); padding: .44rem .5rem .4rem; }
@@ -416,9 +394,6 @@
 .card header .who { display: flex; align-items: baseline; gap: .14rem; line-height: .31rem; }
 .who bdi { font-size: .32rem; white-space: nowrap; }
 .card footer { display: flex; justify-content: space-between; align-items: baseline; margin-top: .22rem; font-size: .2rem; line-height: .4rem; }
-.card .author { align-items: baseline; gap: .08rem; }
-.card .author .who { font-size: .34rem; }
-.card .logo { width: .235rem; height: .24rem; margin-left: .04rem; }
 
 /* ---------------------------------------------------------------- an online race: start list, result, the question */
 .startlist { width: 7.4rem; padding: .4rem .5rem .34rem; transform: translateY(-50%) rotate(-1.3deg); }
@@ -750,25 +725,17 @@
 .short .side > header .more { display: none; }
 .short .card { zoom: .86; }
 .short .duel { zoom: .8; }
-.short[data-page=finish] .made { right: 7.85rem; }
-.ui.short[data-page=finish]:has(.duel) .made { right: 8.35rem; }
-/* .slim: less than 19.2rem wide, the name of the author has less space beside the table */
-.slim[data-page=besttimes] .made { right: .45rem; font-size: .36rem; }
+/* .slim: less than 19.2rem wide */
 .slim .load > .hints { top: 1.82rem; }
 .slim:not(.short, .narrow) .load > .quit { top: 2.36rem; }
 .low.slim:not(.short, .narrow) .bigmap { top: 5.5rem; transform: translate(-50%, -50%) scale(.92); }
 .slim .finish > .hints { display: none; }
-/* the numbers of the search stand beside the name of the author */
 .slim .load .mate { left: 5.9rem; }
 .slim.short .load .mate { left: 5.2rem; }
-.slim.short:is([data-page=search], [data-phase=load]) .made { right: .45rem; font-size: .36rem; }
-/* .high: more than 12.3rem high, it stands below the card and the table */
-.high[data-page=finish] .made, .high[data-page=besttimes] .made, .ui.high[data-page=finish]:has(.duel) .made { right: .62rem; font-size: .44rem; }
-.ui.high[data-page=finish]::after, .ui.high[data-page=finish]:has(.duel)::after { right: 0; width: 6.4rem; background: radial-gradient(100% 100% at 100% 100%, rgba(6, 9, 8, .6), rgba(6, 9, 8, .42) 40%, rgba(6, 9, 8, .13) 75%, rgba(6, 9, 8, 0)); }
+/* .high: more than 12.3rem high */
 .high .besttimes { width: min(13.6rem, 100% - 1.8rem); }
 /* .tight: less than 14.2rem wide, no place for the keys beside the speed */
 .tight .startkeys { display: none; }
-.tight .made { right: .3rem; font-size: .32rem; }
 .tight .page.plate { left: .2rem; }
 .tight .finish > .hints { display: none; }
 .tight .sheet .line { grid-template-columns: .84rem 1fr 1.5rem 1.3rem; }
@@ -840,7 +807,6 @@
 .narrow .duel { zoom: .72; }
 .narrow .gpu { left: .5rem; right: .5rem; width: auto; bottom: 1.4rem; }
 .narrow .side:has(.gpu) > .hints { display: none; }
-.narrow .made, .narrow.ui[data-page=finish] .made, .narrow.ui[data-page=finish]:has(.duel) .made { right: .5rem; bottom: .4rem; font-size: .4rem; }
 .narrow .form { width: 7.2rem; padding: .36rem .3rem .3rem; }
 .narrow .letters .fig, .narrow .wheel { width: .417rem; }
 .narrow .letters .fig { font-size: .36rem; }

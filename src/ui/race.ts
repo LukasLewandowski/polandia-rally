@@ -12,7 +12,7 @@ import { Flag, Txt, h } from './dom';
 import { clock, delta, distance, speed, type Units } from './format';
 import { Lights } from './lights';
 import type { StageMap } from './map';
-import { authorLink, figures, inked, type LoadMate } from './pages';
+import { figures, inked, type LoadMate } from './pages';
 import { paper } from './paper';
 import type { BigMap } from './roadmap';
 import { FULL } from './names';
@@ -178,7 +178,7 @@ export class RaceCard {
     NUMBERS.forEach((no, i) => rows.append(h('span', 'th head ' + col(i), h('b', 'no', String(no)), named(i === k ? me : nameOf(desk.view), i + 3, .3, 2.05))));
     const line = (cls: string, label: string, note: string, mine: string, make: (t: string, q: number) => Node) => { const q = this.cells.length, his = new Cell('time his ' + cls, t => make(t, q + 5)), own = new Cell('time mine ' + cls, t => make(t, q)); own.set(mine); this.cells.push(his); rows.append(h('span', 'name ' + cls, label, note ? h('small', '', note) : null), ...(k ? [his.el, own.el] : [own.el, his.el])); }, time = (t: string, q: number) => (/\d:/.test(t) ? h('span', '', ...figures(t, q)) : h('small', 'later', t)), plain = (t: string, q: number) => (t === '–' ? h('span', '', t) : inked(h('b', '', t), q));
     for (let i = 0; i < n; i++) line('', 'Split ' + (i + 1), map ? distance(map.splits[i] - map.start, units) : '', r.splits[i] === undefined ? '–' : clock(r.splits[i], 2, true), time); line('red', 'Penalties', '', r.penalties ? `+${r.penalties.toFixed(0)} s` : '–', plain); line('total', 'Finish', '', clock(r.time, 2, true), time);
-    const foot = (a: string, i: number) => { const c = new Cell('v', t => t); this.top[i] = c; return h('div', col(i), h('small', '', a), c.el, this.stamps[i]); }; this.top = []; this.el = h('div', 'paper card duel', h('header', '', h('div', '', h('h2', '', 'Result'), h('p', '', FULL)), h('span', 'box', 'OS')), rows, h('div', 'foot', h('div'), foot('Top speed', 0), foot('Top speed', 1)), h('footer', '', new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), authorLink('Made by'))); this.top[k].set(`${speed(r.topSpeed, units)} ${units}`); this.update();
+    const foot = (a: string, i: number) => { const c = new Cell('v', t => t); this.top[i] = c; return h('div', col(i), h('small', '', a), c.el, this.stamps[i]); }; this.top = []; this.el = h('div', 'paper card duel', h('header', '', h('div', '', h('h2', '', 'Result'), h('p', '', FULL)), h('span', 'box', 'OS')), rows, h('div', 'foot', h('div'), foot('Top speed', 0), foot('Top speed', 1)), h('footer', '', new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))); this.top[k].set(`${speed(r.topSpeed, units)} ${units}`); this.update();
   }
 
   /** What stands above the list: who has won and by how much. */
