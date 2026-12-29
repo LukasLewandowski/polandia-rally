@@ -1,12 +1,34 @@
 # rally-one
 
-Rajd w przeglądarce: cztery odcinki po 1,5 km, jeden samochód. Bez instalacji i bez silnika gier, wszystko rysuje WebGPU (TypeScript i WGSL).
+Rajd w przeglądarce: cztery odcinki po 1,5 km (asfalt, szuter i śnieg) i cztery samochody. Bez instalacji i bez silnika gier, wszystko rysuje WebGPU (TypeScript i WGSL).
 
 ![Widok z kabiny: kierowca w kasku, ręce na kierownicy, kałuże na leśnej drodze](docs/pictures/cockpit.jpg)
 
 | Nordskog | Vinterhei | Skyggedal |
 | --- | --- | --- |
 | ![Nordskog: szuter, błoto i kamienie spod kół](docs/pictures/gravel_mud.jpg) | ![Vinterhei: ubity śnieg na otwartym płaskowyżu](docs/pictures/snow_far.jpg) | ![Skyggedal: nawrót we mgle o zmierzchu](docs/pictures/skyggedal_hairpin.jpg) |
+
+## Odcinki i samochody
+
+W menu, zaraz pod *Start stage*, jest wiersz *Stage and car*. Otwiera stronę z kartami: u góry odcinki, pod nimi samochody. Ten sam wiersz jest po mecie, więc od razu można jechać następny odcinek.
+
+* `↑` `↓` przechodzi między odcinkami a samochodami, `←` `→` wybiera, `Enter` jedzie, `Esc` wraca i niczego nie zmienia. Tak samo działa pad (krzyżak lub gałka, A, B) i mysz.
+* Inny odcinek lub samochód wczytuje stronę od nowa i start następuje sam. Przeglądarka pamięta ostatni wybór.
+* Na karcie odcinka jest najlepszy czas samochodem, który jest właśnie wybrany.
+
+| Odcinek | Nawierzchnia |
+| --- | --- |
+| Trollvei 84 | mokry asfalt |
+| Nordskog 85 | szuter |
+| Vinterhei 86 | ubity śnieg |
+| Skyggedal 87 | mokry asfalt |
+
+| Samochód | Numer | Napęd | Moc | Masa | Charakter |
+| --- | --- | --- | --- | --- | --- |
+| VARG R4 | 84 | cztery koła | 370 KM | 1218 kg | wychodzi z każdego zakrętu, z gazem tył pomaga skręcać |
+| REV 1600 | 27 | przód | 140 KM | 820 kg | wolny na prostej, szybki w ciasnych zakrętach |
+| ELG 28 | 9 | tył | 230 KM | 1180 kg | długi i spokojny, poślizgiem steruje się gazem |
+| JERV | 1 | cztery koła | 490 KM | 960 kg | poniżej 4000 obrotów prawie nic, potem wszystko naraz |
 
 ## Skąd to jest
 
@@ -36,7 +58,7 @@ npm run preview          # podgląd dist/ na http://localhost:5198
 
 Przydatne adresy:
 
-* `/?stage=ID&car=ID` wybiera odcinek i samochód, przeglądarka pamięta ostatni wybór: `trollvei`, `nordskog`, `vinterhei`, `skyggedal`,
+* `/?stage=ID&car=ID` wybiera odcinek i samochód bez menu: `trollvei`, `nordskog`, `vinterhei`, `skyggedal` oraz `varg-r4`, `rev`, `elg`, `jerv`,
 * `/?auto=1` prowadzi komputer,
 * `/?film=150` pokazuje klatkę 150 filmu, z którego powstała gra.
 

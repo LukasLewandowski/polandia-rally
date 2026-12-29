@@ -47,6 +47,7 @@ Time of a picture = `fixed + output · size² + world · (size · scale)²`. `si
 | Parameter | Meaning |
 |---|---|
 | `stage=ID`, `car=ID` | what is driven, see [content.md](content.md). The browser remembers it, but pages for tests do not look at that |
+| `go=1` | start by itself as soon as everything is loaded: the page *Stage and car* sends it. It is taken out of the address at once, so a reload shows the menu. A player without a name sees the entry form first |
 | `ground=tarmac,gravel,snow` | one of them, on any stage; without it the stage decides, see [grounds.md](grounds.md) |
 | `race=CODE` | the page of an [online race](race.md): wide stage, two cars, room with this code. Anything that is no code gives the wide stage without a connection, for tests: `race=test&test=1` |
 | `race=any` | the same page without a room yet: it looks for an opponent. As soon as there is one the address becomes `race=CODE&random=1`, and `&side=1` for the one who drives number 17 |
@@ -77,7 +78,7 @@ Unless it says otherwise, the tools need the development server (or `BASE=` addr
 
 * `node tools/bench.mjs [on=local] [hz=60] [s=10] [w= h= dpr=] [quality=] [scale=1]`: the computer drives, prints rate, 1 % low, late and longest pictures with their place, time of every pass. `hz=0` = as fast as possible. Times are only worth something when nobody else uses the graphics card. On Apple the passes overlap, there only `(gpu)` counts.
 * `node test/pace.test.ts` (no server, no browser): the speed control with a pretended graphics card, heavy places and other programs that take their share.
-* `node tools/drive.mjs [stage keys sizes tabs pad pages memory]`: a robot with real key events plays from the menu to the finish and back, tries wild keys, sizes of the window, other tabs, a gamepad that is pulled out, missing WebGPU, missing files, a lost driver, five restarts. Pictures in `shots/app/`, exit code 1 when a check fails. `skip=1250` shortens the stage; `slow=6 "more=&step=40"` for a computer that draws only a few pictures a second.
+* `node tools/drive.mjs [stage keys sizes tabs pad choice next pages memory]`: a robot with real key events plays from the menu to the finish and back, tries wild keys, sizes of the window, other tabs, a gamepad that is pulled out, missing WebGPU, missing files, a lost driver, five restarts. Pictures in `shots/app/`, exit code 1 when a check fails. `skip=1250` shortens the stage; `slow=6 "more=&step=40"` for a computer that draws only a few pictures a second.
 * `BUILD_DIR=… python tools/compare.py world 150 270`: film | game | difference with the same exposure and numbers per region.
 * `node tools/crash.mjs out=shots/crash what=cut,side net=100 look=own,chase`: accidents of two cars as contact sheets, see [race.md](race.md).
 * `node tools/manifest.mjs dist/assets`: part of the build, see below.

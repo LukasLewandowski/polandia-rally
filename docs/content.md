@@ -14,7 +14,9 @@ This game is a changed [RallyBench](https://github.com/matthewthedude/rallybench
 
 ## Choosing
 
-`/?stage=ID&car=ID`. Both are decided once, while the page loads; another choice is another page. The rest of the code imports `STAGE` or `MODEL` and never asks again.
+**In the game**: the row *Stage and car* in the menu and after the finish opens a page with a card for every entry of `STAGES` and `CARS`. A new entry is there by itself. Enter with another choice goes to `addressOf('go=1', stage, car)`: the page loads and starts without a click (`go`, [app.md](app.md)). The logic is in `src/ui/pick.ts`, the page in `src/ui/pickpage.ts`.
+
+**In the address**: `/?stage=ID&car=ID`. Both are decided once, while the page loads; another choice is another page. The rest of the code imports `STAGE` or `MODEL` and never asks again.
 
 1. An ID in the address counts, and the browser remembers it (`trollvei84.last`).
 2. Without one, the last choice counts.
@@ -23,7 +25,7 @@ This game is a changed [RallyBench](https://github.com/matthewthedude/rallybench
 * An unknown ID gives a warning in the console, then rules 2 and 3 count.
 * **Pages for tests ignore the memory**: everything in `/test/`, and addresses with `film`, `shot`, `s`, `auto`, `keys`, `step`, `test` or `race`. Say `stage=` and `car=` there, or you get the first ones.
 * In Node: `RALLY_STAGE=ID RALLY_CAR=ID node test/physics.test.ts`. An unknown ID is an error there.
-* The menu has no row for the choice yet. Whoever builds one needs only links: `addressOf('stage=ID')` in `address.ts`.
+* Links to another choice come from `addressOf('', stage, car)` in `address.ts`. It leaves out the first entry of a list only when the memory of the browser would not say something else.
 
 **What is kept apart.** Best time, ghost and record belong to one stage *and* one car: `runKey(name)` is `trollvei84.NAME`, then `.STAGE` unless it is the first stage, then `@CAR` unless it is the first car. So:
 * never change an `id` after somebody has driven with it;
@@ -169,7 +171,7 @@ These numbers become constants in front of `ends.wgsl` and `ambient.wgsl` (`src/
 | Field | Meaning |
 |---|---|
 | `assets.stage`, `.sun`, `.sky` | folders in `public/assets`. Two stages may share one |
-| `still` | picture behind the loading bar, path in `public/assets` |
+| `still` | picture behind the loading bar and on the card of the stage, path in `public/assets` |
 | `sound` | how open the wood is and where the road was repaired, for the ears. `'track'` = read from `track.pack`: **the right one for every new stage**. `'pack'` = baked into `audio/audio.pack`, which only fits Trollvei |
 | `film` | `false` for every new stage. `true` = `run.pack` with the drive of the film is there, for `?film=` and `?shot=` |
 
@@ -207,12 +209,13 @@ Rules that come from the code:
 2. `npm run typecheck`, then `RALLY_CAR=ID node test/physics.test.ts`.
 3. Let the computer drive it: `/?car=ID&auto=1`. It must reach the finish.
 4. Listen to it, look at it from outside and from the seat. [Checking](#checking).
+5. Take [its picture](#the-picture-of-a-car) for the page *Stage and car*, then `node test/pick.test.ts`.
 
 With the body of the VARG, a new car is only this entry:
 
 ```ts
 const KITE: CarModel = {
-  id: 'kite-rs', texts: { name: 'KITE RS' },
+  id: 'kite-rs', texts: { name: 'KITE RS', about: 'Light in front, and the tail comes when you ask.' }, still: 'ui/car_kite-rs.jpg',
   physics: { ...VARG, bodyMass: 930, axles: 'rwd', torque: [0, 90, 130, 170, 200, 225, 235, 230, 215, 180], noBoost: 1, top: [13, 19, 25.5, 32, 39],
     ai: { ...VARG.ai, side: 5.6, plan: 135, power: 125, mass: 1060 } },
   hands: VARG_HANDS,
@@ -229,7 +232,9 @@ const KITE: CarModel = {
 | Field | Meaning |
 |---|---|
 | `id` | `?car=ID`, name in the memory; small letters, digits, `-`; never changes |
-| `texts.name` | "VARG R4", on the entry form |
+| `texts.name` | "VARG R4", on the entry form and on its card |
+| `texts.about` | its character in one short sentence, up to about 75 letters, on its card. Power, weight and driven axles stand beside it and come from `physics`, so do not write them here |
+| `still` | its picture on the card, path in `public/assets`: [how to take it](#the-picture-of-a-car) |
 | `physics` | [below](#physics) |
 | `hands` | [below](#hands) |
 | `sound` | [below](#sound) |
@@ -359,6 +364,17 @@ The engine is made of its cylinders while you drive; there is no recording to re
 | `tyreR` | the same as `physics.tyreR` |
 
 `audio.pack` holds five exhaust runners; more cylinders share them.
+
+## The picture of a car
+
+All cars stand at the same place in the same light: Trollvei, 300 m, seen from the front left. With the dev server running:
+
+```
+node tools/look.mjs places out=shots/car_ID s=300 views=out:-38:5.6:1.1 w=1200 h=560 browsers=1 "more=&stage=trollvei&car=ID"
+cp shots/car_ID/out_*_0300.jpg public/assets/ui/car_ID.jpg
+sips -Z 1000 -s formatOptions 82 public/assets/ui/car_ID.jpg         # Mac; any other program will do: 1000 wide, about 150 kB
+```
+Without a picture the card shows the colours of the livery and the number on the door. When you change the paint, take the picture again.
 
 ## Another body
 

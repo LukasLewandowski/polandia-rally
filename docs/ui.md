@@ -27,6 +27,15 @@ if (dash.draw(car, hud)) upload(dash.canvas);
 * Penalties are explained when `hud.penalties` grows: "Back on the road" when the car stands, "Corner cut" below the clock when it drives on.
 * `result.time` contains the penalties, `hud.time` and `splits[].time` do not.
 
+## Stage and car
+
+The row stands under *Start stage* and under *Drive again*. Its page has two rows of cards, one for each entry of `STAGES` and `CARS`; the yellow sign is what is chosen, the yellow frame says where the keys are. Up and down change the row, left and right choose and stop at the ends, Enter drives, Esc changes nothing.
+
+* Up to five cards share the width, with more of them the row scrolls. `.slim` and `.thin` make the text of narrow cards fit.
+* The same choice starts at once. Another one calls `choose(stage, car)`, and the app loads another page with `go=1`.
+* The line of the road comes from `public/assets/ui/roads.json`, because `track.pack` of a stage is too large for a card. `node tools/roads.ts` writes it; `npm run stages` does that by itself.
+* A picture that is missing leaves the colours and the number of the car, or the road of the stage on a dark ground.
+
 ## The race for two
 
 *Race online* in the menu asks: a random opponent or a friend? The entry is only there when the server has rooms.
@@ -91,6 +100,7 @@ Menu, pause and *Race online* say under the title, in low windows in the corner,
 | `times.ts` | best times: the world and this computer |
 | `race.ts` | race for two: the other one on the loading screen, start list, line under the clock, result, *Race again?* |
 | `seek.ts`, `lights.ts`, `roadmap.ts` | the page of the search, the people and the headlights on the map, the big map itself (also on the loading screen) |
+| `pick.ts`, `pickpage.ts` | the choice of stage and car: its logic without a page (what is chosen, best times, power and weight out of the physics), and the page |
 | `contact.ts`, `bell.ts` | the choice of contact, the sound of the interface |
 | `voice.ts`, `voice_rows.ts`, `voice.css` | voice chat: switch, what the paper says, signs, keys; its settings |
 | `handheld.ts`, `handheld.css`, `device.ts` | the page for phones and tablets, and who gets it |
@@ -142,4 +152,5 @@ python src/ui/build/still.py FRAME.png public/assets/ui/still.avif 50           
 
 * `test/ui.html?screen=menu` shows every page with invented data, without the game; the parameters are listed in the file. `&bg=` puts any picture behind it. It keeps its data in the session storage, away from the best times of the game.
 * `node test/ui_keys.ts [folder for pictures]` goes through all pages with the keyboard only, then with a pretended gamepad and with the mouse, and checks 470 steps, entry form, best times, the search and the pages of the race among them, in half a minute; `only=sizes` looks in windows of a dozen shapes whether anything lies on something else, loading screen and search included; `only=begins` watches every picture between the second yes and the countdown (`only=menu,race`: only these parts, `base=http://localhost:5212`: another dev server). Both need the dev server.
+* `node test/pick.test.ts`: the choice of stage and car, without a browser. `node tools/drive.mjs choice next` makes it in the game: with keys, gamepad and mouse up to a car at the start of another stage, and from the finish to the next one.
 * `node test/scores.test.ts`: the leaderboard, without a browser.
