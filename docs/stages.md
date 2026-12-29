@@ -1,6 +1,6 @@
 # Three more stages
 
-Nordskog, Vinterhei and Skyggedal are Trollvei, taken apart and put together along other roads. Nothing was modelled or baked for them: nearly everything in `public/assets/stage` is keyed to (s, d), metres along and beside the centre line, so a new centre line and the old data give a new stage.
+Stańczyki (`nordskog`), Jakuszyce (`vinterhei`) and Sto Zakrętów (`skyggedal`) are Walim (`trollvei`), taken apart and put together along other roads. Nothing was modelled or baked for them: nearly everything in `public/assets/stage` is keyed to (s, d), metres along and beside the centre line, so a new centre line and the old data give a new stage.
 
 | | | road | computer |
 | --- | --- | --- | --- |
@@ -8,7 +8,7 @@ Nordskog, Vinterhei and Skyggedal are Trollvei, taken apart and put together alo
 | `?stage=vinterhei` | snow; open moor, hardly a tree beside the road, a sun in the middle | bends of 150 to 320 m that flow into each other | 62 s |
 | `?stage=skyggedal` | tarmac; narrow valley at dusk, 110 m down, rain, fog that gets thicker | four hairpins of 17 m, a dozen bends of 30 to 90 m | 86 s |
 
-Trollvei takes the same driver 57 s. The grounds: [grounds.md](grounds.md). The pictures: [Nordskog](pictures/gravel_mud.jpg), [Vinterhei](pictures/snow_far.jpg), [Skyggedal](pictures/skyggedal_hairpin.jpg).
+Walim takes the same driver 57 s. In the rest of the docs and in the code the stages go by their ids. The grounds: [grounds.md](grounds.md). The pictures: [Stańczyki](pictures/gravel_mud.jpg), [Jakuszyce](pictures/snow_far.jpg), [Sto Zakrętów](pictures/skyggedal_hairpin.jpg).
 
 ## Making them
 

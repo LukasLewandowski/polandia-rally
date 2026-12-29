@@ -4,9 +4,9 @@ One word per stage, `ground` in `src/content/stages.ts`, says what the road is m
 
 | `ground` | Stage | Road | From the sky |
 |---|---|---|---|
-| `tarmac` | Trollvei, Skyggedal | wet, with cracks and repairs, as it was measured | rain |
-| `gravel` | Nordskog | packed earth, two worn tracks, loose stones on the ridge and in the berms, water only in the hollows | rain; dust where it is dry |
-| `snow` | Vinterhei | packed snow, tracks polished until ice shines through, banks of the plough, snow on land, stones, branches | snow |
+| `tarmac` | Walim, Sto Zakrętów | wet, with cracks and repairs, as it was measured | rain |
+| `gravel` | Stańczyki | packed earth, two worn tracks, loose stones on the ridge and in the berms, water only in the hollows | rain; dust where it is dry |
+| `snow` | Jakuszyce | packed snow, tracks polished until ice shines through, banks of the plough, snow on land, stones, branches | snow |
 
 ![Gravel in the wet: mud and stones](pictures/gravel_mud.jpg)
 ![Gravel in the dry: dust](pictures/gravel_dust.jpg)

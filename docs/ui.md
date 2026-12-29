@@ -27,9 +27,18 @@ if (dash.draw(car, hud)) upload(dash.canvas);
 * Penalties are explained when `hud.penalties` grows: "Back on the road" when the car stands, "Corner cut" below the clock when it drives on.
 * `result.time` contains the penalties, `hud.time` and `splits[].time` do not.
 
+## Language
+
+The interface is Polish and the texts stand in the code where they are shown; there is no table of translations. Distances have a comma (`distance()` in `format.ts`), times keep their point: 0:58.80.
+
+* **Pace notes** are put together in `paceNotes()` (`src/game/stage.ts`): "5 prawy długi w lewy 5". `hud.ts` cuts the text at " w ": above "Prawy długi", below "w lewy 5". Words: nawrót, długi, zacieśnia, puszcza, przez szczyt, hopa.
+* **Display on the steering wheel** (`dash.ts`): its letters are A to Z only, so its words have no Polish letters: OLEJ, OBROTY, TURBO, CZAS, PUNKT, REKORD.
+* **Still English**: the parts for races online, which are switched off and have files of their own: `race.ts`, `seek.ts`, `contact.ts`, `voice.ts`, `voice_rows.ts`. Messages for developers in the console and `?stats=1` are English, too.
+* `test/ui_keys.ts` and `tools/drive.mjs` look for the words: whoever changes a text changes them there.
+
 ## Stage and car
 
-The row stands under *Start stage* and under *Drive again*. Its page has two rows of cards, one for each entry of `STAGES` and `CARS`; the yellow sign is what is chosen, the yellow frame says where the keys are. Up and down change the row, left and right choose and stop at the ends, Enter drives, Esc changes nothing.
+The row *Odcinek i auto* stands under *Start* and under *Jeszcze raz* after the finish. Its page has two rows of cards, one for each entry of `STAGES` and `CARS`; the yellow sign is what is chosen, the yellow frame says where the keys are. Up and down change the row, left and right choose and stop at the ends, Enter drives, Esc changes nothing.
 
 * Up to five cards share the width, with more of them the row scrolls. `.slim` and `.thin` make the text of narrow cards fit.
 * The same choice starts at once. Another one calls `choose(stage, car)`, and the app loads another page with `go=1`.
@@ -38,7 +47,7 @@ The row stands under *Start stage* and under *Drive again*. Its page has two row
 
 ## The race for two
 
-*Race online* in the menu asks: a random opponent or a friend? The entry is only there when the server has rooms.
+*Wyścig online* in the menu asks: a random opponent or a friend? The entry is only there when the server has rooms.
 
 `new UI(…, { seek, race, voice })`: `seek` looks for an opponent (`Seeker` in `src/net/seek.ts`), in the game for one and on the page of a race. `race` makes the interface of a race page; `RaceDesk` (`race.ts`) is all that it knows of the race: who is there, his name, how far he has loaded, times, and what can be asked for (`ready`, `touch`, `decline`, `lobby`, `next`, `fresh`, `back`, `leave`). `voice` is the [voice chat](#voice-chat). `on.friend(contact)` opens a new room.
 
@@ -84,10 +93,10 @@ Menu, pause and *Race online* say under the title, in low windows in the corner,
 
 ## The first start, and phones
 
-* The first "Start stage" opens the entry form: a name for the time card (2 to 16 Latin letters or figures, an empty field takes "Driver 4821") and the step that the author asks for, a link to the own page on X. Nothing is checked: whoever comes back, or waits six seconds, is entered. It is never shown again; the name can be changed under *Driver*.
+* The first "Start" opens the entry form: a name for the time card (2 to 16 Latin letters or figures, an empty field takes "Kierowca 4821") and the step that the author asks for, a link to the own page on X. Nothing is checked: whoever comes back, or waits six seconds, is entered. It is never shown again; the name can be changed under *Kierowca*.
 * `author.ts` holds name, links and logo. `ask: false` leaves only the name in the form. No script and no picture comes from X.
 * Who made it stands on every screen (`madeBy()`, the last child of `.ui`): in the corner, during the drive above the rev bar, also when H hides the instruments. A new page must leave the corner at the bottom right free, or move `.made`. The name leads to the author's page and nowhere else.
-* In the menu *Credits* is a small word in the row of the key hints and full screen a sign in the upper right corner, so that the list keeps what one drives with. With keys the way goes from the last entry down to the credits, to the author, to the sign, and back to the first entry.
+* In the menu *Twórcy* (credits) is a small word in the row of the key hints and full screen a sign in the upper right corner, so that the list keeps what one drives with. With keys the way goes from the last entry down to the credits, to the author, to the sign, and back to the first entry.
 * On the form all letters go into the name, none reaches the game. A gamepad turns a wheel of letters: up and down, A next, X delete, B done.
 * `index.html` asks `device.ts` first: phones and tablets get `handheld.ts` (30 kB with the letters, 97 kB for the picture) and nothing of the game. Laptops with a touch screen, Chromebooks and Macs get the game; `?pc=1` does it everywhere. Whoever opens the link of a friend on the phone reads that it is an invitation, and the link that the page hands on still leads into the room. Browsers without `navigator.gpu` get `nogpu.ts`: the interface with the page of `ui.unsupported()`, without the game, whose modules cannot even be loaded there.
 
@@ -145,7 +154,7 @@ python src/ui/build/typeface.py src/ui/typeface.css [folder for .ttf files]     
 python src/ui/build/still.py FRAME.png public/assets/ui/still.avif 50                        # a graded frame of the film, 1920 x 1080
 ```
 
-* The typeface "Trollvei" (500 and 700) is drawn by program for this game: straight lines and arcs with one pen in the manner of road signs, all figures equally wide. `glyphs.py` holds the letters, `outline.py` the geometry, `typeface.py` writes TrueType without other libraries.
+* The typeface "Trollvei" (500 and 700) is drawn by program for this game: straight lines and arcs with one pen in the manner of road signs, all figures equally wide. It has the Latin letters without accents and the Polish ones (ąćęłńóśźż, ĄĆĘŁŃÓŚŹŻ), which are built on their plain letters and keep their kerning; other letters come from the fonts of the computer. `glyphs.py` holds the letters, `outline.py` the geometry, `typeface.py` writes TrueType without other libraries.
 * The characters of the dash are outlines of Blender's built-in font (`Bfont Regular`), which the film's scene uses. Blender's list of third-party licences does not name this font separately.
 
 ## Test

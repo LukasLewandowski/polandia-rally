@@ -4,13 +4,13 @@ Rajd w przeglądarce: cztery odcinki po 1,5 km (asfalt, szuter i śnieg) i czter
 
 ![Widok z kabiny: kierowca w kasku, ręce na kierownicy, kałuże na leśnej drodze](docs/pictures/cockpit.jpg)
 
-| Nordskog | Vinterhei | Skyggedal |
+| Stańczyki | Jakuszyce | Sto Zakrętów |
 | --- | --- | --- |
-| ![Nordskog: szuter, błoto i kamienie spod kół](docs/pictures/gravel_mud.jpg) | ![Vinterhei: ubity śnieg na otwartym płaskowyżu](docs/pictures/snow_far.jpg) | ![Skyggedal: nawrót we mgle o zmierzchu](docs/pictures/skyggedal_hairpin.jpg) |
+| ![Stańczyki: szuter, błoto i kamienie spod kół](docs/pictures/gravel_mud.jpg) | ![Jakuszyce: ubity śnieg na otwartym płaskowyżu](docs/pictures/snow_far.jpg) | ![Sto Zakrętów: nawrót we mgle o zmierzchu](docs/pictures/skyggedal_hairpin.jpg) |
 
 ## Odcinki i samochody
 
-W menu, zaraz pod *Start stage*, jest wiersz *Stage and car*. Otwiera stronę z kartami: u góry odcinki, pod nimi samochody. Ten sam wiersz jest po mecie, więc od razu można jechać następny odcinek.
+W menu, zaraz pod *Start*, jest wiersz *Odcinek i auto*. Otwiera stronę z kartami: u góry odcinki, pod nimi samochody. Ten sam wiersz jest po mecie, więc od razu można jechać następny odcinek.
 
 * `↑` `↓` przechodzi między odcinkami a samochodami, `←` `→` wybiera, `Enter` jedzie, `Esc` wraca i niczego nie zmienia. Tak samo działa pad (krzyżak lub gałka, A, B) i mysz.
 * Inny odcinek lub samochód wczytuje stronę od nowa i start następuje sam. Przeglądarka pamięta ostatni wybór.
@@ -18,10 +18,12 @@ W menu, zaraz pod *Start stage*, jest wiersz *Stage and car*. Otwiera stronę z 
 
 | Odcinek | Nawierzchnia |
 | --- | --- |
-| Trollvei 84 | mokry asfalt |
-| Nordskog 85 | szuter |
-| Vinterhei 86 | ubity śnieg |
-| Skyggedal 87 | mokry asfalt |
+| Walim | mokry asfalt |
+| Stańczyki | szuter |
+| Jakuszyce | ubity śnieg |
+| Sto Zakrętów | mokry asfalt |
+
+Nazwy pochodzą z Polski, same trasy są zmyślone. W adresach i w kodzie odcinki mają dalej stare identyfikatory: `trollvei`, `nordskog`, `vinterhei`, `skyggedal`.
 
 | Samochód | Numer | Napęd | Moc | Masa | Charakter |
 | --- | --- | --- | --- | --- | --- |
@@ -32,12 +34,13 @@ W menu, zaraz pod *Start stage*, jest wiersz *Stage and car*. Otwiera stronę z 
 
 ## Skąd to jest
 
-To zmieniona wersja gry [RallyBench](https://github.com/matthewthedude/rallybench), którą zrobił [Matthew Abides](https://x.com/matthewabides) razem z Claude. Odcinek Trollvei, samochód VARG R4, grafika, fizyka i dźwięk pochodzą od niego.
+To zmieniona wersja gry [RallyBench](https://github.com/matthewthedude/rallybench), którą zrobił [Matthew Abides](https://x.com/matthewabides) razem z Claude. Odcinek Walim (u niego Trollvei 84), samochód VARG R4, grafika, fizyka i dźwięk pochodzą od niego.
 
 Co zmieniliśmy:
 
 * odcinki i samochody są danymi w `src/content/`, więc można dodawać następne: [docs/content.md](docs/content.md);
-* trzy nowe odcinki ułożone z danych Trollvei: Nordskog, Vinterhei i Skyggedal ([docs/stages.md](docs/stages.md));
+* trzy nowe odcinki ułożone z danych pierwszego: Stańczyki, Jakuszyce i Sto Zakrętów ([docs/stages.md](docs/stages.md));
+* interfejs jest po polsku, a odcinki mają polskie nazwy;
 * najlepszy czas, duch i rekord są osobne dla każdego odcinka i samochodu;
 * światowa tabela czasów, wyścig online i prośba o obserwowanie autora są ukryte (`src/content/features.ts`). Czasy zostają na tym komputerze.
 

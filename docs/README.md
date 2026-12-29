@@ -11,7 +11,7 @@
 | [voice.md](voice.md) | Voice chat of the two: what is private, microphone, gate, keys |
 | [physics.md](physics.md), [handling.md](handling.md) | The car, the clock, the computer driver, the replay; how it feels and how that is measured |
 | [stage.md](stage.md), [road.md](road.md) | Where everything stands along the road; tarmac, water and land |
-| [stages.md](stages.md) | Nordskog, Vinterhei, Skyggedal: three stages out of the data of Trollvei, and how to make another one |
+| [stages.md](stages.md) | Stańczyki, Jakuszyce, Sto Zakrętów: three stages out of the data of Walim, and how to make another one |
 | [vegetation.md](vegetation.md) | 80 plants in levels of detail |
 | [light.md](light.md), [sun.md](sun.md) | Light of the sky baked in Cycles, fog; low sun and its beams |
 | [probes.md](probes.md) | Live pictures of the surroundings: what paint, glass and wet road reflect, how bright the cabin is |
@@ -29,7 +29,7 @@ How to change something: [../CONTRIBUTING.md](../CONTRIBUTING.md). Where things 
 
 ## The film
 
-`Trollvei 84` is first of all a film of 45 seconds: 14 shots, 1,344 frames in 1920 x 1080, modelled by about 100 Python scripts in Blender 5.2, rendered with Cycles, graded and set to sound by programs as well.
+Before it was Rally One, `Trollvei 84` was first of all a film of 45 seconds: 14 shots, 1,344 frames in 1920 x 1080, modelled by about 100 Python scripts in Blender 5.2, rendered with Cycles, graded and set to sound by programs as well.
 It has [a repository of its own](https://github.com/matthewthedude/rallybench-film) with all scripts, the scenes (1.2 GB) and the finished film.
 
 You need it only to make the data of the game anew. `FILM_DIR` is that folder, with the scenes in `assets/`, the textures in `assets/tex/` and the results of its `tools/prep.py` in `sim/`.
