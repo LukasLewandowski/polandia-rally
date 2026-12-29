@@ -53,7 +53,7 @@ To zmieniona wersja gry RallyBench, którą zrobił Matthew Abides razem z Claud
 Co zmieniliśmy:
 
 * odcinki i samochody są danymi w `src/content/`, więc można dodawać następne: [docs/content.md](docs/content.md);
-* pięć nowych odcinków ułożone z danych pierwszego: Stańczyki, Jakuszyce, Sto Zakrętów, Salmopol i Biebrza ([docs/stages.md](docs/stages.md));
+* pięć nowych odcinków ułożonych z danych pierwszego: Stańczyki, Jakuszyce, Sto Zakrętów, Salmopol i Biebrza ([docs/stages.md](docs/stages.md));
 * interfejs jest po angielsku i po polsku, a odcinki mają polskie nazwy;
 * najlepszy czas, duch i rekord są osobne dla każdego odcinka i samochodu;
 * światowa tabela czasów, wyścig online i prośba o obserwowanie autora są ukryte (`src/content/features.ts`), a link do profilu autora zniknął z ekranu: grę i repozytorium oryginału podaje strona *Twórcy*. Czasy zostają na tym komputerze.
