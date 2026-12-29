@@ -2,6 +2,7 @@
  *
  *  Car space: x to the right, y to the front, z up, metres; the origin lies between the wheels on the ground. Wheels: front left, front right, rear left, rear right. */
 import { choose } from './choice.ts';
+import type { PartName } from '../damage/types.ts';
 
 export type Axles = /** all four wheels */ 'awd' | /** only the rear ones */ 'rwd' | /** only the front ones */ 'fwd';
 export type Rgb = readonly [number, number, number];
@@ -57,7 +58,15 @@ export interface CarModel {
   /** the second car of an online race */
   rival: Livery & { paint: Paint };
   /** folder in public/assets with the model: the sets exterior, cabin, wheel, driver, under, floor, hurt and pano. What is measured on that model and still stands in the code: see "Another body" in docs/content.md */
-  body: { folder: string };
+  body: { folder: string; /** another body made of the VARG's: src/content/shape.ts bends it. The physics says where axles, nose, tail and sides go, this says the rest */ shape?: BodyShape; /** parts of the VARG that this car does not have, by their names in src/damage/types.ts */ without?: readonly PartName[] };
+}
+/** All in metres, 0 = as on the VARG. */
+export interface BodyShape {
+  /** how much higher the front end of the bonnet lies, lamps included */ nose: number;
+  /** how much higher the sheet behind the rear window lies */ deck: number;
+  /** height of the scoop on the roof against that of the VARG. Below it is a hole in the roof, so it can be flat but not left off */ scoop: number;
+  /** lower edge of the front bumper: how much farther it reaches to the front and to each side */ lip: readonly [number, number];
+  /** a wing on two struts instead of the spoiler, src/render/wing.ts: place of its front edge, half width, depth, height of the plates at its ends */ wing?: { y: number; z: number; half: number; deep: number; plate: number };
 }
 
 /** VARG R4. Mass, springs, dampers, bars, tyre and gear speeds come from the simulation of the film (drive.py, hardpoints.py); what the film did not need (tyre curves, engine, differentials) is chosen to fit them. */
@@ -179,7 +188,7 @@ const VARG_HANDS = {
 };
 export type HandParams = typeof VARG_HANDS;
 
-const VARG_R4: CarModel = {
+export const VARG_R4: CarModel = {
   id: 'varg-r4',
   texts: { name: 'VARG R4' },
   physics: VARG, hands: VARG_HANDS,
@@ -195,6 +204,8 @@ const VARG_R4: CarModel = {
 /** Front-wheel drive, 1.6 litres without a turbo, about 140 hp, 820 kg. Slow on the straight, quick in the narrow: the engine lies on the driven wheels, the tail is light and stiff. With the foot down the front tyres have too much to do and it pushes wide; off the throttle it tucks in. */
 const REV: CarParams = {
   ...VARG,
+  // short and narrow
+  wheelbase: 2.28, trackHalf: .74, yFront: 1.16, yRear: -1.12, tyreR: .305, tyreW: .175, halfW: .845, nose: 1.89, tail: -1.75,
   bodyMass: 716, cornerMass: 26, Ipitch: 1060, Iroll: 325, Iyaw: 1180, cgY: .20, cgZ: .46,
   spring: [25e3, 21e3], damperBump: [1150, 900], damperRebound: [2200, 1800], bar: [0, 9000], bumpRate: 300e3, bumpDamp: 4400, droopRate: 65e3,
   tyreRate: 180e3, tyreDamp: 480, rimRate: 600e3, loadMax: 28e3, loadRef: 2200, loadFade: .07, wheelInertia: .85, rearGrip: .87, tarmac: { ...VARG.tarmac, mu: .98 },
@@ -211,19 +222,21 @@ const REV_1600: CarModel = {
   texts: { name: 'REV 1600' },
   physics: REV, hands: VARG_HANDS,
   // 1-3-4-2, a firing every half turn: the plain hard note of a four. It shakes twice per turn, as every four in line does
-  sound: { order: [0, 2, 3, 1], trim: [1.00, .97, 1.03, .99], shake: [[4, 1.15, .4], [8, .45, 1.3], [2, .30, 0]], limiter: { cut: .030, beat: .054, hold: .11, from: 7650 }, teeth: [38, 35, 32, 29, 27], reverse: 41, final: 4.4, whistle: 0, spool: { from: 0, to: 1, full: 1, lag: 1 }, tyreR: .325 },
+  sound: { order: [0, 2, 3, 1], trim: [1.00, .97, 1.03, .99], shake: [[4, 1.15, .4], [8, .45, 1.3], [2, .30, 0]], limiter: { cut: .030, beat: .054, hold: .11, from: 7650 }, teeth: [38, 35, 32, 29, 27], reverse: 41, final: 4.4, whistle: 0, spool: { from: 0, to: 1, full: 1, lag: 1 }, tyreR: .305 },
   lights: { from: 5000, step: 260, bar: 2000 },
   livery: { number: 27, paint: { body: '#f2b90f', stripes: '#17181a', rear: '#17181a', roof: '#f2b90f', rims: '#e9e7e0' }, flakes: [[.888, .485, .0048], [.0086, .0092, .0103], [.0086, .0092, .0103]] },
   rival: { number: 72, paint: { body: '#8fb9d6', stripes: '#17181a', rear: '#17181a', roof: '#8fb9d6' }, flakes: [[.274, .485, .672], [.0086, .0092, .0103], [.0086, .0092, .0103]] },
-  body: { folder: 'car' },
+  body: { folder: 'car', shape: { nose: .02, deck: 0, scoop: .35, lip: [0, 0] }, without: ['spoiler', 'pod'] },
 };
 
 // ------------------------------------------------------------------------------------------------ ELG 28, the moose
 /** Rear-wheel drive, straight six, 2.8 litres without a turbo, about 230 hp, 1180 kg. Long and calm; the foot decides how far the tail hangs out, and it stays there. */
 const ELG: CarParams = {
   ...VARG,
-  bodyMass: 1044, cornerMass: 34, Ipitch: 1850, Iroll: 490, Iyaw: 2150, cgY: .07, cgZ: .49,
-  spring: [32e3, 29e3], damperBump: [1450, 1300], damperRebound: [2800, 2500], bar: [4500, 0], wheelInertia: 1.2, rearGrip: .955, tarmac: { ...VARG.tarmac, mu: .93, shape: 1.28 }, loadRef: 2900,
+  // the front axle far in front of the driver, a boot behind the rear one
+  wheelbase: 2.76, trackHalf: .75, yFront: 1.46, yRear: -1.30, tyreR: .325, tyreW: .195, halfW: .86, nose: 2.30, tail: -2.22,
+  bodyMass: 1044, cornerMass: 34, Ipitch: 1850, Iroll: 490, Iyaw: 2450, cgY: .13, cgZ: .49,
+  spring: [32e3, 29e3], damperBump: [1450, 1300], damperRebound: [2800, 2500], bar: [4500, 0], wheelInertia: 1.2, rearGrip: .975, tarmac: { ...VARG.tarmac, mu: .93, shape: 1.28 }, loadRef: 2900,
   idle: 900, limiter: 7250, engineInertia: .21, startRpm: 3900, torque: [0, 150, 202, 234, 256, 266, 257, 234, 190, 140], noBoost: 1, frictionA: 15, frictionB: .0060,
   axles: 'rwd', top: [12.8, 19.2, 26.2, 34.0, 43.0], topReverse: 11, topRpm: 7100,
   up: { cut: .100, neutral: .020, gear: .050 }, down: { gear: .100, end: .190 }, auto: { up: 6750, land: 3700, brake: 5900, power: 4400, slide: 700, roll: 3900, most: 5500 },
@@ -240,15 +253,17 @@ const ELG_28: CarModel = {
   lights: { from: 4600, step: 230, bar: 1500 },
   livery: { number: 9, paint: { body: '#eeebe2', stripes: '#e4570c', rear: '#e4570c', roof: '#eeebe2', rims: '#8d9096' }, flakes: [[.855, .831, .761], [.776, .095, .0037], [.776, .095, .0037]] },
   rival: { number: 19, paint: { body: '#3b4f3a', stripes: '#e8dcb8', rear: '#e8dcb8', roof: '#3b4f3a' }, flakes: [[.044, .078, .042], [.807, .716, .479], [.807, .716, .479]] },
-  body: { folder: 'car' },
+  body: { folder: 'car', shape: { nose: .05, deck: .02, scoop: .35, lip: [0, 0] }, without: ['spoiler'] },
 };
 
 // ------------------------------------------------------------------------------------------------ JERV, the wolverine
 /** Four driven wheels, a small engine with a huge turbo, about 480 hp, 960 kg, wings. Below 4000 rpm there is hardly an engine; then the turbo has caught up and everything comes at once. The wings press it down, the more the faster it goes. */
 const WOLVERINE: CarParams = {
   ...VARG,
+  // hardly longer than wide
+  wheelbase: 2.30, trackHalf: .84, yFront: 1.17, yRear: -1.13, tyreR: .33, tyreW: .245, halfW: .965, nose: 1.94, tail: -1.75,
   bodyMass: 824, cornerMass: 34, Ipitch: 1250, Iroll: 390, Iyaw: 1400, cgY: .02, cgZ: .45,
-  spring: [33e3, 33e3], damperBump: [1450, 1450], damperRebound: [2800, 2800], bar: [0, 3000], loadRef: 2500, rearGrip: .985, wheelInertia: 1.2, tarmac: { ...VARG.tarmac, mu: 1.08 },
+  spring: [33e3, 33e3], damperBump: [1450, 1450], damperRebound: [2800, 2800], bar: [0, 9000], loadRef: 2500, rearGrip: .985, wheelInertia: 1.2, tarmac: { ...VARG.tarmac, mu: 1.11 },
   idle: 1250, limiter: 8380, engineInertia: .13, startRpm: 6300, torque: [0, 150, 190, 205, 265, 430, 505, 484, 428, 300], noBoost: .34, turbo: [3900, 5600, 8000], spool: .36, frictionA: 12, frictionB: .0058,
   top: [12.6, 18.4, 24.6, 31.2, 38.4, 46.5], topReverse: 11, topRpm: 8300,
   auto: { up: 7950, land: 5200, brake: 7100, power: 6100, slide: 500, roll: 4900, most: 6900 }, pull: { ...VARG.pull, rpm: 4600, gas: 7200 },
@@ -260,11 +275,11 @@ const JERV: CarModel = {
   texts: { name: 'JERV' },
   physics: WOLVERINE, hands: VARG_HANDS,
   // four cylinders again, but uneven, rough and choked by the turbo, which whistles lower than that of the VARG because its wheel is larger
-  sound: { order: [0, 2, 3, 1], trim: [1.06, .93, 1.05, .96], shake: [[4, 1.35, .4], [2, .70, 1.6], [8, .5, .2], [1, .30, 2]], limiter: { cut: .040, beat: .066, hold: .12, from: 8050 }, teeth: [38, 35, 32, 30, 28, 26], reverse: 41, final: 5.1, whistle: 7400, spool: { from: 4000, to: 6000, full: 8000, lag: .38 }, tyreR: .325 },
+  sound: { order: [0, 2, 3, 1], trim: [1.06, .93, 1.05, .96], shake: [[4, 1.35, .4], [2, .70, 1.6], [8, .5, .2], [1, .30, 2]], limiter: { cut: .040, beat: .066, hold: .12, from: 8050 }, teeth: [38, 35, 32, 30, 28, 26], reverse: 41, final: 5.1, whistle: 7400, spool: { from: 4000, to: 6000, full: 8000, lag: .38 }, tyreR: .33 },
   lights: { from: 5600, step: 250, bar: 2500 },
   livery: { number: 1, paint: { body: '#174a9c', stripes: '#e0a92e', rear: '#0d2f6b', roof: '#e0a92e', rims: '#dfa01c' }, flakes: [[.0086, .069, .333], [.004, .028, .147], [.745, .397, .027]] },
   rival: { number: 11, paint: { body: '#a31621', stripes: '#e8e2cf', rear: '#4c0a10', roof: '#e8e2cf' }, flakes: [[.366, .008, .0152], [.072, .003, .0052], [.807, .76, .624]] },
-  body: { folder: 'car' },
+  body: { folder: 'car', shape: { nose: -.03, deck: 0, scoop: 1.3, lip: [.10, .05], wing: { y: -1.66, z: 1.49, half: .80, deep: .34, plate: .27 } }, without: ['spoiler', 'pod'] },
 };
 
 /** The first one is the default. */

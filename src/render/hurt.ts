@@ -13,6 +13,8 @@ import { Track } from '../world/track';
 import { WIDE } from '../world/wide';
 import { HURT_NODES, type Car, type CarView, type Draw, type DrawKind, type PipeOptions } from './car';
 import { HDR, MOVE, depthState, entry, layoutOf } from './layouts';
+import { WING, bendVertices } from '../content/shape';
+import { missing, type Was } from './bent';
 import { Lying, cut, type Boxes } from './lying';
 import type { FrameInput } from './parts';
 import noiseCode from './wgsl/noise3.wgsl?raw';
@@ -30,7 +32,8 @@ const MOST = 64, DENT = 16, /** bytes of a bent vertex */ BENT = 24;
 const WHOLE = COUNT;
 /** From the seat only what lies ahead can come to light. The rest is bent as far as the outside, not only as far as the cabin: the hole under the scoop would hang in the driver's view. */
 const AHEAD = ['bumperF', 'pod', 'bonnet'];
-const FLAPS = [ID.flapFL, ID.flapFR, ID.flapRL, ID.flapRR], FLAP_NODE: Record<number, string> = { [ID.flapFL]: 'flap_fl', [ID.flapFR]: 'flap_fr', [ID.flapRL]: 'flap_rl', [ID.flapRR]: 'flap_rr' };
+/** Parts that are a node of their own: they are not bent, and they come off as they are. */
+const FLAPS = [ID.flapFL, ID.flapFR, ID.flapRL, ID.flapRR, ...(WING ? [ID.spoiler] : [])], FLAP_NODE: Record<number, string> = { ...(WING ? { [ID.spoiler]: 'wing' } : {}), [ID.flapFL]: 'flap_fl', [ID.flapFR]: 'flap_fr', [ID.flapRL]: 'flap_rl', [ID.flapRR]: 'flap_rr' };
 /** Instance number: node, group of the lamp or kind of the glass, part, in the world, broken. */
 const FREE = 1 << 22, BROKEN = 1 << 23;
 
@@ -54,6 +57,11 @@ function refine(vb: Uint8Array, mid: Uint32Array, part?: Uint8Array): Uint8Array
     const c = p * 2 + 12, d = q * 2 + 12, e = o * 2 + 12, v = unoct(B[c] / 127, B[c + 1] / 127), w = unoct(B[d] / 127, B[d + 1] / 127), r = oct(v[0] + w[0], v[1] + w[1], v[2] + w[2]); B[e] = Math.round(r[0] * 127); B[e + 1] = Math.round(r[1] * 127); B[e + 2] = B[c + 2]; B[e + 3] = B[c + 3];
   }
   if (part) for (let i = 0; i < n; i++) B[i * 20 + 15] = part[i]; return out;
+}
+
+/** On another body: what is only in the damaged car is bent like the rest, and what was left off is left off here too. */
+function fitted(was: Was | undefined, all: Uint8Array, raw: number, ib: Uint32Array, mid: Uint32Array) {
+  if (!was) return; bendVertices(all.subarray(raw), was.from, was.to); const n0 = all.length / 20, gone = new Uint8Array(n0 + mid.length / 2); gone.set(was.gone); for (let i = n0; i < gone.length; i++) gone[i] = gone[mid[(i - n0) * 2]] & gone[mid[(i - n0) * 2 + 1]]; for (let i = 0; i < ib.length; i += 3) if (gone[ib[i]] && gone[ib[i + 1]] && gone[ib[i + 2]]) ib[i + 1] = ib[i + 2] = ib[i];
 }
 
 export class Hurt {
@@ -89,8 +97,8 @@ export class Hurt {
   }
 
   async load(loader: Loader, textures: Textures) {
-    const d = this.gpu.device, car = this.car, U = GPUBufferUsage, outside = car.sets.get('exterior'), cabin = car.sets.get('cabin'), raw = outside?.raw; if (!outside || !raw) return; const p = await loader.pack<HurtMeta>(`${car.folder}/hurt.pack`), a = await p.all('ib', 'extra', 'mid', 'part', 'room', 'cabin', 'cabin_ib', 'cabin_mid', 'cabin_cut', 'room_in', 'cabin_in'), all = new Uint8Array(raw.length + a.extra.length), vb = (all.set(raw), all.set(a.extra as Uint8Array, raw.length), refine(all, a.mid as Uint32Array, a.part as Uint8Array)), node = outside.nodes.find(n => n.meta.name === 'body')!; outside.raw = undefined; this.body = node.id;
-    const by = new Map(node.meta.draws.map(x => [x.name, x])); for (const x of p.meta.draws) { const o = by.get(x.name)!; for (const [part, first, count] of x.parts) this.pieces.push({ kind: o.kind, lod: o.lod ?? 0, part: part & 63, first, count, index: o.index ?? 0, name: x.name, hero: o.hero !== 0, tight: part > 63 }); }
+    const d = this.gpu.device, car = this.car, U = GPUBufferUsage, outside = car.sets.get('exterior'), cabin = car.sets.get('cabin'), raw = outside?.raw; if (!outside || !raw) return; const p = await loader.pack<HurtMeta>(`${car.folder}/hurt.pack`), a = await p.all('ib', 'extra', 'mid', 'part', 'room', 'cabin', 'cabin_ib', 'cabin_mid', 'cabin_cut', 'room_in', 'cabin_in'), all = new Uint8Array(raw.length + a.extra.length), vb = (all.set(raw), all.set(a.extra as Uint8Array, raw.length), fitted(outside.was, all, raw.length, a.ib as Uint32Array, a.mid as Uint32Array), refine(all, a.mid as Uint32Array, a.part as Uint8Array)), node = outside.nodes.find(n => n.meta.name === 'body')!; outside.raw = undefined; this.body = node.id;
+    const by = new Map(node.meta.draws.map(x => [x.name, x])); for (const x of p.meta.draws) { const o = by.get(x.name)!; for (const [part, first, count] of x.parts) if (!missing(part & 63)) this.pieces.push({ kind: o.kind, lod: o.lod ?? 0, part: part & 63, first, count, index: o.index ?? 0, name: x.name, hero: o.hero !== 0, tight: part > 63 }); }
     this.panes = this.pieces.filter(x => x.kind === 'glass'); this.rest = bufferOf(d, vb, U.VERTEX | U.STORAGE, 'bodywork'); this.bent = d.createBuffer({ size: vb.byteLength / 20 * BENT, usage: U.VERTEX | U.STORAGE | U.COPY_SRC, label: 'bodywork, bent' }); this.ib = bufferOf(d, a.ib, U.INDEX, 'bodywork indices'); this.dentBuf = d.createBuffer({ size: MOST * DENT * 4, usage: U.STORAGE | U.COPY_DST, label: 'dents' }); this.points = this.outermost(vb, a.ib as Uint32Array, node.meta.lo, node.meta.size);
     const under = await car.load(loader, textures, 'under').then(() => car.sets.get('under') ?? null, () => null), dents = shader(d, noiseCode + dentCode, 'dents'), layout = d.createPipelineLayout({ bindGroupLayouts: [this.work] }), [skin, inner] = await Promise.all(['skin', 'cabin'].map(entryPoint => d.createComputePipelineAsync({ label: entryPoint, layout, compute: { module: dents, entryPoint } })));
     const room = (...all: Uint8Array[]) => all.map(x => bufferOf(d, x, U.STORAGE)), copy = (vb: GPUBuffer, label: string) => d.createBuffer({ size: vb.size, usage: U.VERTEX | U.STORAGE, label });

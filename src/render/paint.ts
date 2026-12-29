@@ -16,13 +16,14 @@ const FIELDS: Field[] = [
   { x: 3935, y: 243, w: 76, h: 99, at: [[3972, 318], [3974, 268]], high: 63, turn: 1, heavy: false, clean: 2 },               // plate at the back
   { x: 2002, y: 3092, w: 25, h: 24, at: [[2009, 3104], [2020, 3103]], high: 19, turn: 2, heavy: false, clean: 2 },            // and at the front
 ];
-/** Where the name of the car stands: on both sills and on the mudflaps. A car with another name gets a clean piece from beside it (from: so many texels away, in the same strip) and its own name on that. */
+/** Where the name of the car stands: on both sills, on the mudflaps and on the tailgate. A car with another name gets a clean piece from beside it (from: so many texels away, in the same strip) and its own name on that. */
 const NAMES: (Pick<Field, 'x' | 'y' | 'w' | 'h' | 'high' | 'turn'> & { from: [number, number] })[] = [
   { x: 1306, y: 2498, w: 42, h: 134, high: 27, turn: 0, from: [0, -132] }, { x: 2789, y: 2553, w: 42, h: 138, high: 27, turn: 1, from: [0, 138] },
   { x: 1504, y: 3140, w: 38, h: 112, high: 25, turn: 0, from: [-62, 0] }, { x: 2224, y: 3174, w: 110, h: 38, high: 25, turn: 2, from: [112, 0] }, { x: 2374, y: 3212, w: 108, h: 38, high: 25, turn: 3, from: [-148, 0] }, { x: 16, y: 3132, w: 110, h: 38, high: 25, turn: 3, from: [0, -42] },
+  { x: 2736, y: 3612, w: 92, h: 40, high: 26, turn: 2, from: [0, -52] },                                                      // on the tailgate the name was of raised letters, bent.ts takes them away
 ];
-/** The mudflaps, red rubber without clear coat: x0, y0, x1, y1. */
-const FLAPS = [[1415, 3110, 1606, 3334], [2110, 3130, 2572, 3334], [0, 3060, 148, 3276], [3840, 2840, 4028, 3000]];
+/** The mudflaps, red rubber without clear coat, front and back of each, no more than that (a tyre lies close by): x0, y0, x1, y1. */
+const FLAPS = [[2204, 3143, 2353, 3274], [1011, 1703, 1151, 1826], [3375, 1839, 3515, 1962], [2355, 3149, 2504, 3279], [3873, 2855, 4013, 2983], [4, 3058, 141, 3207], [2035, 3149, 2175, 3277], [1431, 3126, 1579, 3262]];
 /** Stickers and lettering that keep their colours: x0, y0, x1, y1. */
 const KEEP = [[84, 990, 340, 1078], [1398, 1008, 1660, 1106], [76, 150, 160, 306], [1050, 2740, 1240, 2900], [2930, 2790, 3085, 2950], [1240, 3020, 1370, 3070], [2590, 3020, 2715, 3070], [2920, 3140, 3870, 3260], [1100, 3680, 1770, 3880], [3340, 3580, 4096, 3780], [1780, 2480, 2310, 2562], [2080, 2760, 2630, 2850], [590, 1850, 730, 1990]];
 /** The two plates on the doors and that at the back, whole. */

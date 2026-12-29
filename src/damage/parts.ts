@@ -1,10 +1,12 @@
 /** The parts that can get loose: where they sit and what they bear. */
+import { MODEL } from '../content/cars.ts';
+import { BENT, WING, bentBox } from '../content/shape.ts';
 import { ID, PARTS, type DamageNow, type PartName } from './types.ts';
 
 /** Box around the part (car space), speed that a blow at this place has to take away until it gets loose / comes off (lamps and panes: cracked / broken), m/s; `from`: only blows from there count (front, rear, side, top). `mass` kg and `drag` for the flight. Windscreen: `loose` = load of a hard blow, the rest is in model.ts. */
 export interface PartInfo { lo: readonly [number, number, number]; hi: readonly [number, number, number]; loose: number; gone: number; from?: 'front' | 'rear' | 'side' | 'top'; mass: number; }
 const I = Infinity;
-export const INFO: Record<PartName, PartInfo> = {
+export const INFO_VARG: Record<PartName, PartInfo> = {
   body: { lo: [-.9, -1.84, .2], hi: [.9, 2.02, 1.5], loose: I, gone: I, mass: 900 },
   bumperF: { lo: [-.9, 1.6, .24], hi: [.9, 2.02, .54], loose: 3.0, gone: 8.5, mass: 7 },
   bonnet: { lo: [-.65, .79, .67], hi: [.65, 1.94, .86], loose: 6, gone: 24, mass: 11 },
@@ -38,14 +40,18 @@ export const INFO: Record<PartName, PartInfo> = {
   rear: { lo: [-.59, -1.64, .92], hi: [.59, -1.32, 1.4], loose: 4.0, gone: 6.5, mass: 5 },
   windscreen: { lo: [-.7, .2, .85], hi: [.7, .8, 1.45], loose: 6.5, gone: I, mass: 12 },
 };
-export const infoOf = (id: number) => INFO[PARTS[id]];
-export const centreOf = (id: number): [number, number, number] => { const i = infoOf(id); return [(i.lo[0] + i.hi[0]) / 2, (i.lo[1] + i.hi[1]) / 2, (i.lo[2] + i.hi[2]) / 2]; };
 /** Parts that sit on another part and leave with it. */
 export const SITS_ON: Partial<Record<number, number>> = { [ID.aux0]: ID.pod, [ID.aux1]: ID.pod, [ID.aux2]: ID.pod, [ID.aux3]: ID.pod, [ID.fog]: ID.bumperR };
+/** On the car of this page: where its body is bent the boxes are too, and what it does not have cannot come off. */
+export const INFO: Record<PartName, PartInfo> = !BENT ? INFO_VARG : Object.fromEntries(PARTS.map(n => { const i = INFO_VARG[n]; if (n === 'spoiler' && WING) return [n, { ...i, ...WING, lo: [WING.lo[0], WING.lo[1], WING.hi[2] - .3], mass: 7 }]; const off = MODEL.body.without?.includes(PARTS[SITS_ON[ID[n]] ?? ID[n]]); return [n, { ...i, ...bentBox(i.lo, i.hi), ...(off ? { loose: I, gone: I } : {}) }]; })) as unknown as Record<PartName, PartInfo>;
+export const infoOf = (id: number) => INFO[PARTS[id]];
+export const centreOf = (id: number): [number, number, number] => { const i = infoOf(id); return [(i.lo[0] + i.hi[0]) / 2, (i.lo[1] + i.hi[1]) / 2, (i.lo[2] + i.hi[2]) / 2]; };
 /** How long a loose part holds. Air tears at bonnet, spoiler and scoop above the speed `wind`; what hangs down to the road holds for so many metres. */
 export const HOLDS: Partial<Record<number, { wind?: number; metres?: number }>> = { [ID.bonnet]: { wind: 18 }, [ID.spoiler]: { wind: 21 }, [ID.scoop]: { wind: 17 }, [ID.bumperF]: { metres: 260 }, [ID.bumperR]: { metres: 330 }, [ID.pod]: { metres: 420 }, [ID.skirtL]: { metres: 240 }, [ID.skirtR]: { metres: 240 }, [ID.mirrorL]: { metres: 300 }, [ID.mirrorR]: { metres: 300 } };
+/** Lamps that this car has not got never burn. */
+const NONE = MODEL.body.without?.includes('pod') ? 0b11110 : 0;
 const BURN = [ID.headL, ID.aux0, ID.aux1, ID.aux2, ID.aux3, ID.headR, ID.tailL, ID.tailR];
 /** The lamps that still burn, one bit each: 0 - 5 the front ones from left to right (1 - 4 those of the pod), 6 and 7 the tail lamps. `F.burns` of the shaders: a broken lamp must not light up its side of the road. */
 export function burning(now: DamageNow | null | undefined): number {
-  let bits = 255; if (now) { const F = now.state.fate; BURN.forEach((id, k) => { if (F[id].gone <= now.t || F[SITS_ON[id] ?? id].gone <= now.t) bits &= ~(1 << k); }); } return bits;
+  let bits = 255 & ~NONE; if (now) { const F = now.state.fate; BURN.forEach((id, k) => { if (F[id].gone <= now.t || F[SITS_ON[id] ?? id].gone <= now.t) bits &= ~(1 << k); }); } return bits;
 }
