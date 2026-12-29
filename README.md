@@ -58,18 +58,47 @@ What we changed:
 
 The previous version of the game, built on three.js, is under the tag `v0-threejs`.
 
-## Running it
+## Building and running it
 
-You need Node 22.18 or newer and a desktop browser with WebGPU: Chrome or Edge 113+, Safari 26, Firefox 141+ (Windows) or 147+ (Macs with an Apple chip).
+You need:
+
+* [Node](https://nodejs.org) 22.18 or newer (`node -v`) and git,
+* a desktop browser with WebGPU: Chrome or Edge 113+, Safari 26, Firefox 141+ (Windows) or 147+ (Macs with an Apple chip),
+* about 1.5 GB of free disk space: the data of the game is in the repository.
+
+### Play and develop
 
 ```sh
-npm install
-npm run dev              # http://localhost:5199
-PORT=5201 npm run dev    # another port, for example for a second worktree
-npm run stages           # makes the three new stages again (dev and build do it themselves when needed)
-npm run build            # finished files in dist/
-npm run preview          # preview of dist/ at http://localhost:5198
+git clone ADDRESS rally-one    # ADDRESS: the green "Code" button on the GitHub page of this repository
+cd rally-one
+npm ci                   # installs exactly what package-lock.json says
+npm run dev              # then open http://localhost:5199
 ```
+
+The first start takes a little longer, because it makes the data of three stages. `Ctrl+C` stops the server. After a change in the code, reload the page yourself: it does not reload on its own.
+
+### Finished build
+
+```sh
+npm run build            # finished files in dist/, about 380 MB
+npm run preview          # then open http://localhost:5198
+```
+
+`dist/` is a folder of static files. Any web server can deliver it, but away from `localhost` it needs HTTPS, because WebGPU does not work without: [docs/hosting.md](docs/hosting.md).
+
+### Other commands
+
+```sh
+npm run lint && npm run typecheck
+npm test                 # all unit tests, about a minute; needs ffmpeg
+npm run stages           # makes the three new stages again (dev, test and build do it themselves when needed)
+```
+
+### When something does not work
+
+* **Port already in use**: choose another one with `PORT=5201 npm run dev`, in PowerShell `$env:PORT=5201; npm run dev`. The same works for `preview`.
+* **The page says that WebGPU is missing**: update the browser and turn on hardware acceleration in its settings. In Chrome `chrome://gpu` shows the state of WebGPU.
+* **`dist/index.html` opened from the disk stays empty**: the game needs a server, use `npm run preview`.
 
 Useful addresses:
 

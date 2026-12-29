@@ -58,18 +58,47 @@ Co zmieniliśmy:
 
 Poprzednia wersja gry, zbudowana na three.js, jest pod tagiem `v0-threejs`.
 
-## Uruchomienie
+## Budowanie i uruchomienie
 
-Potrzebny jest Node 22.18 lub nowszy i przeglądarka z WebGPU na komputerze: Chrome lub Edge 113+, Safari 26, Firefox 141+ (Windows) albo 147+ (Mac z procesorem Apple).
+Potrzebne są:
+
+* [Node](https://nodejs.org) 22.18 lub nowszy (`node -v`) i git,
+* przeglądarka z WebGPU na komputerze: Chrome lub Edge 113+, Safari 26, Firefox 141+ (Windows) albo 147+ (Mac z procesorem Apple),
+* około 1,5 GB wolnego miejsca na dysku: dane gry są w repozytorium.
+
+### Granie i praca nad kodem
 
 ```sh
-npm install
-npm run dev              # http://localhost:5199
-PORT=5201 npm run dev    # inny port, np. dla drugiego worktree
-npm run stages           # robi trzy nowe odcinki od nowa (dev i build robią to same, gdy trzeba)
-npm run build            # gotowe pliki w dist/
-npm run preview          # podgląd dist/ na http://localhost:5198
+git clone ADRES rally-one      # ADRES: zielony przycisk "Code" na stronie tego repozytorium na GitHubie
+cd rally-one
+npm ci                   # instaluje dokładnie to, co jest w package-lock.json
+npm run dev              # potem otwórz http://localhost:5199
 ```
+
+Pierwszy start trwa trochę dłużej, bo robi dane trzech odcinków. `Ctrl+C` zatrzymuje serwer. Po zmianie w kodzie odśwież stronę ręcznie: sama się nie przeładuje.
+
+### Gotowa wersja
+
+```sh
+npm run build            # gotowe pliki w dist/, około 380 MB
+npm run preview          # potem otwórz http://localhost:5198
+```
+
+`dist/` to folder ze statycznymi plikami. Może je podawać dowolny serwer WWW, ale poza `localhost` potrzebny jest HTTPS, bo bez niego WebGPU nie działa: [docs/hosting.md](docs/hosting.md).
+
+### Inne polecenia
+
+```sh
+npm run lint && npm run typecheck
+npm test                 # wszystkie testy jednostkowe, około minuty; potrzebny ffmpeg
+npm run stages           # robi trzy nowe odcinki od nowa (dev, test i build robią to same, gdy trzeba)
+```
+
+### Gdy coś nie działa
+
+* **Port jest zajęty**: wybierz inny przez `PORT=5201 npm run dev`, w PowerShellu `$env:PORT=5201; npm run dev`. Tak samo działa to dla `preview`.
+* **Strona pisze, że brakuje WebGPU**: zaktualizuj przeglądarkę i włącz w jej ustawieniach akcelerację sprzętową. W Chrome stan WebGPU pokazuje `chrome://gpu`.
+* **`dist/index.html` otwarty z dysku jest pusty**: gra potrzebuje serwera, użyj `npm run preview`.
 
 Przydatne adresy:
 
