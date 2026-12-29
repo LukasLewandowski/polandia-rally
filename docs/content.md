@@ -317,6 +317,22 @@ const KITE: CarModel = {
 
 **The computer driver**, `ai`: `side`, `push`, `stop` are the accelerations that it dares to use (m/s²), `top` its highest speed; `first` (acceleration below 20 m/s), `plan` and `power` (W/kg), `mass` (kg) and `brake` (m/s²) are what it **believes** about the car. If they promise more than the car can do, it leaves the road. Without boost or with one driven axle: lower them.
 
+#### On gravel and snow
+
+`physics.on` holds what is different on loose ground; every number there takes the place of the same one on tarmac. A car that starts with `...VARG` drives there like the VARG, which fits hardly any other: write `on: loose({ …gravel }, { …snow })`.
+
+| Field of `loose()` | Meaning |
+|---|---|
+| `grip` | times the grip of the VARG, for all three kinds of ground of such a road |
+| `rear` | grip of the rear tyres against the front ones, as `rearGrip` |
+| `feel` | 0 … 1: how far the right foot of somebody with keys gives way when the wheels spin. For power that loose ground cannot take: with all four wheels spinning nothing steers |
+| `foot`, `room`, `dig` … | see the comments in `cars.ts` |
+| `ai` | what the computer driver dares there: `side`, `push`, `stop`, `top` |
+
+`node test/matrix.test.ts ID` (ten seconds for all cars) drives the car over every stage on its ground, with the computer and with five people who only press keys. When it runs wide, take `side` or `top` back; when only the people do, look at `feel` and `rear`.
+
+![The four cars on gravel and snow](pictures/cars-on-grounds.jpg)
+
 ### Hands
 
 How a key becomes a turn of the steering wheel, and the steering help. [handling.md](handling.md) has the reasons, the comments in `cars.ts` every field. Start with `VARG_HANDS`. For a car that slides more easily, look at `catchFrom`, `catch`, `calm` and `spinHelp` first.
@@ -416,6 +432,7 @@ npm run typecheck
 RALLY_STAGE=ID RALLY_CAR=ID node test/physics.test.ts
 node test/cars.test.ts ID                                              # what a car does, next to the others: times, grip, slides, computer, keys
 node test/shape.test.ts ID                                             # a bent body
+node test/matrix.test.ts ID                                            # every stage, computer and keys
 node tools/same.mjs take shots/new only=solo "more=stage=ID&car=ID"     # needs the dev server
 ```
 Some expectations in the tests are about Trollvei or the VARG themselves (length, times, places) and fail with another entry. Read what failed: a car that falls through the road or a computer that does not arrive is a fault, another time is not. `same.mjs` drives to places between 10 and 1480 m.
