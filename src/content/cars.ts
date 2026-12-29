@@ -242,7 +242,7 @@ const ELG: CarParams = {
   up: { cut: .100, neutral: .020, gear: .050 }, down: { gear: .100, end: .190 }, auto: { up: 6750, land: 3700, brake: 5900, power: 4400, slide: 700, roll: 3900, most: 5500 },
   coast: { drag: .35, front: 0, lock: 1 }, clutchTorque: 560, front: { preload: 0, ramp: 0, viscous: 0 }, rear: { preload: 45, ramp: .38, viscous: 9 },
   brakeFront: 2250, brakeRear: 1500, handbrakeRear: 2700, drag: .54, liftFront: .10, liftRear: .20,
-  ai: { side: 5.8, push: 4.0, stop: 6.3, top: 35, first: 5, plan: 125, power: 125, mass: 1180, brake: 11 },
+  ai: { side: 5.8, push: 4.0, stop: 6.3, top: 33.5, first: 5, plan: 125, power: 125, mass: 1180, brake: 11 },
 };
 const ELG_28: CarModel = {
   id: 'elg',
