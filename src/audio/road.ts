@@ -7,7 +7,7 @@ import type { Kit } from './kit.ts';
 /** Places. Up to `windR` in the cabin, then on the car as seen from outside, then the wood around a listener outside. */
 export const BUS = { clatter: 0, bang: 1, fl: 2, fr: 3, rl: 4, rr: 5, floor: 6, belt: 7, box: 8, roof: 9, glass: 10, windL: 11, windR: 12, front: 13, rear: 14, body: 15, woodL: 16, woodR: 17, count: 18 } as const;
 
-const DT = BLOCK / SR, TREAD = 38 / (2 * Math.PI * .325), LATE = 330;
+const DT = BLOCK / SR, LATE = 330;
 /** Loudness of what the film did not have; everything else comes from the film's mix. */
 export const OWN: Record<'mud' | 'grass' | 'scrape' | 'shift' | 'lever' | 'clod' | 'wind', number> = { mud: .030, grass: .024, scrape: .10, shift: .18, lever: .17, clod: .45, wind: .30 };
 
@@ -25,6 +25,7 @@ class Splash {
 export class Road {
   /** which of the two worlds is heard */
   cabin = true; outside = false;
+  /** blocks of the tread per metre */ private treads: number;
   private kit: Kit; private G: Record<string, number>; private s: Sampler; private r = new Rand(77); private bus: Float32Array[]; private tapes: Tape[] = []; private heads = new Map<string, Tape>();
   /** slow random curves: 0,1 hiss, 2,3 roar, 4,5 pitch of the tread, 6,7 its strength, 8 … 11 water, 12 scrub, 13 … 18 wind, 19,20 wiper, 21,22 wood, 23 scrape, 24,25 mud */
   private n = new Slow([9, 9, 7, 7, 6, 6, 12, 12, 11, 11, 11, 11, 8, 1.3, 6, 1.3, 6, 1.3, 6, 9, 30, .35, .25, 34, 5, 5], 91);
@@ -36,7 +37,7 @@ export class Road {
   private K: Record<string, SoundSet> = {};
 
   constructor(kit: Kit, sampler: Sampler) {
-    this.kit = kit; this.G = kit.g; this.s = sampler; const B = this.bus = sampler.bus; for (const k in kit.meta.kernels) this.K[k] = sampler.set(k);
+    this.kit = kit; this.G = kit.g; this.s = sampler; this.treads = 38 / (2 * Math.PI * kit.engine.tyreR); const B = this.bus = sampler.bus; for (const k in kit.meta.kernels) this.K[k] = sampler.set(k);
     const v = (colour: string, start: number, bus: number, late = 0) => new Voice(this.head(colour, start), B[bus], late), wheels = [0, 1, 2, 3], axles = [0, 1];
     // the right wheel of an axle runs over the same road a little later: the same noise, 7 ms behind
     this.hiss = wheels.map(i => v('hiss_in', (i >> 1) * .5, BUS.fl + i, i & 1 ? LATE : 0)); this.roar = wheels.map(i => v('roar_in', (i >> 1) * .5, BUS.fl + i, i & 1 ? LATE : 0)); this.cave = wheels.map(i => v(`cav${i >> 1}_in`, 0, BUS.fl + i, i & 1 ? LATE : 0));
@@ -90,7 +91,7 @@ export class Road {
         const s = .44 * x[C.shake + i]; shake += s * s;
       }
       if (out) { this.oHiss[a].to(at, .5 * hiss * (a ? G.oHiss1 : G.oHiss0)); const g = a ? G.oRoar1 : G.oRoar0; this.oRoar[a].to(at, .5 * roar * g); this.oCave[a].to(at, .5 * cave * g); const w = a ? G.oWater1 : G.oWater0; this.oWash[0][a].to(at, w0 * w); this.oWash[1][a].to(at, w1 * w); this.oWash[2][a].to(at, w2 * w); this.oMud[a].to(at, zero(soft2 * OWN.mud)); this.oGrass[a].to(at, zero(soft2 * OWN.grass)); mudOut += soft2; }
-      this.hum(a, v * TREAD * (1 + .003 * n[4 + a]), at, .5 * tone, inn, out);
+      this.hum(a, v * this.treads * (1 + .003 * n[4 + a]), at, .5 * tone, inn, out);
     }
     this.at = (this.at + BLOCK) & 1023; shake = Math.sqrt(shake); if (inn) { this.tremble.to(at, zero(shake) * G.drum); this.drum.to(at, 2.2 * .8 * zero(shake) * G.drum); }
     // ---- tyres that slide: no squeal on the wet road, a dull tearing. Wheels that spin tear as well

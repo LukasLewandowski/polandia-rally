@@ -7,8 +7,9 @@
  *
  * The pages follow hud.phase. While one is open (ui.modal) the interface reads keyboard and gamepad itself and keeps the keys away from the game.
  */
+import { MODEL } from '../content/cars';
 import { STAGE } from '../content/stages';
-import { ABOUT, NAME } from './names';
+import { ABOUT, NAME, NUMBER, NUMBER_TWO } from './names';
 import './typeface.css';
 import './ui.css';
 import type { HudState, Phase, Settings } from '../types';
@@ -146,7 +147,7 @@ export class UI {
   // ---- somebody to race against: who shall it be, the search, the question when somebody was found in the middle of something else
   private onlinePage(): Page {
     const people = this.crowd(), rows = (): Item[] => { const n = this.count.looking; return [{ label: 'Random opponent', note: n ? `Against whoever else is looking, ${n.toLocaleString('en')} right now` : 'Against whoever else is looking', run: () => this.look() }, { label: 'A friend', note: 'You get a link, your friend opens it', run: () => { this.road(); this.on.friend!(this.touch); } }, { id: 'touch', label: 'Contact', note: means(this.touch), run: () => pick(Switch.turned(PLACES, this.touch, 1, true)), turn: d => pick(Switch.turned(PLACES, this.touch, d)), size: [1130, 116, 20] }, ...(talk ? [{ ...talk.item(true), size: [1130, 116, 0] as const }] : [])]; };
-    const pick = (t: Contact) => { saveContact(this.touch = t); way.set(t); }, way = new Switch(PLACES, pick), talk = this.voice && new VoiceEntry(this.voice); way.set(this.touch); const list = new List(rows(), 1130, 176, it => (it.id === 'touch' ? way.el : it.id ? talk!.el : discs('84', it.label === 'A friend' ? '17' : '?'))), page = this.side('online', h('header', '', h('h1', '', 'Race online'), people.el, h('p', 'touch', 'Driving needs a keyboard or a gamepad.')), list, () => this.close(), [], [this.made, ...this.full()]); list.el.classList.add('roads'); page.el.querySelector('.hints')!.append(this.backHint()); page.live = () => { people.live(); talk?.live(); list.set(rows()); }; page.live(this.last!); return page;
+    const pick = (t: Contact) => { saveContact(this.touch = t); way.set(t); }, way = new Switch(PLACES, pick), talk = this.voice && new VoiceEntry(this.voice); way.set(this.touch); const list = new List(rows(), 1130, 176, it => (it.id === 'touch' ? way.el : it.id ? talk!.el : discs(NUMBER, it.label === 'A friend' ? '17' : '?'))), page = this.side('online', h('header', '', h('h1', '', 'Race online'), people.el, h('p', 'touch', 'Driving needs a keyboard or a gamepad.')), list, () => this.close(), [], [this.made, ...this.full()]); list.el.classList.add('roads'); page.el.querySelector('.hints')!.append(this.backHint()); page.live = () => { people.live(); talk?.live(); list.set(rows()); }; page.live(this.last!); return page;
   }
   /** The page of the search; it begins when there is none yet. */
   private look() {
@@ -164,7 +165,7 @@ export class UI {
   private ask() {
     const S = this.seek!, v = S.view, who = v.name, bar = new Rest(), mark = new Mark(), marked = new Flag(mark.el, 'on'), title = new Txt(), text = new Txt(), a = h('h1'), b = h('p'); a.append(fitted(h('bdi', '', who), who, 1.04, 9), h('br'), title.node); b.append(text.node); if (this.asks) this.drop(this.asks);
     const stopped = this.phase === 'pause' && performance.now() - this.at < 500, end = () => { this.asks = null; this.drop(page); }, on = () => { end(); if (stopped && this.phase === 'pause') this.on.resume(); }, is = () => (v.state === 'found' ? 'asks' : v.state === 'off' ? 'silent' : 'lost'), items = (): Item[] => ({ asks: [{ label: 'Race now', run: () => { end(); this.look(); S.yes(); } }, { label: 'Not now', run: () => { S.stop(); on(); } }], lost: [{ label: 'Go on', run: on }, { label: 'Stop looking', run: () => { S.stop(); on(); } }], silent: [{ label: 'Look again', run: () => { end(); this.look(); } }, { label: 'Not now', run: end }] })[is()];
-    const list = new List(items()), page: Page = this.side('asked', h('header', '', h('b', 'number his', v.side ? '84' : '17'), a, b, mark.el, bar.el), list, () => items()[1].run()); page.live = () => {
+    const list = new List(items()), page: Page = this.side('asked', h('header', '', h('b', 'number his', v.side ? NUMBER : NUMBER_TWO), a, b, mark.el, bar.el), list, () => items()[1].run()); page.live = () => {
       const k = is(); if (k !== 'asks' && v.state === 'go') return; if (list.set(items())) this.guard = performance.now() + 500; page.el.dataset.is = k; title.set(k === 'asks' ? 'wants to race you' : k === 'lost' ? 'has gone again' : 'wanted to race you'); text.set(k === 'asks' ? (this.phase === 'pause' ? 'The stage stands still until you have decided.' : 'You have been looking for an opponent.') : k === 'lost' ? 'The search goes on.' : 'Nobody has answered here, so the search has ended.'); bar.set(k === 'asks' ? v.left : 0); const both = agreed(this.touch, v); marked.set(k === 'asks' && !!both && both !== 'auto'); mark.set(both === 'on'); };
     this.asks = page; page.live(this.last!); this.guard = performance.now() + 800; this.open(page);                                  // the hand is still on the handbrake
   }
@@ -214,7 +215,7 @@ export class UI {
   /** first = in front of the first start, else somebody only changes the name */
   private entryPage(first: boolean, then?: () => void, text?: string): Page {
     if (first) this.guard = performance.now() + 500;                                                    // a second, impatient Enter must not open the page of the author
-    return new EntryForm(this.driver, first, [['Car', 'VARG R4'], ['Stage', this.way || STAGE.texts.number], ['Road', STAGE.texts.surface]], { text: text ?? (this.race ? 'Ready' : undefined), save: name => { this.driver = { ...this.driver, name, entered: true }; if (!this.test) saveDriver(this.driver); this.race?.called(name); }, go: () => { if (then) { this.close(); then(); return; } if (first && !this.race) { this.on.start(); return; } this.close(); if (first) this.race!.ready(true); }, back: () => this.close() }, this.el.dataset.input !== 'touch', this.scores.any ? () => this.scores.remove(this.driver.id) : undefined);
+    return new EntryForm(this.driver, first, [['Car', MODEL.texts.name], ['Stage', this.way || STAGE.texts.number], ['Road', STAGE.texts.surface]], { text: text ?? (this.race ? 'Ready' : undefined), save: name => { this.driver = { ...this.driver, name, entered: true }; if (!this.test) saveDriver(this.driver); this.race?.called(name); }, go: () => { if (then) { this.close(); then(); return; } if (first && !this.race) { this.on.start(); return; } this.close(); if (first) this.race!.ready(true); }, back: () => this.close() }, this.el.dataset.input !== 'touch', this.scores.any ? () => this.scores.remove(this.driver.id) : undefined);
   }
   private pausePage(s: HudState): Page {
     const people = this.crowd(), items = (): Item[] => { const v = this.seek?.view, on = !!v && seeks(v); return [{ label: 'Continue', run: () => this.on.resume() }, { label: 'Restart stage', run: () => this.on.restart() }, ...(on ? [{ label: 'Stop looking', note: waited(v.time), run: () => this.seek!.stop() }] : []), { label: 'Settings', run: () => this.open(this.settingsPage()) }, { label: 'Controls', run: () => this.open(this.controls()) }, { label: 'Leave stage', run: () => this.on.menu() }]; }, list = new List(items());

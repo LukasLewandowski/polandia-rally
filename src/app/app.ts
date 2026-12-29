@@ -166,7 +166,7 @@ export class App {
         session.wide = undefined; return Track.last = track;
       });
       this.scene = new Scene(this.gpu, this.canvas, this.track, p, { w: p.w, h: p.h });
-      if (p.car) this.scene.R.car.car.folder = p.car;
+      if (p.carfiles) this.scene.R.car.car.folder = p.carfiles;
     }
     const S = this.scene, track = this.track;
     if (this.ui) { this.ui.setTrack(...track.centreLine); this.ui.board = () => fingerprint(track); }

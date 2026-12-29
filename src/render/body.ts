@@ -106,8 +106,8 @@ export class DriverBody {
   // ---------------------------------------------------------------- what he wants
   /** Seconds until the gearbox will want the next gear, as a driver feels it coming: from the revs, how fast they change, and how the car speeds up or slows down. */
   private soon(s: CarState): number {
-    const g = s.gear, T = CAR.top, r = this.rate; if (g < 1) return 9; const low = g > 1 ? s.rpm * T[g - 1] / T[g - 2] : 9e9, from = s.brake > .15 ? 6900 : s.throttle > .5 ? 5000 : 4700, up = Math.max(r.rpm, r.pull * 8200 / T[g - 1]), down = g > 1 ? Math.min(r.low, r.pull * 8200 / T[g - 2]) : 0; let t = g === 1 && s.throttle > .05 ? .9 : 9;
-    if (g < 6 && s.throttle > .4 && s.brake < .1 && s.rpm > 4500) t = Math.min(t, s.rpm > 7600 ? 0 : up > 200 ? (7650 - s.rpm) / up : 9); if (g > 1 && s.speed > 3 && s.rpm < 6900) t = Math.min(t, low < from ? 0 : down < -200 ? (low - from) / -down : 9); return t;
+    const g = s.gear, T = CAR.top, A = CAR.auto, r = this.rate; if (g < 1) return 9; const low = g > 1 ? s.rpm * T[g - 1] / T[g - 2] : 9e9, from = s.brake > .15 ? A.brake : s.throttle > .5 ? A.power - 300 : A.roll, up = Math.max(r.rpm, r.pull * CAR.topRpm / T[g - 1]), down = g > 1 ? Math.min(r.low, r.pull * CAR.topRpm / T[g - 2]) : 0; let t = g === 1 && s.throttle > .05 ? .9 : 9;
+    if (g < T.length && s.throttle > .4 && s.brake < .1 && s.rpm > 4500) t = Math.min(t, s.rpm > A.up - 50 ? 0 : up > 200 ? (A.up - s.rpm) / up : 9); if (g > 1 && s.speed > 3 && s.rpm < A.brake) t = Math.min(t, low < from ? 0 : down < -200 ? (low - from) / -down : 9); return t;
   }
   private send(to: Hold, dt: number) {
     const g = this.go, a = this.in1, b = this.in2, now = this.grab(to, a[0], a[1], a[2]), then = this.grab(to, b[0], b[1], b[2]), p = sub(this.at.w, now.w), q = angle(times(this.at.r, flip(now.r))), k = this.gap > 1e-5 ? 1 / this.gap : 0;

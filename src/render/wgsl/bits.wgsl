@@ -171,9 +171,8 @@ fn start(t: Throw, h: u32, jet: u32) -> Start {
 }
 
 fn turned(v: vec3f, axis: vec3f, a: f32) -> vec3f { let c = cos(a); return v * c + cross(axis, v) * sin(a) + axis * (dot(axis, v) * (1 - c)); }
-const WHITE = vec3f(.50, .495, .475); const BLUE = vec3f(.014, .018, .060); const RED = vec3f(.27, .011, .013); const DIRT = vec3f(.047, .036, .026); const BLACK = vec3f(.027, .027, .028);
-/** White, blue and red of the second livery (paint.ts). */
-const GREEN = vec3f(.0036, .050, .0225); const YELLOW = vec3f(.45, .245, .010); const CREAM = vec3f(.52, .49, .405);
+const DIRT = vec3f(.047, .036, .026); const BLACK = vec3f(.027, .027, .028);
+// OWN_… and HIS_BODY, _REAR, _STRIPES: colours of the two liveries (bits.ts)
 /** Colour of a piece and how rough it is. */
 fn stuff(t: Throw, h: u32, size: f32, his: bool) -> vec4f {
   let r = rnd(h, 40u); let own = .78 + .3 * rnd(h, 41u); let m = rnd(h, 42u);
@@ -182,7 +181,7 @@ fn stuff(t: Throw, h: u32, size: f32, his: bool) -> vec4f {
     case DROP: { return vec4f(1, 1, 1, .1); }
     case SHARD: { return vec4f(t.tint, .1); }
     case PAINT, PLASTIC: { if (r < t.tint.z + .2 * smoothstep(.02, .05, size)) {   // more of the large shards are black, they come from behind the painted shell
-      return vec4f(BLACK * own, .5); } let q = (r - t.tint.z) / (1 - t.tint.z); let c = select(select(select(RED, CREAM, his), select(BLUE, YELLOW, his), q < t.tint.x + t.tint.y), select(WHITE, GREEN, his), q < t.tint.x); return vec4f(mix(c * own, DIRT, .35 * m * m), .34); }
+      return vec4f(BLACK * own, .5); } let q = (r - t.tint.z) / (1 - t.tint.z); let c = select(select(select(OWN_STRIPES, HIS_STRIPES, his), select(OWN_REAR, HIS_REAR, his), q < t.tint.x + t.tint.y), select(OWN_BODY, HIS_BODY, his), q < t.tint.x); return vec4f(mix(c * own, DIRT, .35 * m * m), .34); }
     case SPLINTER: { return vec4f(mix(vec3f(.38, .26, .135), vec3f(.21, .125, .065), m) * own, .6); }
     case BARK: { return vec4f(mix(vec3f(.095, .074, .058), vec3f(.045, .036, .031), m) * own, .7); }
     case CLOD: { return vec4f(DIRT * (.6 + .7 * r), .75); }

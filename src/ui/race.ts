@@ -1,4 +1,5 @@
 /** What an online race adds to the interface: the other one on the loading screen, the start list in the room and in front of a full one, the opponent on the instruments, the result and the question whether both want to race again. */
+import { MODEL } from '../content/cars';
 import { STAGE } from '../content/stages';
 import type { RaceView } from '../game/race';
 import type { LinkState } from '../net/link';
@@ -33,7 +34,7 @@ export interface RaceDesk {
   ready(on: boolean): void; /** out of the race, back to the room */ lobby(): void; /** out of the room, back to the game for one */ leave(): void; called(name: string): void;
 }
 /** Start numbers by side, the same as on the cars (src/render/paint.ts). */
-export const NUMBERS = [84, 17];
+export const NUMBERS = [MODEL.livery.number, MODEL.rival.number];
 /** The one who drives against us, or has driven in the last race. */
 export const nameOf = (v: RaceView) => v.rival || v.name || 'Your opponent';
 /** The one who is in the room now, or comes. */

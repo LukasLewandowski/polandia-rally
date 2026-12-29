@@ -1,9 +1,10 @@
 /** Addresses that lead to another page of the game without changing stage or car. */
 import { meant, type Kind } from './choice.ts';
+import { CARS, MODEL } from './cars.ts';
 import { STAGE, STAGES } from './stages.ts';
 
 /** what this page drives, and what it could */
-const ALL: [Kind, { id: string }, readonly { id: string }[]][] = [['stage', STAGE, STAGES]];
+const ALL: [Kind, { id: string }, readonly { id: string }[]][] = [['stage', STAGE, STAGES], ['car', MODEL, CARS]];
 
 /** This page without its parameters, but with these: "race=ABC234&side=1". Stage and car stand in it only when they would not be the same without a word, so the address of the first ones stays short. A friend has another memory, so a race always says what is not the first one. */
 export function addressOf(search = ''): string {

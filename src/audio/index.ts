@@ -10,6 +10,7 @@
  * A replay needs nothing more: the clock of the car (car.t) tells when it is held, when it winds (both silent) and when it runs in slow motion (everything gets slower and deeper together). */
 import type { CarEvent, CarState, Weather } from '../types.ts';
 import type { DamageNow } from '../damage/types.ts';
+import { MODEL } from '../content/cars.ts';
 import { loadPack, parsePack } from '../core/pack.ts';
 import { type Clips, unpackClips } from './clips.ts';
 import { BEEPS, C as COL, Controls, type AudioView } from './controls.ts';
@@ -25,7 +26,7 @@ export type BeepKind = keyof typeof BEEPS;
 
 /** Reads audio.pack into plain arrays. */
 export async function loadSound(url: string, onProgress?: (part: number) => void, bytes?: Uint8Array): Promise<SoundData> {
-  const p = bytes ? parsePack<SoundMeta>(bytes, url) : await loadPack<SoundMeta>(url, onProgress ? (n, all) => onProgress(all ? n / all : 0) : undefined), arrays: SoundArrays = {}; await Promise.all(Object.keys(p.entries).map(async k => { arrays[k] = { shape: p.shape(k), data: await p.get(k) as Float32Array }; })); return { meta: p.meta, arrays };
+  const p = bytes ? parsePack<SoundMeta>(bytes, url) : await loadPack<SoundMeta>(url, onProgress ? (n, all) => onProgress(all ? n / all : 0) : undefined), arrays: SoundArrays = {}; await Promise.all(Object.keys(p.entries).map(async k => { arrays[k] = { shape: p.shape(k), data: await p.get(k) as Float32Array }; })); return { meta: p.meta, arrays, engine: MODEL.sound };
 }
 /** Reads crash.pack or bang.pack. The browser decodes Opus without a click, too. */
 export const loadClips = (bytes: Uint8Array): Promise<Clips> => unpackClips(bytes, async ogg => (await new OfflineAudioContext(1, 1, SR).decodeAudioData(ogg.slice().buffer as ArrayBuffer)).getChannelData(0));

@@ -9,7 +9,7 @@ import { AUTHOR, LOGO } from './author';
 import { h, markup } from './dom';
 import type { Driver } from './driver';
 import { Letters } from './letters';
-import { FULL } from './names';
+import { FULL, NUMBER } from './names';
 import { paper } from './paper';
 import { sign } from './sign';
 import { hint, type Nav } from './widgets';
@@ -29,7 +29,7 @@ export class EntryForm {
   constructor(private driver: Driver, readonly first: boolean, about: [string, string][], private on: EntryEvents, private typing: boolean, /** takes the runs of this browser out of the table of the world; missing = there are none */ private wipe?: () => Promise<boolean>) {
     paper(document.documentElement); this.asks = first && AUTHOR.ask; this.field = new Letters(driver.entered ? driver.name : '', driver.name, () => this.check());
     this.field.refused = () => { this.rule.classList.remove('bad'); void this.rule.offsetWidth; this.rule.classList.add('bad'); this.shown = performance.now(); };
-    const sheet = h('div', 'paper form', h('header', '', h('div', '', h('h2', '', 'Entry form'), h('p', '', FULL)), h('span', 'box', '84')), h('p', 'th', 'Name on the time card'), this.field.el, this.rule, h('div', 'foot', ...about.map(([a, b]) => h('div', '', h('small', '', a), h('b', '', b)))), h('div', 'stamp', 'Accepted'));
+    const sheet = h('div', 'paper form', h('header', '', h('div', '', h('h2', '', 'Entry form'), h('p', '', FULL)), h('span', 'box', NUMBER)), h('p', 'th', 'Name on the time card'), this.field.el, this.rule, h('div', 'foot', ...about.map(([a, b]) => h('div', '', h('small', '', a), h('b', '', b)))), h('div', 'stamp', 'Accepted'));
     if (first) this.wipe = undefined; this.quiet.type = 'button'; this.quiet.addEventListener('click', () => { if (this.wipe) void this.remove(this.wipe); }); this.quiet.addEventListener('pointermove', () => this.select(2)); this.quiet.hidden = !this.wipe;
     this.go = this.big(); this.el = h('section', 'page side entry', sheet, this.go, this.quiet, this.keys); this.select(1); this.hints();
   }

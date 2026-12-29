@@ -1,4 +1,5 @@
 /** The rows of the settings page, and the place where the settings are kept between visits. */
+import { MODEL } from '../content/cars';
 import { DEFAULT_SETTINGS, type Settings } from '../types';
 import { clamp } from './format';
 import { VOICE_ROWS } from './voice_rows';
@@ -33,7 +34,7 @@ export const ROWS: Row[] = [
   scale('grain', 'Film grain', 0, 1, .1, percent, 'Grain of the film stock.'),
   scale('fov', 'Field of view', 50, 90, 2, v => v + '°', 'The camera of the film has 66°.'),
   scale('cameraShake', 'Camera shake', 0, 1, .1, percent, 'The camera is bolted to the roll cage.'),
-  choice('gearbox', 'Gearbox', [['auto', 'Automatic'], ['manual', 'Manual']], 'Six gears. Manual: you change them yourself.', 'Driving'),
+  choice('gearbox', 'Gearbox', [['auto', 'Automatic'], ['manual', 'Manual']], `${['One gear', 'Two gears', 'Three gears', 'Four gears', 'Five gears', 'Six gears'][MODEL.physics.top.length - 1]}. Manual: you change them yourself.`, 'Driving'),
   scale('steeringHelp', 'Steering help', 0, 1, .1, percent, 'Helps to catch a slide. Off is for wheels and brave people.'),
   choice('units', 'Units', [['km/h', 'km/h'], ['mph', 'mph']], 'Speed and distance.'),
   choice('ghost', 'Ghost', [[true, 'On'], [false, 'Off']], 'Your best run drives along as a car of light.'),

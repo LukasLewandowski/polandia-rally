@@ -7,6 +7,7 @@
  *
  * Emission = sRGB → linear of the canvas × DASH_EMISSION (film units). Black is the bare glass.
  */
+import { MODEL } from '../content/cars';
 import type { CarState, HudState } from '../types';
 import { DASH_BASELINE, DASH_FONT } from './dashfont';
 import { delta, clock } from './format';
@@ -17,8 +18,8 @@ export const DASH_EMISSION = 1.3;
 /** The ten shift lights above the screen: linear colour × strength as in the film. They are lamps of their own on the bezel, not part of the canvas. */
 export const LED_GREEN = [.032, 1.6, .096], LED_AMBER = [1.8, .576, .018], LED_RED = [2.2, .033, .011];
 export const ledColor = (i: number) => i < 5 ? LED_GREEN : i > 7 ? LED_RED : LED_AMBER;
-/** How many of the ten lights are on: number i lights up above 5200 + 260 · i rpm. */
-export const ledsOn = (rpm: number) => Math.max(0, Math.min(10, Math.ceil((rpm - 5200) / 260)));
+/** How many of the ten lights are on: number i lights up above lights.from + lights.step · i rpm (src/content/cars.ts). */
+export const ledsOn = (rpm: number) => Math.max(0, Math.min(10, Math.ceil((rpm - MODEL.lights.from) / MODEL.lights.step)));
 
 const W = 1024, H = 518, K = W / .088, X0 = -.044, Y1 = -.0042 + .02225;                                // metres → pixels: x to the right from X0, y down from Y1
 const BRIGHT = '#e7f3ff', DIM = '#576570', DARK = '#000';                                               // LcdWhite (.80 .90 1.0) and LcdDim (.35 .48 .60) × .35 / 1.3, sRGB encoded

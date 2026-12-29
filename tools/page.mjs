@@ -1,7 +1,7 @@
 // A page of the game in a test browser (browser.mjs), for bench.mjs, drive.mjs and compare.mjs.
 export { openBrowser } from './browser.mjs';
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
-/** a=b c=d of the command line as an object; words without "=" and addresses are in `_`. "more=&car=car_dummy" adds to the address of the page. */
+/** a=b c=d of the command line as an object; words without "=" and addresses are in `_`. "more=&carfiles=car_dummy" adds to the address of the page. */
 export function options(argv = process.argv.slice(2)) { const o = { _: [] }; for (const a of argv) { const i = a.indexOf('='); if (i > 0 && !a.startsWith('/')) o[a.slice(0, i)] = a.slice(i + 1); else o._.push(a); } return o; }
 /** Opens an address of the running server and waits until the page is ready. Warnings and errors of the console are collected in `log`. */
 export async function openPage(b, url, { w = 1920, h = 1080, dpr = 1, base = process.env.BASE || 'http://localhost:5199/', limit = 180, quiet = false, before = null } = {}) {

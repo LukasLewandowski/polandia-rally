@@ -6,6 +6,7 @@
  * World and mirror use the lists that were made for the last picture: if they waited for the new ones, the graphics card could not begin with the world before the shadows are done, and that costs more than everything else here.
  */
 import { bufferOf, shader, target } from '../core/gpu';
+import { MODEL } from '../content/cars';
 import type { Loader } from '../core/loader';
 import type { DamageNow } from '../damage/types';
 import { KIND, LAND_U, LAND_V, MOST_SITES, MOST_THROWS, SURVEY, THROW, Throws } from '../fx/throws';
@@ -15,6 +16,9 @@ import { DEPTH, HDR, VIEW_BYTES, depthState, entry, layoutOf } from './layouts';
 import type { FrameInput, WorldPart, WorldView } from './parts';
 import type { Renderer } from './renderer';
 import { SHARED_GROUND } from './shared';
+
+/** Colours of the two liveries, for flakes of paint. */
+const FLAKES = ([['OWN', MODEL.livery], ['HIS', MODEL.rival]] as const).flatMap(([who, q]) => ['BODY', 'REAR', 'STRIPES'].map((what, i) => `const ${who}_${what} = vec3f(${q.flakes[i].join(', ')});`)).join(' ');
 import code from './wgsl/bits.wgsl?raw';
 
 /** Most bits and throws of a picture (the newest win), surveys of the ground on the graphics card and new ones per picture. Farther away than FAR metres nothing is drawn, after GLOW seconds no spark glows, after AIR seconds everything lies. */
@@ -41,7 +45,7 @@ export class Bits implements WorldPart {
     const two = <T>(f: (k: number) => T) => [0, 1].map(f); this.made = two(() => buf('bits, places', MOST * BIT, U.STORAGE)); this.lists = two(() => buf('bits, lists', MOST * 16, U.STORAGE)); this.args = two(() => bufferOf(d, new Uint32Array([CORNERS, 0, 0, 0, CORNERS, 0, 0, 0, 6, 0, 0, 0, 6, 0, 0, 0]), U.STORAGE | U.INDIRECT, 'bits, draws')); this.none = target(d, { w: 1, h: 1, format: DEPTH, label: 'bits, no depth' }); this.air = target(d, { w: 1, h: 1, format: HDR, label: 'bits, no mist' });
     const move = layoutOf(R.gpu, 'bits move', [uni(0, false, 4), sto(1, 4), sto(2, 4), sto(3, 4), rw(4), rw(5), rw(6)]); this.moveGroup = two(s => d.createBindGroup({ label: 'bits move', layout: move, entries: [this.uniform, this.thrown, this.shown, this.land, this.made[s], this.lists[s], this.args[s]].map((q, k) => b(k, q)) }));
     this.layout = layoutOf(R.gpu, 'bits draw', [uni(0, false, 3), sto(1, 3), sto(2, 1), tex(3, 'depth', '2d', 2), tex(4, 'depth', '2d', 2), tex(5, 'float', '2d', 1), tex(6, 'float', '2d', 1)]); this.lie = this.groups(0, this.none, this.none); this.shaded = this.groups(3, this.none, this.none); this.mirrored = this.groups(2, this.none, this.none);
-    const module = shader(d, `${SHARED_GROUND}\nconst LAND_U = ${LAND_U}u; const LAND_V = ${LAND_V}u;\n${code}`, 'bits'), layout = d.createPipelineLayout({ bindGroupLayouts: [R.frameLayout, R.aroundLayout, this.layout] });
+    const module = shader(d, `${SHARED_GROUND}\nconst LAND_U = ${LAND_U}u; const LAND_V = ${LAND_V}u;\n${FLAKES}\n${code}`, 'bits'), layout = d.createPipelineLayout({ bindGroupLayouts: [R.frameLayout, R.aroundLayout, this.layout] });
     const draw = (name: string, blend: GPUBlendState | undefined, writeMask: number, depthStencil?: GPUDepthStencilState) => d.createRenderPipelineAsync({ label: `bits ${name}`, layout, vertex: { module, entryPoint: `${name}_vs` }, fragment: { module, entryPoint: `${name}_fs`, targets: [{ format: HDR, writeMask, ...(blend ? { blend } : {}) }] }, ...(depthStencil ? { depthStencil } : {}) });
     const sum: GPUBlendComponent = { srcFactor: 'one', dstFactor: 'one' }, dim: GPUBlendComponent = { srcFactor: 'zero', dstFactor: 'src-alpha' }, over: GPUBlendComponent = { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' };
     const compute = (entryPoint: string) => d.createComputePipelineAsync({ label: entryPoint, layout: d.createPipelineLayout({ bindGroupLayouts: [R.frameLayout, move] }), compute: { module, entryPoint } });
