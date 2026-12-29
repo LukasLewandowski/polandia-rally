@@ -31,13 +31,18 @@ export function plantCode(kind: GroundKind, shade: string): string {
     ['let c = b.rgb * i.tone;', 'let rime = i.misc.w; q.g *= mix(.5, .12, step(.01, rime)); let grey = dot(b.rgb, vec3f(.3, .6, .1)); var c = mix(mix(b.rgb, vec3f(grey) * vec3f(.62, .80, .74), .62), vec3f(.105, .085, .070) + .5 * vec3f(.80, .83, .88), step(.01, rime)) * i.tone; let fresh = noise4(floor(i.uv * vec2f(37, 61)) + floor(i.rect.xy), 0u).x; c = mix(c, vec3f(.80, .83, .88), mix(.97, .55, step(.01, rime)) * (.22 + .78 * smoothstep(-.30, .22, n.z + (fresh - .5) * .6)));']);
 }
 /** What the wheels throw (src/fx): birth, light, movement, drawing, and what falls from the sky. Dust and powder live longer than spray, spread wider and have a colour; the drops are flakes. */
+// a drop is a stroke of light, a flake is not: with the full way of a picture both flakes and thrown snow look like scratches in the film. So they are drawn short, with soft ends
+const SOFT: [string, string][] = [
+  ['let l = length(way); let e = select(vec2f(1, 0), way / max(l, 1e-4), l > .01); let hl = l * .5; let hw = s.a.w;', 'let far = length(way); let e = select(vec2f(1, 0), way / max(far, 1e-4), far > .01); let hw = s.a.w; let l = min(far * .4, X.size.y * .0016 + 3 * hw); let hl = l * .5;'],
+  ['c = c * c * (3 - 2 * c);', 'c = c * c * (3 - 2 * c); c *= 1 - .8 * sat(abs(i.at.x) / (i.size.x + i.size.y));'],
+];
 export function fxCode(kind: GroundKind, t: { birth: string; move: string; draw: string; rain: string }) {
   if (kind === 'tarmac') return t; const snow = kind === 'snow', tint = snow ? 'vec3f(1)' : 'mix(vec3f(.92, .74, .53), vec3f(.80, .74, .66), sat(F.rain * 3))', bits = snow ? 'vec3f(.78, .81, .86) * (.75 + .25 * roll())' : 'mix(vec3f(.115, .082, .054), vec3f(.20, .175, .145), roll()) * mix(1, .55, sat(F.rain * 3))', life = snow ? '3.4' : 'select(4.2, 2.6, F.rain > .3)';
   return {
     birth: swap(t.birth, ['p.kind = J.kind; p.life = 2.6;', `p.kind = J.kind; p.life = ${life};`], ['r = clamp(.0026 * exp(.62 * gauss()), .0011, .013);', snow ? 'r = clamp(.0030 * exp(.55 * gauss()), .0012, .009);' : 'r = clamp(.0032 * exp(.62 * gauss()), .0012, .014);']),
     move: swap(t.move, ['var r = .050 + .19 * sqrt(a);', 'var r = .060 + .34 * sqrt(a);'], ['exp(-a / 1.1)', 'exp(-a / 2.8) * mix(.34, 1, smoothstep(.05, .5, a))'], ['select(vec3f(1), vec3f(.10, .095, .09), m.kind == 16u)', `select(select(vec3f(1), ${tint}, m.kind == 10u), vec3f(.10, .095, .09), m.kind == 16u)`], ['var tint = vec3f(.055, .042, .030);', `var tint = ${bits};`], ['let c = air_light(s.p, rel, s.p.z - d.p.z, .72);', `let c = air_light(s.p, rel, s.p.z - d.p.z, .72) * ${snow ? '1.1' : 'vec3f(.62, .52, .40)'};`]),
-    draw: swap(t.draw, ['sun / sum.w), p) * tau, tau);', `sun / sum.w) * ${tint}, p) * tau, tau);`]),
-    rain: !snow ? t.rain : swap(t.rain, ['let r = .00058 * exp(.38 * gauss()); let fall = 9.65 - 10.3 * exp(-1200 * r);', 'let r = .0021 * exp(.32 * gauss()); let fall = .85 + .6 * roll();'], ['vec2f(gauss(), gauss()) * .25', 'vec2f(gauss(), gauss()) * .45'], ['min(hide * 6, .20)', 'min(hide * 2.4, .92)'], ['smoothstep(.35, 1.0, g.now.z)', 'smoothstep(.6, 1.8, g.now.z)']),
+    draw: swap(t.draw, ['sun / sum.w), p) * tau, tau);', `sun / sum.w) * ${tint}, p) * tau, tau);`], ...(snow ? SOFT : [])),
+    rain: !snow ? t.rain : swap(t.rain, ['let r = .00058 * exp(.38 * gauss()); let fall = 9.65 - 10.3 * exp(-1200 * r);', 'let r = .0021 * exp(.32 * gauss()); let fall = .85 + .6 * roll();'], ['vec2f(gauss(), gauss()) * .25', 'vec2f(gauss(), gauss()) * .45'], ['min(hide * 6, .20)', 'min(hide * 2.4, .92)'], ['smoothstep(.35, 1.0, g.now.z)', 'smoothstep(.6, 1.8, g.now.z)'], ['let l = length(way); let e = select(vec2f(0, 1), way / max(l, 1e-4), l > .01); let px = hs.x / (V.tanX * g.now.z);', 'let far = length(way); let e = select(vec2f(0, 1), way / max(far, 1e-4), far > .01); let px = hs.x / (V.tanX * g.now.z); let l = min(far * .4, X.size.y * .0016 + 3 * r * px);'], ['across * smoothstep(0, .35, along)', 'across * smoothstep(0, .8, along)']),
   };
 }
 /** Posts, signs, fences (props.wgsl). */

@@ -8,7 +8,7 @@ Nordskog, Vinterhei and Skyggedal are Trollvei, taken apart and put together alo
 | `?stage=vinterhei` | open moor, hardly a tree beside the road, a sun in the middle | bends of 150 to 320 m that flow into each other | 48 s |
 | `?stage=skyggedal` | narrow valley at dusk, 110 m down, rain, fog that gets thicker | four hairpins of 17 m, a dozen bends of 30 to 90 m | 86 s |
 
-Trollvei takes the same driver 57 s. The pictures: [Nordskog](pictures/nordskog_crest.jpg), [Vinterhei](pictures/vinterhei_view.jpg), [Skyggedal](pictures/skyggedal_hairpin.jpg).
+Trollvei takes the same driver 57 s. The pictures: [Nordskog](pictures/gravel_mud.jpg), [Vinterhei](pictures/snow_far.jpg), [Skyggedal](pictures/skyggedal_hairpin.jpg).
 
 ## Making them
 
