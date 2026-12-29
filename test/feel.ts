@@ -3,17 +3,18 @@
  *    node test/feel.ts                         100 runs of each level at the normal help
  *    node test/feel.ts n=30 help=0,.5,1        fewer runs, three settings of the steering help
  *    node test/feel.ts level=never list=1      one level, a line for every run
+ *    RALLY_STAGE=nordskog node test/feel.ts road=own   on the road of that stage; without road=own it is Trollvei with the ground of that stage
  *    … fps=30 jitter=.5 · gearbox=manual · jobs=6 · out=file.json · set=p.tarmac.mu:1.05,h.rate:3 (numbers of params.ts for this test only)
  */
 // @ts-nocheck – runs in Node, and the project does without the types of Node
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import fs from 'node:fs';
-import { loadTrack } from './physics.lib.ts';
+import { loadStage, loadTrack } from './physics.lib.ts';
 import { change, LEVELS, play, Road } from './feel.people.ts';
 
 
 if (!isMainThread) {
-  const { o } = workerData; change(o.set); const track = await loadTrack(), road = new Road(track);
+  const { o } = workerData; change(o.set); const track = await (o.road === 'own' ? loadStage() : loadTrack()), road = new Road(track);
   parentPort!.on('message', (m: any) => { if (!m) process.exit(0); parentPort!.postMessage({ ...play(track, road, LEVELS.find(l => l.name === m.level)!, m.seed, { help: m.help, fps: +(o.fps || 60), jitter: +(o.jitter || 0), gearbox: o.gearbox }), help: m.help }); }); parentPort!.postMessage(null);
 } else {
   const o: any = {}; for (const a of process.argv.slice(2)) { const i = a.indexOf('='); o[a.slice(0, i)] = a.slice(i + 1); } const n = +(o.n || 100), helps = (o.help || '.5').split(',').map(Number), names = o.level ? o.level.split(',') : LEVELS.map(l => l.name), jobs = +(o.jobs || 5), first = +(o.seed || 1), todo: any[] = [], rows: any[] = [], t0 = Date.now();

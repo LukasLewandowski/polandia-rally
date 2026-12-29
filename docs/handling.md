@@ -19,7 +19,24 @@ All of them take `set=h.catch:.5,p.tarmac.mu:.9` to try other numbers of `HANDS`
 
 ## Before and after
 
-Two rounds. The first one made slides possible, the second one gave more grip and made brake and handbrake help.
+Three rounds. The first one made slides possible, the second one gave more grip on tarmac and made brake and handbrake help, the third one gave more grip on gravel and snow.
+
+### Third round: grip on gravel and snow
+
+A player said again: too easy to fly off the road. On Walim that was no longer so, but the second round had left gravel and snow as they were. Measured on the road of each stage itself (`RALLY_STAGE=nordskog node test/feel.ts road=own n=24`), VARG, help .5, 24 people per line:
+
+| stage | people | middle time | resets | beside the road |
+|---|---|---|---|---|
+| Stańczyki, gravel | never played | 76 → 64 s | .3 → .1 | 169 → 44 m |
+| | sometimes | 79 → 57 s | 1.0 → .1 | 243 → 55 m |
+| | good | 85 → 64 s | 1.4 → .9 | 233 → 90 m |
+| Jakuszyce, snow | never played | 119 → 94 s | .5 → .3 | 722 → 506 m |
+| | sometimes | 120 → 93 s | .9 → .8 | 836 → 487 m |
+| | good | 123 → 94 s | 1.3 → 1.3 | 728 → 411 m |
+
+`tarmac.mu` of the VARG went from .74 to .89 on gravel and from .46 to .55 on snow, `dirt` and `soft` with it, and so did what the hands believe (`sideMost`, `laneMost`, `laneFull`) and what the computer dares (`ai`). The other cars follow by their `grip`. Snow stops there because it has to stay below half the grip of tarmac (`grounds.test.ts`). These people judge a bend as if it were tarmac, so they are too fast on snow; somebody who learns the ground does better than the table.
+
+Tarmac was not touched. On Sto Zakrętów beginners still spend 235 m beside the road and need 2 resets, the others 92 and 32 m: that is the road with its hairpins.
 
 ### Second round: grip on tarmac, brake and handbrake
 
