@@ -18,9 +18,17 @@ const DRY: [string, string][] = [
   ['let foam = tyre.y *', 'let foam = 0 * tyre.y *'],
   ['let wet = sat(.6 + i.a.x * 60);', 'let wet = 0.0;'], ['let w = on * (film_share(k, r, .02) + .04);', 'let w = on * .25 * film_share(k, r, .02);'],
 ];
+/** Mud: gravel whose fines have drunk all they can. Dark and glossy, hardly a stone looks out, the scan of stony mud shows nearly everywhere. */
+const MUD: [string, string][] = [
+  ['const FINES = vec3f(.300, .232, .160); const FINES_DARK = vec3f(.172, .124, .080);', 'const FINES = vec3f(.215, .152, .098); const FINES_DARK = vec3f(.120, .080, .050);'],
+  ['grain * .62)', 'grain * .22)'], ['(.30 + .30 * deep) * (1 - .45 * worn)', '(.58 + .30 * deep) * (1 - .25 * worn)'], ['ms * mix(.95, .42, worn)', 'ms * mix(1.25, .75, worn)'],
+  ['many * .85,', 'many * .14,'], ['let big = many *', 'let big = .22 * many *'],
+  ['u.coat = soak * mix(.05 + .17 * worn * worn, .05, stony)', 'u.coat = soak * mix(.24 + .34 * worn, .08, stony)'], ['mix(.40, .24, worn)', 'mix(.30, .15, worn)'],
+  ['mix(vec3f(.205, .172, .134), vec3f(.235, .196, .152)', 'mix(vec3f(.150, .108, .072), vec3f(.170, .124, .084)'],
+];
 /** Helpers, road and land. */
 export function groundCode(kind: GroundKind, t: GroundTexts): string[] {
-  if (kind === 'tarmac') return [t.common, t.road, t.land]; if (kind === 'dry') return [t.common, swap(t.road, ...DRY), t.land]; const road = without(t.road, 'road_ground', 'road_simple'); if (kind === 'gravel') return [t.common, road, t.roadGravel, t.land];
+  if (kind === 'tarmac') return [t.common, t.road, t.land]; if (kind === 'dry') return [t.common, swap(t.road, ...DRY), t.land]; const road = without(t.road, 'road_ground', 'road_simple'); if (kind === 'gravel') return [t.common, road, t.roadGravel, t.land]; if (kind === 'mud') return [t.common, road, swap(t.roadGravel, ...MUD), t.land];
   // the light on the land was baked with the grass and its small shadows; under snow only the large ones are left
   return [swap(t.common, ...OPEN), swap(road, ['sd, i.pix.xy, 0)', 'sd, i.pix.xy, 1.6)']), t.snow, t.roadSnow, swap(without(t.land, 'land_ground', 'land_color'), ['i.k.zw, i.pix.xy, 0)', 'i.k.zw, i.pix.xy, 1.6)']), t.landSnow];
 }
@@ -44,7 +52,7 @@ const SOFT: [string, string][] = [
   ['c = c * c * (3 - 2 * c);', 'c = c * c * (3 - 2 * c); c *= 1 - .8 * sat(abs(i.at.x) / (i.size.x + i.size.y));'],
 ];
 export function fxCode(kind: GroundKind, t: { birth: string; move: string; draw: string; rain: string }) {
-  if (paved(kind)) return t; const snow = kind === 'snow', tint = snow ? 'vec3f(1)' : 'mix(vec3f(.92, .74, .53), vec3f(.80, .74, .66), sat(F.rain * 3))', bits = snow ? 'vec3f(.78, .81, .86) * (.75 + .25 * roll())' : 'mix(vec3f(.115, .082, .054), vec3f(.20, .175, .145), roll()) * mix(1, .55, sat(F.rain * 3))', life = snow ? '3.4' : 'select(4.2, 2.6, F.rain > .3)';
+  if (paved(kind)) return t; const snow = kind === 'snow', mud = kind === 'mud', tint = snow ? 'vec3f(1)' : mud ? 'vec3f(.62, .53, .43)' : 'mix(vec3f(.92, .74, .53), vec3f(.80, .74, .66), sat(F.rain * 3))', bits = snow ? 'vec3f(.78, .81, .86) * (.75 + .25 * roll())' : mud ? 'mix(vec3f(.052, .035, .022), vec3f(.105, .074, .048), roll())' : 'mix(vec3f(.115, .082, .054), vec3f(.20, .175, .145), roll()) * mix(1, .55, sat(F.rain * 3))', life = snow ? '3.4' : mud ? '2.6' : 'select(4.2, 2.6, F.rain > .3)';
   return {
     birth: swap(t.birth, ['p.kind = J.kind; p.life = 2.6;', `p.kind = J.kind; p.life = ${life};`], ['r = clamp(.0026 * exp(.62 * gauss()), .0011, .013);', snow ? 'r = clamp(.0030 * exp(.55 * gauss()), .0012, .009);' : 'r = clamp(.0032 * exp(.62 * gauss()), .0012, .014);']),
     move: swap(t.move, ['var r = .050 + .19 * sqrt(a);', 'var r = .060 + .34 * sqrt(a);'], ['exp(-a / 1.1)', 'exp(-a / 2.8) * mix(.34, 1, smoothstep(.05, .5, a))'], ['select(vec3f(1), vec3f(.10, .095, .09), m.kind == 16u)', `select(select(vec3f(1), ${tint}, m.kind == 10u), vec3f(.10, .095, .09), m.kind == 16u)`], ['var tint = vec3f(.055, .042, .030);', `var tint = ${bits};`], ['let c = air_light(s.p, rel, s.p.z - d.p.z, .72);', `let c = air_light(s.p, rel, s.p.z - d.p.z, .72) * ${snow ? '1.1' : 'vec3f(.62, .52, .40)'};`]),
@@ -52,5 +60,7 @@ export function fxCode(kind: GroundKind, t: { birth: string; move: string; draw:
     rain: !snow ? t.rain : swap(t.rain, ['let r = .00058 * exp(.38 * gauss()); let fall = 9.65 - 10.3 * exp(-1200 * r);', 'let r = .0021 * exp(.32 * gauss()); let fall = .85 + .6 * roll();'], ['vec2f(gauss(), gauss()) * .25', 'vec2f(gauss(), gauss()) * .45'], ['min(hide * 6, .20)', 'min(hide * 2.4, .92)'], ['smoothstep(.35, 1.0, g.now.z)', 'smoothstep(.6, 1.8, g.now.z)'], ['let l = length(way); let e = select(vec2f(0, 1), way / max(l, 1e-4), l > .01); let px = hs.x / (V.tanX * g.now.z);', 'let far = length(way); let e = select(vec2f(0, 1), way / max(far, 1e-4), far > .01); let px = hs.x / (V.tanX * g.now.z); let l = min(far * .4, X.size.y * .0016 + 3 * r * px);'], ['across * smoothstep(0, .35, along)', 'across * smoothstep(0, .8, along)']),
   };
 }
+/** The sheet that a wheel tears out of a puddle (sheet.wgsl): brown in mud. */
+export const sheetOf = (kind: GroundKind, code: string): string => kind !== 'mud' ? code : swap(code, ['return vec4f(i.c * (a *', 'return vec4f(i.c * vec3f(.56, .45, .33) * (a *']);
 /** Posts, signs, fences (props.wgsl). */
 export function propsCode(kind: GroundKind, code: string): string { return kind !== 'snow' ? code : LIES + swap(code, ['s.rough = max(r.g, .12); s.metal = r.b; return s;', 's.rough = max(r.g, .12); s.metal = r.b; s.albedo = snow_lies(s.albedo, normalize(s.normal + N), i.rel + V.cam, 1); s.metal *= 1 - smoothstep(.38, .68, N.z); return s;']); }

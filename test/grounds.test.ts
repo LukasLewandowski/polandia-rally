@@ -3,7 +3,7 @@
  *    node test/grounds.test.ts               everything, about 15 s
  *    node test/grounds.test.ts stop slides   only the parts whose names begin like that
  *
- *  Parts: same dry shape look stage stop bends slides people wide */
+ *  Parts: same dry mud shape look stage stop bends slides people wide */
 // @ts-nocheck – runs in Node, and the project does without the types of Node
 import fs from 'node:fs';
 import { plane, f, deg } from './physics.lib.ts';
@@ -20,7 +20,7 @@ import { CAR, carOn, DT, G, HZ } from '../src/physics/params.ts';
 import { STAGE } from '../src/content/stages.ts';
 import { FINISH, START } from '../src/game/stage.ts';
 import { fingerprint } from '../src/game/record.ts';
-import { fxCode, groundCode, plantCode, propsCode } from '../src/render/ground_code.ts';
+import { fxCode, groundCode, plantCode, propsCode, sheetOf } from '../src/render/ground_code.ts';
 import { shapeLand, shapeRoad } from '../src/render/shape.ts';
 
 /** the three that differ much, in the order of their grip; 'dry' is tarmac without its water and has a part of its own */ const GROUNDS = ['tarmac', 'gravel', 'snow'] as const;
@@ -48,6 +48,14 @@ await part('dry', 'tarmac without its water', () => {
   const stop = g => { const c = new Car(plane(), carOn(g)), d = new Driver(c), i = newInput(); c.place(0, 0, 0, 100 / 3.6); i.brake = 1; for (let n = 0; c.speed > .2 && n < HZ * 25; n++) c.step(d.step(i, KEYS)); return c.pos[1]; }; range('100 to 0 km/h against the wet', stop('dry') / stop('tarmac'), .85, .97);
 });
 
+await part('mud', 'gravel that has gone soft', () => {
+  const o = surfacePoint(); let deep = 0, water = 0, n = 0, rut = 0, g = 0; for (let s = 20; s < 1580; s += 2.3) { const P = T.mud.sample(s); for (const side of [-1, 1]) for (let q = .7; q <= .86; q += .04) { rut -= T.mud.relief(s, P.lineD + side * q).seen; g -= T.gravel.relief(s, P.lineD + side * q).seen; n++; } for (let d = -2; d < 2; d += .13) { const w = T.mud.surface(s, d, o).water; if (w > 0) water++; deep = Math.max(deep, w); } }
+  range('depth of the tracks', rut / n * 100, 4, 10, 'cm', 1); ok('deeper than in gravel', rut > g * 1.4); ok('water stands in it, never so deep that the car swims', water > 0 && deep <= .015, `${(deep * 1000).toFixed(0)} mm`);
+  const run = g => { const c = new Car(T[g]), ai = new Ai(c, new Plan(T[g], paceOn(g))); c.place(START, 0); while (c.s < FINISH && c.t < 150) c.step(ai.step()); return { t: c.t, hits: c.events.filter(e => e.type === 'hit').length }; }, t = ['gravel', 'mud', 'snow'].map(run); ok('the computer: slower than on gravel, faster than on snow, no hit', t[0].t < t[1].t && t[1].t < t[2].t && t.every(r => !r.hits), t.map(r => r.t.toFixed(1)).join(' < ') + ' s');
+  const stop = g => { const c = new Car(flat(g), carOn(g)), d = new Driver(c), i = newInput(); c.place(0, 0, 0, 100 / 3.6); i.brake = 1; for (let n = 0; c.speed > .2 && n < HZ * 25; n++) c.step(d.step(i, KEYS)); return c.pos[1]; }; order('100 to 0 km/h: gravel, mud, snow', ['gravel', 'mud', 'snow'].map(stop), true, 'm', 1);
+  ok('five grounds, five fingerprints', new Set(ALL.map(g => fingerprint(T[g]))).size === ALL.length);
+});
+
 await part('shape', 'what lies on the measured road', () => {
   const mean = (g, pick, x0, x1, by) => { let a = 0, n = 0; for (let s = 20; s < 1580; s += 2.3) { const P = T[g].sample(s); for (let q = x0; q <= x1; q += .05) for (const side of [-1, 1]) { const d = by === 'line' ? P.lineD + side * q : side * ((side < 0 ? P.edgeL : P.edgeR) + q); a += pick(T[g], s, d); n++; } } return a / n; }, seen = (t, s, d) => t.relief(s, d).seen * 100, o = surfacePoint(), look = k => (t, s, d) => t.surface(s, d, o)[k];
   range('gravel: depth of the worn tracks under the ridge', mean('gravel', seen, 0, .1, 'line') - mean('gravel', seen, .7, .86, 'line'), 4, 11, 'cm', 1); range('  height of the berms', mean('gravel', seen, .05, .2, 'edge'), 5, 14, 'cm', 1);
@@ -65,6 +73,7 @@ await part('look', 'what the graphics card gets', async () => {
   ok('particles: tarmac keeps its texts, gravel and snow change all but the rain on gravel', fxCode('tarmac', fx) === fx && ['birth', 'move', 'draw', 'rain'].every(n => fxCode('snow', fx)[n] !== fx[n] && (fxCode('gravel', fx)[n] === fx[n]) === (n === 'rain')));
   for (const g of ['gravel', 'snow']) { const t = groundCode(g, all).join('\n'), once = ['road_ground', 'road_simple', 'land_ground', 'land_color', 'road_fs', 'road_far', 'land_fs', 'land_far'].map(n => t.split(`fn ${n}(`).length - 1); ok(`${g}: every part of the shader is there once`, once.every(n => n === 1), once.join(' ')); plantCode(g, plants); propsCode(g, props); }
   { const t = groundCode('dry', all).join('\n'), once = ['road_ground', 'road_simple', 'land_ground', 'land_color'].map(n => t.split(`fn ${n}(`).length - 1); ok('dry: only the road changes, every part is there once', once.every(n => n === 1) && t !== groundCode('tarmac', all).join('\n') && t.includes(all.land) && t.includes(all.common)); }
+  { const t = groundCode('mud', all).join('\n'), once = ['road_ground', 'road_simple', 'land_ground', 'land_color', 'road_fs', 'road_far'].map(n => t.split(`fn ${n}(`).length - 1); ok('mud: every part of the shader is there once', once.every(n => n === 1) && t !== groundCode('gravel', all).join('\n')); const sheet = fs.readFileSync('src/fx/sheet.wgsl', 'utf8'); ok('mud: brown water, and only there', sheetOf('mud', sheet) !== sheet && sheetOf('gravel', sheet) === sheet); fxCode('mud', fx); }
   // road.pack as it goes to the graphics card
   for (const g of ['gravel', 'snow']) {
     const p = pack('road'), vb = await p.bytes('vb'), c = await p.get('chunks'), m = p.meta, k = m.scale / 32767, N = m.rows * m.cols, was = new DataView(vb.slice().buffer), v = new DataView(vb.buffer, vb.byteOffset), t0 = performance.now(); shapeRoad(vb, m.scale, m.rows, m.cols, T[g], () => 0); const road = performance.now() - t0; let seam = 0, far = 0;

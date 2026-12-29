@@ -182,17 +182,21 @@ const VARG = {
   /** the driver made of code (ai.ts). Side, forward and braking acceleration that he dares to use, m/s², and his highest speed, m/s; what he believes about the car: forward acceleration at full throttle below 20 m/s, and above it power / mass, W/kg (for his plan and for his foot), mass in kg, braking at full pedal, m/s²; grip that he counts on (g), the most side acceleration that he asks for (m/s²), wheelspin and locking that he allows */
   ai: { side: 7.2, push: 5.0, stop: 7.5, top: 33.6, first: 8, plan: 175, power: 165, mass: 1200, brake: 14, grip: 1.22, most: 13, spin: .14, lock: .16 },
 
-  /** gravel and snow. Loose ground has its best grip at far more slip, and past it hardly any is lost (shape near 1): the car lets go early and gently, and a slide can be held */
+  /** gravel, mud and snow. Loose ground has its best grip at far more slip, and past it hardly any is lost (shape near 1): the car lets go early and gently, and a slide can be held */
   on: {
     gravel: {
       tarmac: { mu: .89, peakX: .17, peakY: .235, shape: 1.20, roll: .022 }, dirt: { mu: .82, peakX: .27, peakY: .32, shape: 1.07, roll: .046 }, soft: { mu: .64, peakX: .30, peakY: .34, shape: 1.06, roll: .125 },
       rearGrip: .99, dig: .10, foot: 1.3, room: 1.25, lever: 0, sideMost: .82, laneMost: .48, laneFull: .74, ai: { side: 5.8, push: 4.6, stop: 5.6, top: 31.5, brake: 10.5, grip: .86, most: 9.6, spin: .26, lock: .34 },
     },
+    mud: {
+      tarmac: { mu: .70, peakX: .21, peakY: .27, shape: 1.13, roll: .034 }, dirt: { mu: .64, peakX: .30, peakY: .34, shape: 1.05, roll: .070 }, soft: { mu: .56, peakX: .32, peakY: .36, shape: 1.05, roll: .13 },
+      rearGrip: .99, dig: .12, foot: 1.35, room: 1.3, lever: 0, sideMost: .66, laneMost: .44, laneFull: .67, ai: { side: 4.7, push: 3.9, stop: 4.4, top: 29.5, brake: 8.4, grip: .69, most: 7.6, spin: .24, lock: .31 },
+    },
     snow: {
       tarmac: { mu: .55, peakX: .14, peakY: .215, shape: 1.16, roll: .017 }, dirt: { mu: .60, peakX: .28, peakY: .33, shape: 1.05, roll: .042 }, soft: { mu: .58, peakX: .32, peakY: .36, shape: 1.04, roll: .085 }, brush: 38,
       rearGrip: 1, dig: .03, foot: 1.4, room: 1.3, lever: 0, sideMost: .54, laneMost: .40, laneFull: .60, ai: { side: 4.0, push: 3.4, stop: 3.6, top: 28.5, brake: 7.0, grip: .56, most: 6.2, spin: .20, lock: .26 },
     },
-  } as Record<'gravel' | 'snow', Loose>,
+  } as Record<'gravel' | 'mud' | 'snow', Loose>,
 };
 /** The numbers of a car. For another one: { ...VARG, bodyMass: 980, … } */
 export type CarParams = typeof VARG;
@@ -237,11 +241,12 @@ export const VARG_R4: CarModel = {
 };
 
 // ------------------------------------------------------------------------------------------------ REV 1600, the fox
-/** Another car on gravel and snow, out of the VARG's numbers: `grip` times its grip, its own balance (`rear`, as rearGrip) and what its computer driver dares there. */
+/** Another car on gravel, mud and snow, out of the VARG's numbers: `grip` times its grip, its own balance (`rear`, as rearGrip) and what its computer driver dares there. Mud follows from gravel, but for what stands in `mud`. */
 type Dares = Partial<Loose['ai']>;
-const loose = (gravel: { grip: number; rear: number; ai: Dares } & Partial<Omit<Loose, 'ai'>>, snow: typeof gravel): Record<'gravel' | 'snow', Loose> => {
+const loose = (gravel: { grip: number; rear: number; ai: Dares } & Partial<Omit<Loose, 'ai'>>, snow: typeof gravel, mud: Dares = {}): Record<'gravel' | 'mud' | 'snow', Loose> => {
   const on = (base: Loose, { grip, rear, ai, ...more }: typeof gravel): Loose => ({ ...base, tarmac: { ...base.tarmac, mu: base.tarmac.mu * grip }, dirt: { ...base.dirt, mu: base.dirt.mu * grip }, soft: { ...base.soft, mu: base.soft.mu * grip }, rearGrip: rear, ...more, ai: { ...base.ai, ...ai } });
-  return { gravel: on(VARG.on.gravel, gravel), snow: on(VARG.on.snow, snow) };
+  const ai: Dares = {}, { gravel: g, mud: m } = VARG.on; for (const k of Object.keys(gravel.ai) as (keyof Dares)[]) ai[k] = gravel.ai[k]! * m.ai[k] / g.ai[k];
+  return { gravel: on(g, gravel), mud: on(m, { ...gravel, ai: { ...ai, ...mud } }), snow: on(VARG.on.snow, snow) };
 };
 
 /** Front-wheel drive, 1.6 litres without a turbo, about 140 hp, 820 kg. Slow on the straight, quick in the narrow: the engine lies on the driven wheels, the tail is light and stiff. With the foot down the front tyres have too much to do and it pushes wide; off the throttle it tucks in. */
@@ -315,7 +320,7 @@ const WOLVERINE: CarParams = {
   frontShare: .42, centre: { preload: 40, ramp: .16, viscous: 14 }, clutchTorque: 900, brakeFront: 2050, brakeRear: 1700, drag: .84, liftFront: -.42, liftRear: -.62, airZ: .70,
   ai: { side: 7.6, push: 5.6, stop: 7.9, top: 36, first: 8.5, plan: 240, power: 260, mass: 960, brake: 14.5, grip: 1.22, most: 13, spin: .14, lock: .16 },
   // 480 hp are more than loose ground can take: with a key at full throttle all four wheels spin and nothing steers any more, so the foot gives way
-  on: loose({ grip: 1.06, rear: 1.08, feel: .5, foot: 1.15, ai: { side: 5.6, push: 5.0, stop: 5.6, top: 32 } }, { grip: 1.06, rear: 1.04, feel: .8, room: 1, foot: 1, ai: { side: 4.2, push: 3.6, stop: 3.8, top: 29.5 } }),
+  on: loose({ grip: 1.06, rear: 1.08, feel: .5, foot: 1.15, ai: { side: 5.6, push: 5.0, stop: 5.6, top: 32 } }, { grip: 1.06, rear: 1.04, feel: .8, room: 1, foot: 1, ai: { side: 4.2, push: 3.6, stop: 3.8, top: 29.5 } }, { side: 4.95, stop: 4.6 }),
 };
 const JERV: CarModel = {
   id: 'jerv',

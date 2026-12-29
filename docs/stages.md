@@ -1,6 +1,6 @@
-# Four more stages
+# Five more stages
 
-Stańczyki (`nordskog`), Jakuszyce (`vinterhei`), Sto Zakrętów (`skyggedal`) and Salmopol (`salmopol`) are Walim (`trollvei`), taken apart and put together along other roads. Nothing was modelled or baked for them: nearly everything in `public/assets/stage` is keyed to (s, d), metres along and beside the centre line, so a new centre line and the old data give a new stage.
+Stańczyki (`nordskog`), Jakuszyce (`vinterhei`), Sto Zakrętów (`skyggedal`), Salmopol (`salmopol`) and Biebrza (`biebrza`) are Walim (`trollvei`), taken apart and put together along other roads. Nothing was modelled or baked for them: nearly everything in `public/assets/stage` is keyed to (s, d), metres along and beside the centre line, so a new centre line and the old data give a new stage.
 
 | | | road | computer |
 | --- | --- | --- | --- |
@@ -8,13 +8,14 @@ Stańczyki (`nordskog`), Jakuszyce (`vinterhei`), Sto Zakrętów (`skyggedal`) a
 | `?stage=vinterhei` | snow; open moor, hardly a tree beside the road, a sun in the middle | bends of 150 to 320 m that flow into each other | 62 s |
 | `?stage=skyggedal` | tarmac; narrow valley at dusk, 110 m down, rain, fog that gets thicker | four hairpins of 17 m, a dozen bends of 30 to 90 m | 86 s |
 | `?stage=salmopol` | dry tarmac; a mountain pass, 110 m up, out of the spruces into the sun | six hairpins of 17 m, a dozen bends of 38 to 70 m | 86 s |
+| `?stage=biebrza` | mud; a flat forest road through a marsh, drizzle, low fog | bends of 38 to 130 m, hardly a straight | 80 s |
 
 Walim takes the same driver 57 s. In the rest of the docs and in the code the stages go by their ids. The grounds: [grounds.md](grounds.md). The pictures: [Stańczyki](pictures/gravel_mud.jpg), [Jakuszyce](pictures/snow_far.jpg), [Sto Zakrętów](pictures/skyggedal_hairpin.jpg).
 
 ## Making them
 
 ```sh
-npm run stages              # all four, about 30 s; names make only these
+npm run stages              # all five, about 30 s; names make only these
 node test/stages.test.ts    # can they be driven? Trollvei goes through the same measures
 ```
 
