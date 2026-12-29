@@ -11,6 +11,7 @@
 import type { CarEvent, CarState, Weather } from '../types.ts';
 import type { DamageNow } from '../damage/types.ts';
 import { MODEL } from '../content/cars.ts';
+import { GROUND } from '../world/grounds.ts';
 import { loadPack, parsePack } from '../core/pack.ts';
 import { type Clips, unpackClips } from './clips.ts';
 import { BEEPS, C as COL, Controls, type AudioView } from './controls.ts';
@@ -26,7 +27,7 @@ export type BeepKind = keyof typeof BEEPS;
 
 /** Reads audio.pack into plain arrays. */
 export async function loadSound(url: string, onProgress?: (part: number) => void, bytes?: Uint8Array): Promise<SoundData> {
-  const p = bytes ? parsePack<SoundMeta>(bytes, url) : await loadPack<SoundMeta>(url, onProgress ? (n, all) => onProgress(all ? n / all : 0) : undefined), arrays: SoundArrays = {}; await Promise.all(Object.keys(p.entries).map(async k => { arrays[k] = { shape: p.shape(k), data: await p.get(k) as Float32Array }; })); return { meta: p.meta, arrays, engine: MODEL.sound };
+  const p = bytes ? parsePack<SoundMeta>(bytes, url) : await loadPack<SoundMeta>(url, onProgress ? (n, all) => onProgress(all ? n / all : 0) : undefined), arrays: SoundArrays = {}; await Promise.all(Object.keys(p.entries).map(async k => { arrays[k] = { shape: p.shape(k), data: await p.get(k) as Float32Array }; })); return { meta: p.meta, arrays, engine: MODEL.sound, ground: GROUND };
 }
 /** Reads crash.pack or bang.pack. The browser decodes Opus without a click, too. */
 export const loadClips = (bytes: Uint8Array): Promise<Clips> => unpackClips(bytes, async ogg => (await new OfflineAudioContext(1, 1, SR).decodeAudioData(ogg.slice().buffer as ArrayBuffer)).getChannelData(0));
@@ -48,7 +49,7 @@ export class GameAudio {
     const later = (name: string, own: Promise<Uint8Array> | undefined, m: (c: Clips) => ToWorklet) => (own ?? fetch(`${base}audio/${name}.pack`).then(async r => new Uint8Array(await r.arrayBuffer()))).then(loadClips).then(m).catch(e => { console.warn(`no recordings from ${name}.pack:`, String(e)); return null; });
     this.later = [later('crash', crash, clips => ({ clips })), later('bang', bang, bangs => ({ bangs }))];
     const d = this.data = await loadSound(base + 'audio/audio.pack', onProgress, bytes), C = this.controls; C.open = d.arrays.open.data as Float32Array; C.openStep = d.meta.openStep; C.patch = d.arrays.patch.data as Uint8Array;
-    if (two) { const H = this.his = new Controls(); H.other = true; H.open = C.open; H.openStep = C.openStep; H.patch = C.patch; }
+    if (two) { const H = this.his = new Controls(); H.other = true; H.open = C.open; H.openStep = C.openStep; H.patch = C.patch; H.ground = GROUND; } C.ground = GROUND;
     // an audio context may exist before the first click, it only has to wait; the synthesiser is built meanwhile (half a second in the audio thread)
     try { await this.make(); } catch { this.context = null; this.making = null; /* start() tries again */ }
   }

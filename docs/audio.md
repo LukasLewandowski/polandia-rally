@@ -106,7 +106,18 @@ python pipeline/audio/compare.py pictures=out     # tables and spectrograms
 python pipeline/audio/bangs.py RECORDINGS OUT && python pipeline/audio/clips.py OUT public/assets/audio/bang.pack rate=128    # backfires, from the five files in sounds.md
 ```
 
+## Gravel and snow
+
+The ground is fixed for a page (`?ground=`, see `grounds.md`) and travels to the audio thread with the sounds. `src/audio/loose.ts` holds everything that differs:
+
+- `FACTOR`: how much of each voice of the tarmac is left (film of water, roar, cave, hum of the blocks, scrub, water, grit), and `belly`, the stones against the floor. On tarmac every factor is 1, nothing is added and no extra random number is drawn, so its sound stays the same to the last bit.
+- `GRAINS`: how loud the loops of loose ground are: `slow` rolling, `fast` driving, `slide`, `rush` (the fine part at speed), `creak` (cold snow under a slow wheel), `out` (heard from outside). Gravel is made of the recording's stones, snow of its moss.
+
+On snow no rain falls on roof and glass, and a blow against the bank is earth and not road.
+
 ## Tests
+
+- `node test/grounds.audio.test.ts` (8 s): tarmac the same to the last bit; gravel louder and grainier, snow quieter and duller than tarmac; a slide is heard; bounds with the engine. `wav=FOLDER` writes the sounds as files.
 
 - `test/audio.html`: sliders for car, road and weather, all events, crashes and what they leave behind, the drive of the film, the demonstration drive, a running spectrogram. `?check=offline` and `?check=live` test the audio thread and leave the result in `window.__result`; `?check=offline&crash=1` with four crashes a second.
 - `node test/crash.test.ts` (20 s): louder with every step, never twice the same, a whole car the same to the last bit, everything at once within its time.
