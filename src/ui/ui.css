@@ -206,6 +206,69 @@
 .closed > header p { max-width: 8.4rem; font-size: .29rem; line-height: .4rem; text-wrap: balance; }
 .closed > header p + p { margin-top: .04rem; color: var(--bone); }
 
+/* stage and car: a printed card for each, below a picture. The yellow sign lies under the names that are chosen; the frame shows the row that left and right move in */
+.ui[data-page=choice]::before { opacity: 1; background: linear-gradient(180deg, rgba(8, 11, 10, .9), rgba(8, 11, 10, .8) 40%, rgba(8, 11, 10, .92)); }
+.pick { --edge: 1.1rem; inset: 0; padding: .44rem var(--edge) .56rem; display: flex; flex-direction: column; justify-content: center; }
+.pick > header { flex: none; display: flex; justify-content: space-between; align-items: center; max-width: 17rem; margin-bottom: .16rem; }
+.pick h1 { font-size: .7rem; line-height: .74rem; }
+.pick header p { margin-top: .04rem; font-size: .24rem; line-height: .32rem; color: var(--dim); }
+.ui .pick .go { flex: none; width: 3.3rem; margin: 0; font-size: .38rem; line-height: .84rem; }
+.pick .go:hover .plate { fill: #ffc93a; }
+.pickrow { flex: 1 1 3.4rem; min-height: 0; max-height: 4.1rem; display: flex; flex-direction: column; }
+.pickrow.car { flex: 1.12 1 3.9rem; max-height: 4.6rem; }
+.pickrow h2 { flex: none; font-size: .24rem; line-height: .3rem; color: var(--dim); }
+.pickrow.on h2 { color: var(--sign); }
+.cards { flex: 1; min-height: 0; display: flex; gap: .3rem; margin: 0 calc(-1 * var(--edge)); padding: .1rem var(--edge) .16rem; overflow: auto hidden; scrollbar-width: none; scroll-padding: 0 var(--edge); overscroll-behavior: contain; }
+.ui .choice { position: relative; flex: none; width: var(--w, 4rem); height: 100%; display: flex; flex-direction: column; color: var(--ink); filter: brightness(.6); transition: filter .1s; }
+.ui .choice:hover { filter: brightness(.8); }
+.ui .choice.sel { filter: none; }
+.pickrow.on .choice.sel { outline: .05rem solid var(--sign); outline-offset: .03rem; }
+.choice .shot { position: relative; flex: 1; min-height: .6rem; display: block; overflow: hidden; background: linear-gradient(#39443f, #232b28); }
+.choice .shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .2s; }
+.choice .shot img.on { opacity: 1; }
+.pickrow.stage .shot::after { content: ''; position: absolute; inset: 0; background: rgba(11, 14, 13, .4); }
+.choice .road { position: absolute; z-index: 1; left: .3rem; top: .26rem; width: calc(100% - .6rem); height: calc(100% - .52rem); }
+.road path { fill: none; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.road .case { stroke: rgba(11, 14, 13, .7); stroke-width: .14rem; }
+.road .way { stroke: var(--bone); stroke-width: .055rem; }
+.sel .road .way { stroke: var(--sign); }
+.road .end { stroke: var(--bone); stroke-width: .045rem; }
+.road :is(.ring, .dot) { stroke-linecap: round; stroke: var(--ink); stroke-width: .21rem; }
+.road .dot { stroke: var(--sign); stroke-width: .14rem; }
+/* no picture of the car: its colours and its number, as on the door */
+.livery { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(115deg, var(--rear) 0 24%, var(--stripes) 24% 29%, var(--body) 29% 32%, var(--stripes) 32% 34%, var(--body) 34%); }
+.livery b { padding: 0 .18rem; font-size: .9rem; line-height: 1.06rem; color: var(--ink); background: var(--bone); border: .03rem solid var(--ink); }
+.ui .choice .paper { flex: none; display: block; padding: .1rem .14rem .12rem; box-shadow: none; }
+.choice .title { position: relative; display: flex; justify-content: space-between; align-items: center; height: .58rem; font-size: .38rem; line-height: .58rem; white-space: nowrap; }
+.choice .plate-at { position: absolute; left: 0; top: 0; visibility: hidden; }
+.choice.sel .plate-at { visibility: visible; }
+.choice .title b { position: relative; }
+.choice .place { padding-left: .16rem; }
+.choice .km { padding-right: .4rem; }
+.choice .box { min-width: .68rem; padding: 0 .08rem; font-size: .38rem; line-height: .5rem; text-align: center; }
+.choice .facts { display: flex; justify-content: space-between; align-items: center; gap: .1rem; height: .36rem; margin-top: .06rem; padding: 0 .04rem 0 .16rem; font-size: .22rem; line-height: .36rem; white-space: nowrap; }
+.choice .time { display: flex; justify-content: space-between; align-items: center; height: .4rem; margin-top: .05rem; padding: .02rem .04rem 0 .16rem; border-top: var(--hair) solid var(--line); font-size: .22rem; line-height: .36rem; }
+.choice .time .inked { font-size: .32rem; }
+/* more than four: the name of the axles gets a line of its own */
+.pickrow.car.slim .facts { height: .62rem; flex-wrap: wrap; gap: 0; line-height: .31rem; }
+.pickrow.car.slim .facts > :nth-child(2) { flex: 1 0 calc(100% - .7rem); padding-left: .12rem; }
+.thin .choice .title { font-size: .34rem; }
+.thin .choice .km { padding-right: .35rem; }
+.ui .thin .choice .about { height: .82rem; }
+.axles { flex: none; width: .5rem; height: .25rem; }
+.axles rect { fill: none; stroke: currentColor; stroke-width: 1.4; }
+.axles path { fill: none; stroke: rgba(19, 22, 21, .35); stroke-width: 1.4; }
+.axles rect.on { fill: currentColor; }
+.axles path.on { stroke: currentColor; stroke-width: 2.4; }
+.choice .about { display: block; height: .56rem; margin-top: .06rem; padding: .04rem .04rem 0 .16rem; border-top: var(--hair) solid var(--line); font-size: .2rem; line-height: .26rem; text-wrap: pretty; }
+.pick > .hints { flex: none; height: .34rem; margin-top: .06rem; }
+.ui[data-page=choice] .made { right: 1.1rem; bottom: .56rem; display: flex; align-items: baseline; gap: .1rem; font-size: .26rem; line-height: .34rem; }
+.ui[data-page=choice] .made small { line-height: inherit; }
+.narrow .pick { --edge: .4rem; }
+.narrow .pick h1 { font-size: .5rem; line-height: .56rem; white-space: nowrap; }
+.narrow .pick header p { max-width: 3.4rem; }
+.narrow .pick .hints { gap: .2rem; }
+
 /* who made it */
 .author { display: inline-flex; align-items: center; gap: .1rem; color: inherit; text-decoration: none; white-space: nowrap; cursor: pointer; }
 .logo { width: .84em; height: .86em; fill: currentColor; flex: none; }

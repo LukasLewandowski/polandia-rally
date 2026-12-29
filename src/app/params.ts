@@ -1,6 +1,7 @@
 /**
  * What the address of the page can ask for. ?stage=ID and ?car=ID choose what is driven (src/content/choice.ts). Without parameters the game starts with its menu; everything else is for tests and pictures (docs/app.md has the full list).
  *
+ *   ?stage=ID&car=ID&go=1           the menu has sent somebody here with another stage or car: starts as soon as everything is loaded. go is taken out of the address at once, so that loading the page again leads to the menu
  *   ?film=150                       frame 150 of the film's main shot: its camera, its car, time stands still
  *   ?film=150&mb=1                  the same with the motion blur of the film: the drive runs up to that frame and stops there
  *   ?shot=hairpin&f=40              another camera of the film
@@ -23,7 +24,7 @@ export interface Params {
   /** frame of the film, 1 …, or null = game */
   film: number | null; shot: string;
   /** place on the stage where the car is put */
-  s: number | null; auto: boolean; keys: string | null; cam: CameraMode | null;
+  s: number | null; auto: boolean; /** starts by itself, for somebody who plays */ go: boolean; keys: string | null; cam: CameraMode | null;
   /** 0 = no interface; 'skip' goes past the menu */
   ui: boolean; stats: boolean; audio: boolean;
   /** size of the picture in pixels (else that of the window), size of the world picture in front of the anti-aliasing / size of the output (else dynamic) */
@@ -60,7 +61,7 @@ export function readParams(search = location.search): Params {
   const pick = <T extends string>(k: string, list: readonly T[]) => list.includes(q.get(k) as T) ? q.get(k) as T : null;
   const film = num('film') ?? (q.has('shot') ? num('f') ?? 1 : null), still = film !== null, drives = on('auto', false) || q.has('keys') || q.has('s');
   return {
-    film, shot: q.get('shot') ?? 'hero', s: num('s'), auto: on('auto', false), keys: q.get('keys'), cam: pick('cam', CAMS), ui: on('ui', !still), stats: on('stats', false), audio: on('audio', !still), w: num('w'), h: num('h'), scale: num('scale') ?? (still ? 1 : null), quality: pick('quality', QUALITIES),
+    film, shot: q.get('shot') ?? 'hero', s: num('s'), auto: on('auto', false), go: on('go', false), keys: q.get('keys'), cam: pick('cam', CAMS), ui: on('ui', !still), stats: on('stats', false), audio: on('audio', !still), w: num('w'), h: num('h'), scale: num('scale') ?? (still ? 1 : null), quality: pick('quality', QUALITIES),
     sun: num('sun'), rain: num('rain'), fog: num('fog'), mb: num('mb'), lod: num('lod'), grain: num('grain'), frames: num('frames') ?? (still ? 40 : 60), live: on('live', false), step: num('step'), hz: num('hz'), out: num('out'), dist: num('dist') ?? 6, up: num('up') ?? 1.6, dmg: q.get('dmg'), ghost: num('ghost'), race: q.has('race') ? cleanCode(q.get('race')) : null, any: q.get('race') === 'any', random: on('random', false) && cleanCode(q.get('race')) !== '', side: q.get('side') === '1' ? 1 : 0, contact: contactOf(q.get('contact')), way: q.get('way'), carfiles: q.get('carfiles'), no: (q.get('no') ?? '').split(',').filter(Boolean), test: still || drives || q.has('step') || on('test', false),
   };
 }

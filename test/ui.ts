@@ -12,10 +12,15 @@ import type { Talk, VoiceDesk, VoiceView, Why } from '../src/net/voice';
 import { VoiceWatch } from '../src/ui/voice';
 import { DEFAULT_SETTINGS, type CarState, type HudState, type Phase, type Settings } from '../src/types';
 import { loadPack } from '../src/core/pack';
+import { CARS } from '../src/content/cars';
+import { STAGES } from '../src/content/stages';
 
 Object.defineProperty(window, 'localStorage', { value: sessionStorage });                              // best times and settings of the real game stay as they are
 const q = new URLSearchParams(location.search), screen_ = q.get('screen') ?? 'menu', live = q.has('live'), win = window as any;
 const bg = document.getElementById('bg') as HTMLImageElement; if (q.get('bg')) { bg.src = q.get('bg')!.includes('/') ? q.get('bg')! : '/ref/' + q.get('bg'); bg.hidden = false; await bg.decode().catch(() => { bg.hidden = true; }); }
+
+// &cards=5: so many stages and cars, made of those that exist
+if (q.has('cards')) for (const a of [STAGES, CARS] as unknown as { id: string; still: string }[][]) { const n = +q.get('cards')!; while (a.length > n) a.pop(); for (let i = 0; a.length < n; i++) a.push({ ...a[i], id: a[i].id + '-' + i, still: 'ui/none.jpg' }); }
 
 const L = 1604, END = 1500, splits = [{ at: .25, time: 15.62, delta: -.31 }, { at: .5, time: 31.07, delta: -.12 }, { at: .75, time: 46.9, delta: .08 }];
 const hud: HudState = { phase: 'menu', countdown: 3, time: 0, speed: 0, gear: 0, rpm: 1100, progress: 0, toGo: END - 10, splits: [], best: 61.9, note: null, wrongWay: false, offRoad: false, result: null, fps: 60, penalties: 0 };
@@ -24,6 +29,7 @@ if (['race', 'held', 'result'].includes(screen_)) for (const s of splits) (s as 
 const drive = (time: number, progress: number, n: number) => Object.assign(hud, { phase: 'drive' as Phase, time, progress, toGo: Math.max(0, END - L * progress), speed: 31.4, gear: 5, rpm: 7140, splits: splits.slice(0, n), note: { distance: +(q.get('dist') ?? 80), grade: +(q.get('grade') ?? 3), side: +(q.get('side') ?? -1), text: q.get('note') ?? '3 left tightens into hairpin right' } });
 
 if (screen_ === 'best') localStorage.setItem('trollvei84.times', JSON.stringify([61.38, 61.9, 62.44, 63.07, 65.81, 70.2].map((t, i) => ({ time: t, splits: [t * .252, t * .503, t * .752], penalties: i === 5 ? 5 : 0, topSpeed: 36 - i * .4, gearbox: i % 3 ? 'auto' : 'manual', date: Date.UTC(2026, 9, 24 - i * 2) }))));
+for (const k of (q.get('bests') ?? '').split(',').filter(Boolean)) { const [name, time] = k.split('='); localStorage.setItem('trollvei84.best' + name, JSON.stringify({ time: +time, splits: [] })); }
 if (q.has('new')) localStorage.removeItem('trollvei84.driver'); else localStorage.setItem('trollvei84.driver', JSON.stringify({ name: q.get('name') ?? 'Moose 84', entered: screen_ !== 'entry' }));
 const rate = +(q.get('rate') ?? 1), go = (p: Phase) => { hud.phase = p; if (p === 'countdown') { hud.countdown = 5; hud.time = 0; hud.progress = 0; hud.splits = []; } if (p === 'drive') drive(33.4, .53, 2); if (p === 'finish') finish(); };
 const finish = () => { hud.phase = 'finish'; hud.progress = 1; hud.toGo = 0; hud.penalties = q.has('pen') ? 5 : 0; hud.time = 61.38 - hud.penalties; hud.splits = splits; hud.result = { time: 61.38, splits: splits.map(s => s.time), penalties: hud.penalties, best: !q.has('slow'), previousBest: q.has('first') ? null : q.has('slow') ? 60.2 : 61.9, topSpeed: 35.8 }; };
@@ -83,7 +89,7 @@ const desk: RaceDesk | null = duelling ? { get code() { return line.code; }, add
   get random() { return line.random; }, seek, get full() { return line.link === 'full' ? { names: [rival, q.get('second') ?? 'Fog Pilot'], racing: !q.has('idle'), ahead: num('ahead', 0) } : null; }, waiting: num('waiting', 0), get away() { return line.away; }, back: () => { log.push('back'); line.away = false; line.link = 'alone'; }, decline: () => { log.push('decline'); view.me = false; }, next: () => { log.push('next'); leaves(); line.link = 'opening'; line.code = ''; line.random = true; seek.start('again'); go('menu'); }, touch: c => { log.push('touch ' + c); settle(c, 'me'); }, fresh: c => { log.push('fresh ' + (c ?? '')); line.link = 'alone'; line.code = 'NEW234'; line.random = false; } } : null;
 // the number of people online is invented, too
 const real = window.fetch; window.fetch = (u, o) => (String(u).endsWith('api/online') ? Promise.resolve(new Response(JSON.stringify({ n: num('online', 76), race: q.has('friends') || ['online', 'search', 'asked'].includes(screen_), looking: num('looking', 0) }))) : real(u, o));
-const ui = new UI(document.body, settings, { start: () => { log.push('start'); go('countdown'); }, restart: () => { log.push('restart'); go('countdown'); }, resume: () => { log.push('resume'); if (hud.held) hud.held = false; else go('drive'); }, menu: () => { log.push('menu'); go('menu'); }, replay: () => { log.push('replay'); go('replay'); }, settings: s => { log.push('settings ' + JSON.stringify(s)); }, fullscreen: () => { log.push('fullscreen'); }, friend: c => { log.push('friend ' + c); } }, { test: false, /* &alone = as src/content/features.ts hides what needs a server */ table: q.has('alone') ? undefined : table, race: desk, seek, voice: q.has('novoice') ? null : voice satisfies VoiceDesk }); if (duelling && !q.has('novoice')) new VoiceWatch(ui, voice, () => 'KeyT'); ui.board = () => 84;
+const ui = new UI(document.body, settings, { start: () => { log.push('start'); go('countdown'); }, restart: () => { log.push('restart'); go('countdown'); }, resume: () => { log.push('resume'); if (hud.held) hud.held = false; else go('drive'); }, menu: () => { log.push('menu'); go('menu'); }, replay: () => { log.push('replay'); go('replay'); }, settings: s => { log.push('settings ' + JSON.stringify(s)); }, fullscreen: () => { log.push('fullscreen'); }, choose: (stage, car) => { log.push(`choose ${stage.id} ${car.id}`); }, friend: c => { log.push('friend ' + c); } }, { test: false, /* &alone = as src/content/features.ts hides what needs a server */ table: q.has('alone') ? undefined : table, race: desk, seek, voice: q.has('novoice') ? null : voice satisfies VoiceDesk }); if (duelling && !q.has('novoice')) new VoiceWatch(ui, voice, () => 'KeyT'); ui.board = () => 84;
 // &then=off&after=1: after one second he does something: chooses the contact (on, off, auto), comes, leaves, is ready, says no
 const then: Record<string, () => void> = { on: () => settle('on', 'he'), off: () => settle('off', 'he'), auto: () => settle('auto', 'he'), slow: () => settle(view.choice, view.touchBy, false), comes: () => comes(q.get('newcomer') ?? 'Loose Apex'), leaves, ready: () => { view.ready = true; }, no: () => { view.no = true; }, talks: () => { speech.his = 'on'; }, quiet: () => { speech.his = 'off'; } }; (q.get('then') ?? '').split(',').forEach((k, i) => then[k] && setTimeout(then[k], 1000 * num('after', 1) * (i + 1)));
 met = true; Object.assign(win, { desk, ui, hud, car, go, view, seek, line, comes, leaves, settle, speech }); if (q.has('touch')) ui.el.dataset.input = 'touch';
@@ -104,7 +110,7 @@ else if (screen_ === 'dash') {
   else if (screen_ === 'countdown') { go('countdown'); hud.countdown = +(q.get('n') ?? 3); } else if (screen_ === 'finish') finish(); else if (screen_ === 'replay') { drive(33.4, .53, 2); hud.phase = 'replay'; }
   else if (['hud', 'split', 'penalty', 'wrong', 'off', 'pause'].includes(screen_)) { drive(33.42, .53, 2); if (screen_ === 'split') { drive(31.2, .5, 1); ui.update(hud); hud.splits = splits.slice(0, 2); } if (screen_ === 'penalty') hud.penalties = 5; if (screen_ === 'wrong') hud.wrongWay = true; if (screen_ === 'off') { hud.offRoad = true; ui.update(hud); hud.time += 3; } if (screen_ === 'pause') hud.phase = 'pause'; }
 }
-const open: Record<string, string> = { online: 'Race online', search: 'Race online', entry: 'Start stage', best: 'Best times', driver: 'Driver', settings: 'Settings', controls: 'Controls', credits: 'Credits' };
+const open: Record<string, string> = { online: 'Race online', search: 'Race online', entry: 'Start stage', best: 'Best times', choice: 'Stage and car', driver: 'Driver', settings: 'Settings', controls: 'Controls', credits: 'Credits' };
 let t0 = performance.now(), n = 0;
 const frame = () => {
   const now = performance.now(), dt = (now - t0) / 1000; t0 = now;
