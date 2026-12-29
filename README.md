@@ -87,6 +87,14 @@ Po angielsku, w [docs/](docs/README.md). Najważniejsze: [content.md](docs/conte
 
 Zmiany z oryginału pobiera `git fetch rallybench`.
 
+## Wesprzyj projekt
+
+rally-one jest darmowy i ma otwarty kod. Jeśli dobrze Ci się jeździ, możesz postawić mi kawę.
+
+[![Postaw mi kawę](docs/pictures/coffee.svg)](https://buymeacoffee.com/lukaszl)
+
+Kawa wspiera tę wersję, czyli rally-one. Oryginał zrobił Matthew Abides: [jego gra](https://rallybenchbymatthewabides.xyz), [jego repozytorium](https://github.com/matthewthedude/rallybench).
+
 ## Licencja
 
 Kod: [MIT](LICENSE). Modele, tekstury, dźwięk i obrazy: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), autor: Matthew Abides. Pełna lista źródeł: [CREDITS.md](CREDITS.md).
