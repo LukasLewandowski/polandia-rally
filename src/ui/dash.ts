@@ -42,7 +42,7 @@ export class DashDisplay {
 
   constructor() {
     this.canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
-    this.ctx = this.canvas.getContext('2d', { alpha: false }) as Ctx; this.paint('N', [{ label: 'H2O', unit: '°C', value: '87' }, { label: 'OIL', unit: '°C', value: '99' }]);
+    this.ctx = this.canvas.getContext('2d', { alpha: false }) as Ctx; this.paint('N', [{ label: 'H2O', unit: '°C', value: '87' }, { label: 'OLEJ', unit: '°C', value: '99' }]);
   }
 
   /** Call it every frame. Returns true when the picture changed and has to be uploaded again (at most 30 times a second; in the film's layout only when the gear or a temperature changes). */
@@ -66,10 +66,10 @@ export class DashDisplay {
     if (n > this.splits && hud.phase === 'drive') this.splitUntil = hud.time + 3.2;
     if (n < this.splits) this.splitUntil = -1;
     this.splits = n;
-    if (hud.phase === 'countdown') return [{ label: 'REV', unit: 'rpm', value: String(Math.round(car.rpm / 50) * 50) }, MODEL.physics.noBoost < 1 ? { label: 'BOOST', unit: 'bar', value: (1.4 * car.boost).toFixed(1) } : { label: 'OIL', unit: '°C', value: this.oil.toFixed(0) }];
-    if (hud.phase === 'finish') { const t = hud.result?.time ?? hud.time; return [{ label: 'STAGE', unit: 'min', value: clock(t, 1) }, hud.result?.previousBest ? { label: 'DIFF', unit: 's', value: diff(t - hud.result.previousBest) } : { label: 'OIL', unit: '°C', value: this.oil.toFixed(0) }]; }
-    if (hud.phase === 'drive' && hud.time < this.splitUntil) { const q = hud.splits[n - 1]; return [{ label: 'SPLIT ' + n, unit: 's', value: clock(q.time, 1) }, q.delta === null ? { label: 'OIL', unit: '°C', value: this.oil.toFixed(0) } : { label: 'DIFF', unit: 's', value: diff(q.delta) }]; }
-    return [{ label: 'H2O', unit: '°C', value: this.water.toFixed(0) }, { label: 'OIL', unit: '°C', value: this.oil.toFixed(0) }];
+    if (hud.phase === 'countdown') return [{ label: 'OBROTY', unit: 'rpm', value: String(Math.round(car.rpm / 50) * 50) }, MODEL.physics.noBoost < 1 ? { label: 'TURBO', unit: 'bar', value: (1.4 * car.boost).toFixed(1) } : { label: 'OLEJ', unit: '°C', value: this.oil.toFixed(0) }];
+    if (hud.phase === 'finish') { const t = hud.result?.time ?? hud.time; return [{ label: 'CZAS', unit: 'min', value: clock(t, 1) }, hud.result?.previousBest ? { label: 'REKORD', unit: 's', value: diff(t - hud.result.previousBest) } : { label: 'OLEJ', unit: '°C', value: this.oil.toFixed(0) }]; }
+    if (hud.phase === 'drive' && hud.time < this.splitUntil) { const q = hud.splits[n - 1]; return [{ label: 'PUNKT ' + n, unit: 's', value: clock(q.time, 1) }, q.delta === null ? { label: 'OLEJ', unit: '°C', value: this.oil.toFixed(0) } : { label: 'REKORD', unit: 's', value: diff(q.delta) }]; }
+    return [{ label: 'H2O', unit: '°C', value: this.water.toFixed(0) }, { label: 'OLEJ', unit: '°C', value: this.oil.toFixed(0) }];
   }
 
   private paint(gear: string, f: Field[]) {

@@ -2,16 +2,16 @@ import { h } from './dom';
 import { channels, isWheel, wheelProfile, readWheel, saveWheel, travel, valid, type Profile } from '../game/wheel';
 
 const all = [
-  'Center the wheel. Press and release each pedal before capturing neutral.',
-  'Turn fully left and hold.',
-  'Turn fully right and hold.',
-  'Center the wheel. Hold the throttle all the way down.',
-  'Release the throttle. Hold the brake all the way down.',
-  'Release the pedals. Hold the upshift paddle.',
-  'Release the other controls. Hold the downshift paddle.',
-  'Hold a button for the handbrake.',
-  'Hold a button to talk to the other driver in an online race.',
-  'Check the bars, then center the wheel and release the controls.',
+  'Ustaw kierownicę prosto. Naciśnij i puść każdy pedał, potem zapisz położenie.',
+  'Skręć do oporu w lewo i trzymaj.',
+  'Skręć do oporu w prawo i trzymaj.',
+  'Ustaw kierownicę prosto. Wciśnij gaz do końca i trzymaj.',
+  'Puść gaz. Wciśnij hamulec do końca i trzymaj.',
+  'Puść pedały. Trzymaj łopatkę biegu w górę.',
+  'Puść resztę. Trzymaj łopatkę biegu w dół.',
+  'Trzymaj przycisk, który ma być hamulcem ręcznym.',
+  'Trzymaj przycisk do rozmowy z rywalem w wyścigu online.',
+  'Sprawdź paski, potem ustaw kierownicę prosto i puść wszystko.',
 ];
 const buttons = ['up', 'down', 'hand', 'talk'] as const;
 
@@ -19,11 +19,11 @@ const buttons = ['up', 'down', 'hand', 'talk'] as const;
 export function wheelPage(close: () => void, net = true) {
   const steps = net ? all : all.filter((_, i) => i !== 8), check = steps.length - 1;
   const device = h('select'), message = h('p', 'wheel-message'), prompt = h('h2'), count = h('small');
-  device.setAttribute('aria-label', 'Wheel');
-  const next = h('button', 'wheel-next'), skip = h('button', '', 'Skip'), restart = h('button', '', 'Start over');
-  const forget = h('button', '', 'Forget wheel'), back = h('button', '', 'Back');
+  device.setAttribute('aria-label', 'Kierownica');
+  const next = h('button', 'wheel-next'), skip = h('button', '', 'Pomiń'), restart = h('button', '', 'Od nowa');
+  const forget = h('button', '', 'Zapomnij kierownicę'), back = h('button', '', 'Wstecz');
   const rows = h('div', 'wheel-bars'), actions = h('div', 'wheel-actions', next, skip, restart, forget);
-  const bars = ['Steering', 'Throttle', 'Brake'].map(label => {
+  const bars = ['Skręt', 'Gaz', 'Hamulec'].map(label => {
     const line = h('i'), text = h('b');
     rows.append(h('div', '', label, h('span', '', line), text));
     return (x: number, center = false) => {
@@ -35,8 +35,8 @@ export function wheelPage(close: () => void, net = true) {
   });
   const keys = h('p', 'wheel-keys');
   const el = h('section', 'page plate wheel-setup', h('div', 'body',
-    h('header', '', h('h1', '', 'Steering wheel'), back), device, count, prompt, rows, keys, message, actions,
-    h('small', '', 'Use Manual in Settings for paddle shifts. Center the wheel and release the pedals before driving.')));
+    h('header', '', h('h1', '', 'Kierownica'), back), device, count, prompt, rows, keys, message, actions,
+    h('small', '', 'Biegi z łopatek działają ze skrzynią ręczną (Ustawienia). Przed jazdą ustaw kierownicę prosto i puść pedały.')));
   message.setAttribute('role', 'status');
   let step = 0, rest: number[] = [], draft: Partial<Profile> = {}, list = '';
   const pads = () => Array.from(navigator.getGamepads?.() ?? []).filter((g): g is Gamepad => !!g?.connected);
@@ -48,12 +48,12 @@ export function wheelPage(close: () => void, net = true) {
   }
   function show(i: number) {
     step = i;
-    count.textContent = i < 0 ? 'Calibrated' : 'Step ' + (i + 1) + ' / ' + steps.length;
-    prompt.textContent = i < 0 ? 'Test the wheel, pedals and buttons.' : steps[i];
-    next.textContent = i < 0 ? 'Recalibrate' : i === check ? 'Save' : 'Capture';
+    count.textContent = i < 0 ? 'Gotowe do jazdy' : 'Krok ' + (i + 1) + ' / ' + steps.length;
+    prompt.textContent = i < 0 ? 'Wypróbuj kierownicę, pedały i przyciski.' : steps[i];
+    next.textContent = i < 0 ? 'Ustaw od nowa' : i === check ? 'Zachowaj' : 'Zapisz położenie';
     skip.hidden = i < 5 || i >= check; restart.hidden = i <= 0; forget.hidden = !wheelProfile();
-    message.textContent = device.value ? 'Hold each control while you select Capture or press Enter.' : 'Connect a wheel and press a button. Your browser must expose it as a gamepad.';
-    if (i === check || i < 0) message.textContent = 'Turn the wheel and press each pedal to check its range.';
+    message.textContent = device.value ? 'Trzymaj i jednocześnie naciśnij Enter albo „Zapisz położenie”.' : 'Podłącz kierownicę i naciśnij na niej przycisk. Przeglądarka musi ją widzieć jako pad.';
+    if (i === check || i < 0) message.textContent = 'Pokręć kierownicą i naciśnij każdy pedał, żeby sprawdzić zakres.';
   }
   function capture() {
     const g = selected();
@@ -63,31 +63,31 @@ export function wheelPage(close: () => void, net = true) {
     if (step === 0) rest = now;
     else if (step <= 4) {
       const t = travel(rest, now, step <= 2 ? g.axes.length : now.length);
-      if (!t) return error('No clear movement. Hold the control at the end of its travel.');
+      if (!t) return error('Nie widać wyraźnego ruchu. Trzymaj w skrajnym położeniu.');
       if (step === 1) draft.left = t;
       if (step === 2) {
-        if (t.channel !== draft.left!.channel || (t.end - t.rest) * (draft.left!.end - t.rest) >= 0) return error('Use the same steering axis in the opposite direction.');
+        if (t.channel !== draft.left!.channel || (t.end - t.rest) * (draft.left!.end - t.rest) >= 0) return error('Skręć tą samą kierownicą w przeciwną stronę.');
         draft.right = t;
       }
-      if (step >= 3 && t.channel === draft.left!.channel) return error('Center the wheel before capturing a pedal.');
+      if (step >= 3 && t.channel === draft.left!.channel) return error('Najpierw ustaw kierownicę prosto, potem pedał.');
       if (step === 3) draft.gas = t;
       if (step === 4) {
         draft.brake = t;
-        if (!valid(draft as Profile)) return error('Release the throttle and press only the brake.');
+        if (!valid(draft as Profile)) return error('Puść gaz i wciśnij tylko hamulec.');
       }
     } else if (step < check) {
       const pressed = g.buttons.flatMap((b, i) => b.pressed ? [i] : []);
-      if (pressed.length !== 1) return error('Hold one button or select Skip.');
+      if (pressed.length !== 1) return error('Trzymaj jeden przycisk albo wybierz „Pomiń”.');
       const candidate = { ...draft, [buttons[step - 5]]: pressed[0] };
-      if (!valid(candidate as Profile)) return error('Already assigned. Choose another button or skip.');
+      if (!valid(candidate as Profile)) return error('Ten przycisk jest już zajęty. Wybierz inny albo pomiń.');
       draft = candidate;
     } else {
       const p = draft as Profile;
-      if (!valid(p)) return error('Incomplete calibration. Select Start over.');
+      if (!valid(p)) return error('Czegoś brakuje. Wybierz „Od nowa”.');
       const r = readWheel(p, g);
-      if (r.gas || r.brake || r.up || r.down || r.hand || r.talk || Math.abs(r.steer) > .12) return error('Center the wheel and release all controls to save.');
+      if (r.gas || r.brake || r.up || r.down || r.hand || r.talk || Math.abs(r.steer) > .12) return error('Żeby zachować, ustaw kierownicę prosto i puść wszystko.');
       const saved = saveWheel(p);
-      start(); message.textContent = saved ? 'Saved on this device.' : 'Storage unavailable. Active for this visit only.';
+      start(); message.textContent = saved ? 'Zapisane na tym komputerze.' : 'Nie da się zapisać. Działa tylko do zamknięcia strony.';
       return;
     }
     show(step + 1);
@@ -99,19 +99,19 @@ export function wheelPage(close: () => void, net = true) {
       const preferred = all.find(g => wheelProfile()?.id === g.id) ?? all.find(isWheel) ?? all[0];
       device.replaceChildren(...all.map(g => new Option(g.id, String(g.index))));
       if (preferred) device.value = String(preferred.index);
-      else device.append(new Option('Waiting for a wheel…', ''));
+      else device.append(new Option('Czekam na kierownicę…', ''));
       next.disabled = device.disabled = !preferred;
       start();
     }
     const g = all.find(g => g.index === Number(device.value)), p = step < 0 ? wheelProfile() : draft as Profile;
     const r = g && p && valid(p) ? readWheel(p, g) : null;
     bars[0](r?.steer ?? 0, true); bars[1](r?.gas ?? 0); bars[2](r?.brake ?? 0);
-    keys.textContent = r ? [r.up && 'Shift up', r.down && 'Shift down', r.hand && 'Handbrake', r.talk && 'Talk'].filter(Boolean).join('   ·   ') :
+    keys.textContent = r ? [r.up && 'Bieg w górę', r.down && 'Bieg w dół', r.hand && 'Hamulec ręczny', r.talk && 'Rozmowa'].filter(Boolean).join('   ·   ') :
       g ? channels(g).slice(0, g.axes.length).map((x, i) => 'A' + (i + 1) + '  ' + x.toFixed(2)).join('    ') : '';
   }
   device.onchange = start; back.onclick = close; next.onclick = capture;
   skip.onclick = () => show(step + 1);
   restart.onclick = () => { start(); show(0); };
-  forget.onclick = () => { const saved = saveWheel(null); start(); if (!saved) message.textContent = 'Storage unavailable. Cleared for this visit only.'; };
+  forget.onclick = () => { const saved = saveWheel(null); start(); if (!saved) message.textContent = 'Nie da się zapisać. Zapomniana tylko do zamknięcia strony.'; };
   return { name: 'wheel', el, open() { update(); next.focus(); }, update, nav() { return true; } };
 }

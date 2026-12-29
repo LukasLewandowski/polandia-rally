@@ -1,13 +1,13 @@
 /** One number for everything that happens before the start: bytes that have arrived and work that is done, with the name of what is still missing. */
 
 /** Name of the part that a file belongs to, for the loading screen. */
-const PARTS: [RegExp, string][] = [[/^stage\/(road|tex|litter)/, 'Road'], [/^stage\/(land|props)/, 'Land'], [/^stage\/(scatter)|^veg\//, 'Forest'], [/^stage\/(light|ground)|^sky\//, 'Light'], [/^stage\//, 'Stage'], [/^car\//, 'Car'], [/^rain\//, 'Rain'], [/^audio\//, 'Sound'], [/^grade\//, 'Film']];
+const PARTS: [RegExp, string][] = [[/^stage\/(road|tex|litter)/, 'Droga'], [/^stage\/(land|props)/, 'Teren'], [/^stage\/(scatter)|^veg\//, 'Las'], [/^stage\/(light|ground)|^sky\//, 'Światło'], [/^stage\//, 'Odcinek'], [/^car\//, 'Auto'], [/^rain\//, 'Deszcz'], [/^audio\//, 'Dźwięk'], [/^grade\//, 'Film']];
 export const partOf = (file: string) => PARTS.find(p => p[0].test(file))?.[1] ?? '';
 
 interface Job { name: string; weight: number; /** 0 … 1 */ done: number; running: boolean }
 
 /** Everything that has to be done before the start, with the time that it takes in comparison. It is known from the beginning, so that the figure moves evenly and does not stand at 99 % while the longest work is still to come. */
-const PLAN: [string, number][] = [['Stage', .5], ['Light', 5], ['Sound', .5], ['Road', 2.5], ['Land', 1.5], ['Sun', 1.5], ['Car', 1.5], ['Reflections', 1.5], ['Rain', 1.5], ['Water and smoke', 1.5], ['Shaders', 11]];
+const PLAN: [string, number][] = [['Odcinek', .5], ['Światło', 5], ['Dźwięk', .5], ['Droga', 2.5], ['Teren', 1.5], ['Słońce', 1.5], ['Auto', 1.5], ['Odbicia', 1.5], ['Deszcz', 1.5], ['Woda i dym', 1.5], ['Shadery', 11]];
 
 export class Loading {
   private jobs: Job[] = PLAN.map(([name, weight]) => ({ name, weight, done: 0, running: false })); private bytes = 0; private shown = 0; private file = '';

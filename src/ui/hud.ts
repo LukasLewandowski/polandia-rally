@@ -16,7 +16,7 @@ import { hint } from './widgets';
 const DARK = 10, REV0 = MODEL.lights.bar, REV1 = MODEL.lights.from;                                                              // rev bar: 10 plain segments up to the first shift light, then the 10 lights of the dash
 const MAP = 250, WARN = 150;                                                                            // width of the map in 1/100 rem; a pace note's bar is full at this distance in metres
 /** The keys that a new driver has to know. */
-export const driveHints = () => [hint('↑', 'throttle', 'RT'), hint('↓', 'brake', 'LT'), hint('← →', 'steer', 'Stick'), hint('Space', 'handbrake', 'A'), hint('R', 'back to the road', 'Y')];
+export const driveHints = () => [hint('↑', 'gaz', 'RT'), hint('↓', 'hamulec', 'LT'), hint('← →', 'skręt', 'Gałka'), hint('Spacja', 'hamulec ręczny', 'A'), hint('R', 'na drogę', 'Y')];
 const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export class Hud {
@@ -40,12 +40,12 @@ export class Hud {
 
   constructor() {
     const txt = (cls: string, t: Txt) => { const e = h('span', cls); e.append(t.node); return e; };
-    const pen = txt('penalty', this.pen); this.penOn = new Flag(pen, 'on'); this.bestLine.append('Best ', this.best.node); this.split.append(txt('name', this.sName), txt('t', this.sTime), txt('d', this.sDelta));
+    const pen = txt('penalty', this.pen); this.penOn = new Flag(pen, 'on'); this.bestLine.append('Najlepszy ', this.best.node); this.split.append(txt('name', this.sName), txt('t', this.sTime), txt('d', this.sDelta));
     const gear = txt('gear', this.gear), rev = h('div', 'rev'); this.shift = new Flag(gear, 'now');
     for (let i = 0; i < 20; i++) { const s = h('i', i < DARK ? '' : i < DARK + 5 ? 'g' : i > DARK + 7 ? 'r' : 'a'); this.segs.push(s); rev.append(s); }
     this.note.append(this.arrow, txt('grade', this.nGrade), h('div', 'words', txt('text', this.nText), txt('next', this.nNext)), h('div', 'ahead', h('span', 'track', this.bar), txt('dist', this.nDist)));
     this.alarm.append(h('div', 'tape'), h('div', 'words', txt('big', this.aText), txt('small', this.aHelp)), h('div', 'tape')); this.map.append(this.car, txt('togo', this.togo));
-    this.keys.append(...driveHints()); this.replay.append(h('b', '', 'Replay'), txt('t', this.rTime), hint('← →', 'wind', 'Stick'), hint('Space', 'hold', 'A'), hint('C', 'camera', 'X'), hint('Esc', 'time card', 'Menu'), txt('rate', this.rRate));
+    this.keys.append(...driveHints()); this.replay.append(h('b', '', 'Powtórka'), txt('t', this.rTime), hint('← →', 'przewijanie', 'Gałka'), hint('Spacja', 'pauza', 'A'), hint('C', 'kamera', 'X'), hint('Esc', 'karta drogowa', 'Menu'), txt('rate', this.rRate));
     this.el.append(h('div', 'shade'), h('div', 'stage', h('div', 'now', this.time.el, pen), this.split, this.bestLine, txt('quest', this.quest)), this.note, this.map, h('div', 'cluster', rev, gear, h('div', 'v', this.speed.el, txt('unit', this.unit))), this.alarm, this.start.el, this.keys, this.replay);
   }
 
@@ -69,17 +69,17 @@ export class Hud {
   /** rate = speed of the replay: less than 1 in slow motion, 0 while it is held, ±4 while it is wound */
   update(s: HudState, rate = 1) {
     const drive = s.phase === 'drive', go = s.phase === 'countdown', end = s.phase === 'finish';
-    if (s.phase === 'replay') { const on = performance.now() - this.touched < 5000; this.rOn.set(on); if (on) { this.rTime.set(clock(s.time, 1, true)); this.rRate.set(!rate ? 'Held' : Math.abs(rate) > 1 ? `${rate < 0 ? '−' : ''}${Math.round(Math.abs(rate))}×` : rate < .9 ? 'Slow motion' : ''); } return; } this.rOn.set(false); if (this.race) this.duel(this.race, s);
+    if (s.phase === 'replay') { const on = performance.now() - this.touched < 5000; this.rOn.set(on); if (on) { this.rTime.set(clock(s.time, 1, true)); this.rRate.set(!rate ? 'Pauza' : Math.abs(rate) > 1 ? `${rate < 0 ? '−' : ''}${Math.round(Math.abs(rate))}×` : rate < .9 ? 'Zwolnione tempo' : ''); } return; } this.rOn.set(false); if (this.race) this.duel(this.race, s);
     if (s.time < this.before) this.lineEnd = this.backEnd = -1; this.before = s.time;                     // a new run
-    // start: the clock says GO for another second, the first pace note takes its place
+    // start: the clock says START for another second, the first pace note takes its place
     if (go) this.open = s.countdown <= 1; else if (!drive || s.time > .9) this.open = false; this.start.set(go ? s.countdown : this.open ? 0 : null); this.kOn.set(go);
     // time
     this.time.set(Math.min(s.time, 599.9) * 10); this.penOn.set(s.penalties > 0); if (s.penalties > 0) this.pen.set(`+${s.penalties.toFixed(0)} s`); this.noBest.set(!s.best); if (s.best) this.best.set(clock(s.best));
     let n = 0; for (let i = 0; i < s.splits.length; i++) if (s.splits[i].time > 0) n++;
-    if (n !== this.seen) { if (n > this.seen && drive) { const q = s.splits[n - 1]; this.line('Split ' + n, clock(q.time), q.delta === null ? '' : delta(q.delta), (q.delta ?? 0) < 0, s.time + 5); } this.seen = n; }
+    if (n !== this.seen) { if (n > this.seen && drive) { const q = s.splits[n - 1]; this.line('Międzyczas ' + n, clock(q.time), q.delta === null ? '' : delta(q.delta), (q.delta ?? 0) < 0, s.time + 5); } this.seen = n; }
     // a penalty: the car stands on the road again, or it drives on after a cut that has gained time
-    const more = s.penalties - this.fined; if (more) { this.fined = s.penalties; if (more > 0 && drive) { if (s.speed < 3) { this.more = more; this.backEnd = s.time + 2.5; } else this.line('Corner cut', '', `+${more.toFixed(0)} s`, false, s.time + 4); } }
-    if (end && s.result) { const r = s.result, d = r.previousBest === null ? 0 : r.time - r.previousBest; this.line('Finish', clock(r.time), r.previousBest === null ? '' : delta(d), d < 0, Infinity); }
+    const more = s.penalties - this.fined; if (more) { this.fined = s.penalties; if (more > 0 && drive) { if (s.speed < 3) { this.more = more; this.backEnd = s.time + 2.5; } else this.line('Ścięty zakręt', '', `+${more.toFixed(0)} s`, false, s.time + 4); } }
+    if (end && s.result) { const r = s.result, d = r.previousBest === null ? 0 : r.time - r.previousBest; this.line('Meta', clock(r.time), r.previousBest === null ? '' : delta(d), d < 0, Infinity); }
     this.sOn.set(end || (drive && s.time < this.lineEnd));
     // speed, gear, revs
     this.speed.set(speed(s.speed, this.units)); this.unit.set(this.units); this.gear.set(s.gear > 0 ? String(s.gear) : s.gear < 0 ? 'R' : 'N');
@@ -95,12 +95,12 @@ export class Hud {
     this.togo.set(distance(s.toGo, this.units));
     // alarm
     if (s.offRoad && drive) { if (this.offSince < 0) this.offSince = s.time; } else this.offSince = -1;
-    const lost = this.offSince >= 0 && s.time - this.offSince > 2.5, back = s.time < this.backEnd; this.aOn.set(drive && (s.wrongWay || lost || back)); const key = this.pad ? 'Y' : 'R'; if (drive && s.wrongWay) { this.aText.set('Wrong way'); this.aHelp.set(`Turn round, or press ${key} to be put back (+5 s)`); } else if (lost) { this.aText.set('Off the road'); this.aHelp.set(`${key} puts you back (+5 s)`); } else if (back) { this.aText.set('Back on the road'); this.aHelp.set(`+${this.more.toFixed(0)} s`); }
+    const lost = this.offSince >= 0 && s.time - this.offSince > 2.5, back = s.time < this.backEnd; this.aOn.set(drive && (s.wrongWay || lost || back)); const key = this.pad ? 'Y' : 'R'; if (drive && s.wrongWay) { this.aText.set('Zły kierunek'); this.aHelp.set(`Zawróć albo naciśnij ${key}, żeby wrócić na drogę (+5 s)`); } else if (lost) { this.aText.set('Poza drogą'); this.aHelp.set(`${key}: powrót na drogę (+5 s)`); } else if (back) { this.aText.set('Z powrotem na drodze'); this.aHelp.set(`+${this.more.toFixed(0)} s`); }
   }
 
   private corner(q: HudState['note']) {
     this.nOn.set(!!q); if (!q) return;
-    if (q.text !== this.text) { this.text = q.text; const [now, next] = q.text.replace(/^\d\s+/, '').split(/\s+into\s+/); this.nText.set(upper(now)); this.nNext.set(next ? 'into ' + next : ''); }
+    if (q.text !== this.text) { this.text = q.text; const [now, next] = q.text.replace(/^\d\s+/, '').split(/\s+w\s+/); this.nText.set(upper(now)); this.nNext.set(next ? 'w ' + next : ''); }
     if (q.grade !== this.drawn) { this.drawn = q.grade; this.arrow.innerHTML = bend(q.grade); this.nGrade.set(q.grade > 1 ? String(q.grade) : ''); this.nPlain.set(q.grade <= 1); this.nTight.set(q.grade === 1 || q.grade === 2); }
     this.nLeft.set(q.side < 0); this.nDist.set(q.distance > 5 ? Math.round(q.distance / 10) * 10 + ' m' : '');
     const b = Math.round(Math.min(1, q.distance / WARN) * 160) / 160; if (b !== this.lastBar) { this.lastBar = b; this.bar.style.transform = `scaleX(${b})`; }

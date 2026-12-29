@@ -37,32 +37,32 @@ export interface PickEvents { units: Units; /** Enter; same = it is what this pa
 export class PickPage {
   readonly name = 'choice'; readonly el: HTMLElement; private cards: Record<Row, Card[]>; private rows: Record<Row, HTMLElement>; private words = new Txt(); private width: Record<Row, number> = { stage: 0, car: 0 };
   constructor(private on: PickEvents, back: HTMLElement, readonly pick = new Pick()) {
-    paper(document.documentElement); const go = h('button', 'go', sign(330, 84), h('span', '', 'Start stage')), text = h('p'); go.type = 'button'; go.tabIndex = -1; go.classList.add('sel'); go.addEventListener('mousedown', e => e.preventDefault()); go.addEventListener('click', () => this.drive()); text.append(this.words.node);
+    paper(document.documentElement); const go = h('button', 'go', sign(330, 84), h('span', '', 'Start')), text = h('p'); go.type = 'button'; go.tabIndex = -1; go.classList.add('sel'); go.addEventListener('mousedown', e => e.preventDefault()); go.addEventListener('click', () => this.drive()); text.append(this.words.node);
     this.cards = { stage: pick.stages.map((s, i) => this.stage(s, i)), car: pick.cars.map((c, i) => this.car(c, i)) };
     const row = (kind: Row, title: string) => { const e = h('div', 'cards', ...this.cards[kind].map(c => c.el)); e.setAttribute('role', 'radiogroup'); e.setAttribute('aria-label', title); return h('div', 'pickrow ' + kind, h('h2', '', title), e); };
-    this.rows = { stage: row('stage', 'Stage'), car: row('car', 'Car') };
-    this.el = h('section', 'page pick', h('header', '', h('div', '', h('h1', '', 'Stage and car'), text), go), this.rows.stage, this.rows.car, h('footer', 'hints', hint('↑ ↓', 'stage or car', 'Stick'), hint('← →', 'choose', 'Stick'), hint('Enter', 'drive', 'A'), back)); this.show();
+    this.rows = { stage: row('stage', 'Odcinek'), car: row('car', 'Auto') };
+    this.el = h('section', 'page pick', h('header', '', h('div', '', h('h1', '', 'Odcinek i auto'), text), go), this.rows.stage, this.rows.car, h('footer', 'hints', hint('↑ ↓', 'odcinek albo auto', 'Gałka'), hint('← →', 'wybór', 'Gałka'), hint('Enter', 'jazda', 'A'), back)); this.show();
   }
 
-  private card(kind: Row, i: number, name: string, tail: Node, less: number, shot: (Node | null)[], ...rows: Node[]): Card {
+  private card(kind: Row, i: number, name: string, tail: Node | null, less: number, shot: (Node | null)[], ...rows: Node[]): Card {
     const plate = h('span', 'plate-at'), el = h('button', 'choice', h('span', 'shot', ...shot), h('span', 'paper', h('span', 'title', plate, h('b', 'place', name), tail), ...rows)); el.type = 'button'; el.setAttribute('role', 'radio');
     el.addEventListener('click', () => { this.pick.take(kind, i); this.show(); this.open(); }); el.addEventListener('focus', () => { if (this.pick.row !== kind) { this.pick.row = kind; this.show(); } }); return { el, sign: plate, less };
   }
   /** A picture that is missing leaves what lies below it. */
   private photo(file: string) { const img = new Image(); img.alt = ''; img.decoding = 'async'; img.draggable = false; img.onload = () => img.classList.add('on'); img.src = 'assets/' + file; return img; }
   private stage(s: Stage, i: number): Card {
-    const best = h('span', 'time'), c = this.card('stage', i, s.texts.name, h('b', 'km', s.texts.km), 0, [this.photo(s.still)], h('span', 'facts', h('span', '', surfaceOf(groundFor(s), s)), h('span', '', distance(s.finish - s.start, this.on.units))), best), shot = c.el.querySelector('.shot')!;
+    const best = h('span', 'time'), c = this.card('stage', i, s.texts.name, null, 0, [this.photo(s.still)], h('span', 'facts', h('span', '', surfaceOf(groundFor(s), s)), h('span', '', distance(s.finish - s.start, this.on.units))), best), shot = c.el.querySelector('.shot')!;
     void roadOf(s.id).then(p => { if (p) shot.append(drawing(p, s)); }); return { ...c, best: { box: best, car: null } };
   }
   private car(m: CarModel, i: number): Card {
     const f = factsOf(m), [body, rear, stripes] = m.livery.flakes.map(colour), no = String(m.livery.number), door = h('span', 'livery', h('b', '', no)); door.style.setProperty('--body', body); door.style.setProperty('--rear', rear); door.style.setProperty('--stripes', stripes);
-    return this.card('car', i, m.texts.name, h('b', 'box', no), 82, [door, this.photo(m.still)], h('span', 'facts', axles(f.front, f.rear), h('span', '', f.drive), h('span', '', `${f.hp} hp`), h('span', '', `${f.kg} kg`)), h('span', 'about', m.texts.about));
+    return this.card('car', i, m.texts.name, h('b', 'box', no), 82, [door, this.photo(m.still)], h('span', 'facts', axles(f.front, f.rear), h('span', '', f.drive), h('span', '', `${f.hp} KM`), h('span', '', `${f.kg} kg`)), h('span', 'about', m.texts.about));
   }
 
   private show() {
     const p = this.pick; for (const kind of ['stage', 'car'] as const) { this.rows[kind].classList.toggle('on', p.row === kind); this.cards[kind].forEach((c, i) => { const is = p.index(kind) === i; c.el.classList.toggle('sel', is); c.el.setAttribute('aria-checked', String(is)); c.el.tabIndex = is ? 0 : -1; }); }
-    for (const [i, { best }] of this.cards.stage.entries()) { if (!best || best.car === p.car) continue; best.car = p.car; const t = bestOf(p.stages[i], p.car); best.box.replaceChildren(h('span', '', t === null ? 'No time yet' : 'Best time'), ...(t === null ? [] : [inked(h('b', '', clock(t, 2, true)), i)])); }
-    this.words.set(p.same ? `${p.stage.texts.name} with the ${p.car.texts.name}, ready to start` : `${p.stage.texts.name} with the ${p.car.texts.name}: loads first, then it starts by itself`);
+    for (const [i, { best }] of this.cards.stage.entries()) { if (!best || best.car === p.car) continue; best.car = p.car; const t = bestOf(p.stages[i], p.car); best.box.replaceChildren(h('span', '', t === null ? 'Jeszcze bez czasu' : 'Najlepszy czas'), ...(t === null ? [] : [inked(h('b', '', clock(t, 2, true)), i)])); }
+    this.words.set(p.same ? `${p.stage.texts.name}, ${p.car.texts.name}: gotowe do startu` : `${p.stage.texts.name}, ${p.car.texts.name}: wczyta się i od razu ruszy`);
   }
   /** The signs are as wide as the cards. */
   private fit() {

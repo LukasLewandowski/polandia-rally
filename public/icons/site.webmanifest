@@ -1,7 +1,8 @@
 {
-  "name": "Trollvei 84",
-  "short_name": "Trollvei 84",
-  "description": "A rally stage in the rain, in real time in the browser",
+  "name": "Rally One",
+  "short_name": "Rally One",
+  "description": "Odcinki specjalne na asfalcie, szutrze i śniegu, prosto w przeglądarce",
+  "lang": "pl",
   "start_url": "../",
   "scope": "../",
   "display": "fullscreen",

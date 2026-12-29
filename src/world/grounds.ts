@@ -13,7 +13,7 @@ export const ASKED = groundOf(typeof location === 'object' ? new URLSearchParams
 /** Ground of this page: decided once, like the stage. */
 export const GROUND: GroundKind = ASKED ?? STAGE.ground;
 /** What the entry form says about the road: the words of the stage, or those of the ground that the address puts on it. */
-export const surfaceOf = (ground: GroundKind, stage: { ground: GroundKind; texts: { surface: string } }): string => ground === stage.ground ? stage.texts.surface : { tarmac: 'Wet tarmac', gravel: 'Gravel', snow: 'Packed snow' }[ground];
+export const surfaceOf = (ground: GroundKind, stage: { ground: GroundKind; texts: { surface: string } }): string => ground === stage.ground ? stage.texts.surface : { tarmac: 'Mokry asfalt', gravel: 'Szuter', snow: 'Ubity śnieg' }[ground];
 
 // ---------------------------------------------------------------- the numbers to turn, metres
 /** The two worn tracks lie beside the line that the cars before us drove (lineD of the stage). */

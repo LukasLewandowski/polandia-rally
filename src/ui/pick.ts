@@ -31,5 +31,5 @@ export function bestOf(stage: Stage, car: CarModel, read: (key: string) => strin
 /** What the card says about a car, worked out from its physics: hp = the best of the torque curve at full boost, to the next ten; kg = body and four corners; front, rear = the axles that the engine turns. */
 export function factsOf({ physics: p }: CarModel): { hp: number; kg: number; front: boolean; rear: boolean; drive: string } {
   let watts = 0; for (let rpm = 1000; rpm <= p.limiter; rpm += 50) { const q = Math.min(rpm / 1000, p.torque.length - 1.001), i = Math.floor(q); watts = Math.max(watts, (p.torque[i] + (p.torque[i + 1] - p.torque[i]) * (q - i)) * rpm * Math.PI / 30); }
-  return { hp: Math.round(watts / 7354.99) * 10, kg: Math.round(p.bodyMass + 4 * p.cornerMass), front: p.axles !== 'rwd', rear: p.axles !== 'fwd', drive: { awd: 'Four wheels', rwd: 'Rear wheels', fwd: 'Front wheels' }[p.axles] };
+  return { hp: Math.round(watts / 7354.99) * 10, kg: Math.round(p.bodyMass + 4 * p.cornerMass), front: p.axles !== 'rwd', rear: p.axles !== 'fwd', drive: { awd: '4×4', rwd: 'Na tył', fwd: 'Na przód' }[p.axles] };
 }

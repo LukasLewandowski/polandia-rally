@@ -25,23 +25,23 @@ export type Row = Choice | Scale;
 
 const choice = (key: keyof Settings, label: string, options: [any, string][], help: string, group?: string): Choice => ({ kind: 'choice', key, label, options, help, group, valid: v => options.some(o => o[0] === v) });
 const scale = (key: keyof Settings, label: string, min: number, max: number, step: number, text: (v: number) => string, help: string, group?: string): Scale => ({ kind: 'scale', key, label, min, max, step, text, help, group, valid: v => typeof v === 'number' && v >= min && v <= max });
-const percent = (v: number) => v < .005 ? 'Off' : Math.round(v * 100) + ' %';
+const percent = (v: number) => v < .005 ? 'Wył.' : Math.round(v * 100) + '%';
 
 export const ROWS: Row[] = [
-  choice('quality', 'Graphics', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], 'Forest, reflections and light. High is the look of the film.', 'Picture'),
-  choice('maxPixels', 'Sharpness', [[1280, '1280 px'], [1600, '1600 px'], [1920, '1920 px'], [2560, '2560 px'], [3840, '3840 px']], 'Longest side of the rendered picture. The first thing to lower on a weak graphics card.'),
-  scale('motionBlur', 'Motion blur', 0, 1, .1, percent, '100 % is the open shutter of the film camera.'),
-  scale('grain', 'Film grain', 0, 1, .1, percent, 'Grain of the film stock.'),
-  scale('fov', 'Field of view', 50, 90, 2, v => v + '°', 'The camera of the film has 66°.'),
-  scale('cameraShake', 'Camera shake', 0, 1, .1, percent, 'The camera is bolted to the roll cage.'),
-  choice('gearbox', 'Gearbox', [['auto', 'Automatic'], ['manual', 'Manual']], `${['One gear', 'Two gears', 'Three gears', 'Four gears', 'Five gears', 'Six gears'][MODEL.physics.top.length - 1]}. Manual: you change them yourself.`, 'Driving'),
-  scale('steeringHelp', 'Steering help', 0, 1, .1, percent, 'Helps to catch a slide. Off is for wheels and brave people.'),
-  choice('units', 'Units', [['km/h', 'km/h'], ['mph', 'mph']], 'Speed and distance.'),
-  choice('ghost', 'Ghost', [[true, 'On'], [false, 'Off']], 'Your best run drives along as a car of light.'),
-  choice('hud', 'Instruments', [[true, 'On'], [false, 'Off']], 'Off: only the car, the road and the time at the finish.'),
-  scale('volume', 'Volume', 0, 1, .1, percent, 'Everything you hear.', 'Sound'),
-  scale('engineVolume', 'Engine', 0, 1, .1, percent, 'Engine, turbo, gearbox.'),
-  scale('effectsVolume', 'Road and rain', 0, 1, .1, percent, 'Tyres, stones, water, wiper.'), ...VOICE_ROWS,
+  choice('quality', 'Grafika', [['low', 'Niska'], ['medium', 'Średnia'], ['high', 'Wysoka'], ['ultra', 'Ultra']], 'Las, odbicia i światło. Wysoka wygląda jak film.', 'Obraz'),
+  choice('maxPixels', 'Ostrość', [[1280, '1280 px'], [1600, '1600 px'], [1920, '1920 px'], [2560, '2560 px'], [3840, '3840 px']], 'Dłuższy bok obrazu. Na słabej karcie graficznej zmniejsz to najpierw.'),
+  scale('motionBlur', 'Rozmycie ruchu', 0, 1, .1, percent, '100% to otwarta migawka kamery filmowej.'),
+  scale('grain', 'Ziarno', 0, 1, .1, percent, 'Ziarno taśmy filmowej.'),
+  scale('fov', 'Pole widzenia', 50, 90, 2, v => v + '°', 'Kamera w filmie ma 66°.'),
+  scale('cameraShake', 'Drgania kamery', 0, 1, .1, percent, 'Kamera jest przykręcona do klatki bezpieczeństwa.'),
+  choice('gearbox', 'Skrzynia biegów', [['auto', 'Automat'], ['manual', 'Ręczna']], `${['Jeden bieg', 'Dwa biegi', 'Trzy biegi', 'Cztery biegi', 'Pięć biegów', 'Sześć biegów'][MODEL.physics.top.length - 1]}. Ręczna: biegi zmienia kierowca.`, 'Jazda'),
+  scale('steeringHelp', 'Asysta skrętu', 0, 1, .1, percent, 'Pomaga opanować poślizg. Wyłącz, jeśli masz kierownicę albo odwagę.'),
+  choice('units', 'Jednostki', [['km/h', 'km/h'], ['mph', 'mph']], 'Prędkość i odległość.'),
+  choice('ghost', 'Duch', [[true, 'Wł.'], [false, 'Wył.']], 'Twój najlepszy przejazd jedzie razem z tobą jako auto ze światła.'),
+  choice('hud', 'Wskaźniki', [[true, 'Wł.'], [false, 'Wył.']], 'Bez nich widać tylko auto, drogę i czas na mecie.'),
+  scale('volume', 'Głośność', 0, 1, .1, percent, 'Wszystko, co słychać.', 'Dźwięk'),
+  scale('engineVolume', 'Silnik', 0, 1, .1, percent, 'Silnik, turbo, skrzynia biegów.'),
+  scale('effectsVolume', 'Droga i deszcz', 0, 1, .1, percent, 'Opony, kamienie, woda, wycieraczka.'), ...VOICE_ROWS,
 ];
 
 /** One step to the left or right; choices stop at the ends. */

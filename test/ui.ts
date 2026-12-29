@@ -26,7 +26,7 @@ const L = 1604, END = 1500, splits = [{ at: .25, time: 15.62, delta: -.31 }, { a
 const hud: HudState = { phase: 'menu', countdown: 3, time: 0, speed: 0, gear: 0, rpm: 1100, progress: 0, toGo: END - 10, splits: [], best: 61.9, note: null, wrongWay: false, offRoad: false, result: null, fps: 60, penalties: 0 };
 const car = { t: 0, speed: 0, gear: 5, rpm: 6900, throttle: .8, boost: .7 } as CarState;
 if (['race', 'held', 'result'].includes(screen_)) for (const s of splits) (s as { delta: number | null }).delta = null;                                   // there is nothing to compare with in a race
-const drive = (time: number, progress: number, n: number) => Object.assign(hud, { phase: 'drive' as Phase, time, progress, toGo: Math.max(0, END - L * progress), speed: 31.4, gear: 5, rpm: 7140, splits: splits.slice(0, n), note: { distance: +(q.get('dist') ?? 80), grade: +(q.get('grade') ?? 3), side: +(q.get('side') ?? -1), text: q.get('note') ?? '3 left tightens into hairpin right' } });
+const drive = (time: number, progress: number, n: number) => Object.assign(hud, { phase: 'drive' as Phase, time, progress, toGo: Math.max(0, END - L * progress), speed: 31.4, gear: 5, rpm: 7140, splits: splits.slice(0, n), note: { distance: +(q.get('dist') ?? 80), grade: +(q.get('grade') ?? 3), side: +(q.get('side') ?? -1), text: q.get('note') ?? '3 lewy zacieśnia w nawrót prawy' } });
 
 if (screen_ === 'best') localStorage.setItem('trollvei84.times', JSON.stringify([61.38, 61.9, 62.44, 63.07, 65.81, 70.2].map((t, i) => ({ time: t, splits: [t * .252, t * .503, t * .752], penalties: i === 5 ? 5 : 0, topSpeed: 36 - i * .4, gearbox: i % 3 ? 'auto' : 'manual', date: Date.UTC(2026, 9, 24 - i * 2) }))));
 for (const k of (q.get('bests') ?? '').split(',').filter(Boolean)) { const [name, time] = k.split('='); localStorage.setItem('trollvei84.best' + name, JSON.stringify({ time: +time, splits: [] })); }
@@ -96,12 +96,12 @@ met = true; Object.assign(win, { desk, ui, hud, car, go, view, seek, line, comes
 
 const track = await loadPack('/assets/stage/track.pack'), [x, y, z] = await Promise.all(['x', 'y', 'z'].map(k => track.get(k))) as Float32Array[];
 if (screen_ !== 'loading' || !q.has('unknown')) ui.setTrack(x, y, z, track.meta.length);
-if (screen_ === 'loading') { ui.loading(+(q.get('p') ?? .42), q.get('step') ?? 'Trees', q.get('detail') ?? undefined); if (q.has('pad')) dispatchEvent(new Event('gamepadconnected')); }
+if (screen_ === 'loading') { ui.loading(+(q.get('p') ?? .42), q.get('step') ?? 'Las', q.get('detail') ?? undefined); if (q.has('pad')) dispatchEvent(new Event('gamepadconnected')); }
 else if (screen_ === 'unsupported') ui.unsupported();
 else if (screen_ === 'lost') ui.deviceLost();
 else if (screen_ === 'dash') {
   const d = new DashDisplay(), v = q.get('vals')?.split(','); if (q.get('phase') === 'split') { drive(33, .5, 1); d.draw(car, hud); await new Promise(r => setTimeout(r, 50)); drive(33, .5, 2); } else { drive(33, .5, 0); if (q.get('phase') === 'countdown') hud.phase = 'countdown'; else if (q.get('phase') === 'finish') finish(); } d.draw(car, hud);
-  if (v) (d as any).paint(v[0], [{ label: 'H2O', unit: '°C', value: v[1] }, { label: 'OIL', unit: '°C', value: v[2] }]); const c = document.createElement('canvas'); c.width = 1024; c.height = 518; c.id = 'dash'; c.getContext('2d')!.drawImage(d.canvas, 0, 0); ui.dispose(); document.body.append(c); win.dash = d;
+  if (v) (d as any).paint(v[0], [{ label: 'H2O', unit: '°C', value: v[1] }, { label: 'OLEJ', unit: '°C', value: v[2] }]); const c = document.createElement('canvas'); c.width = 1024; c.height = 518; c.id = 'dash'; c.getContext('2d')!.drawImage(d.canvas, 0, 0); ui.dispose(); document.body.append(c); win.dash = d;
 } else {
   ui.ready(); if (q.has('gpu')) ui.slowGpu(q.get('gpu') || 'AMD Radeon(TM) Graphics'); if (q.has('pad')) dispatchEvent(new Event('gamepadconnected'));
   if (q.has('friends') || ['online', 'search', 'asked'].includes(screen_)) ui.friends();
@@ -110,11 +110,11 @@ else if (screen_ === 'dash') {
   else if (screen_ === 'countdown') { go('countdown'); hud.countdown = +(q.get('n') ?? 3); } else if (screen_ === 'finish') finish(); else if (screen_ === 'replay') { drive(33.4, .53, 2); hud.phase = 'replay'; }
   else if (['hud', 'split', 'penalty', 'wrong', 'off', 'pause'].includes(screen_)) { drive(33.42, .53, 2); if (screen_ === 'split') { drive(31.2, .5, 1); ui.update(hud); hud.splits = splits.slice(0, 2); } if (screen_ === 'penalty') hud.penalties = 5; if (screen_ === 'wrong') hud.wrongWay = true; if (screen_ === 'off') { hud.offRoad = true; ui.update(hud); hud.time += 3; } if (screen_ === 'pause') hud.phase = 'pause'; }
 }
-const open: Record<string, string> = { online: 'Race online', search: 'Race online', entry: 'Start stage', best: 'Best times', choice: 'Stage and car', driver: 'Driver', settings: 'Settings', controls: 'Controls', credits: 'Credits' };
+const open: Record<string, string> = { online: 'Wyścig online', search: 'Wyścig online', entry: 'Start', best: 'Najlepsze czasy', choice: 'Odcinek i auto', driver: 'Kierowca', settings: 'Ustawienia', controls: 'Sterowanie', credits: 'Twórcy' };
 let t0 = performance.now(), n = 0;
 const frame = () => {
   const now = performance.now(), dt = (now - t0) / 1000; t0 = now;
-  if (live) { if (hud.phase === 'drive') { hud.time += dt; hud.progress = Math.min(1, hud.progress + dt / 60); hud.toGo = Math.max(0, END - L * hud.progress); hud.speed = 26 + 9 * Math.sin(hud.time); hud.rpm = 4200 + 3900 * ((hud.time * .7) % 1); hud.gear = 3 + Math.floor(hud.time * .7) % 4; if (hud.note) { hud.note.distance -= 28 * dt; if (hud.note.distance < 0) hud.note = { distance: 140, grade: 1 + Math.floor(Math.random() * 6), side: Math.random() < .5 ? -1 : 1, text: 'left tightens' }; } } if (hud.phase === 'countdown') { hud.countdown -= dt; if (hud.countdown <= -.2) { drive(0, 0, 0); hud.splits = []; } } }
+  if (live) { if (hud.phase === 'drive') { hud.time += dt; hud.progress = Math.min(1, hud.progress + dt / 60); hud.toGo = Math.max(0, END - L * hud.progress); hud.speed = 26 + 9 * Math.sin(hud.time); hud.rpm = 4200 + 3900 * ((hud.time * .7) % 1); hud.gear = 3 + Math.floor(hud.time * .7) % 4; if (hud.note) { hud.note.distance -= 28 * dt; if (hud.note.distance < 0) hud.note = { distance: 140, grade: 1 + Math.floor(Math.random() * 6), side: Math.random() < .5 ? -1 : 1, text: 'lewy zacieśnia' }; } } if (hud.phase === 'countdown') { hud.countdown -= dt; if (hud.countdown <= -.2) { drive(0, 0, 0); hud.splits = []; } } }
   talks(); begins(); ui.update(hud, rate); if (++n === 2 && screen_ in open) { [...document.querySelectorAll<HTMLButtonElement>('.list .item, .tocredits')].find(b => (b.firstElementChild ?? b).textContent === open[screen_])!.click(); if (q.has('write')) { const f = document.querySelector<HTMLInputElement>('.letters input')!; f.value = q.get('write')!; f.setSelectionRange(99, 99); f.dispatchEvent(new InputEvent('input')); } if (q.has('accepted')) { const a = document.querySelector<HTMLAnchorElement>('.go')!; a.click(); setTimeout(() => dispatchEvent(new Event('focus')), 350); } } if (n > 40 && !document.querySelector('.load.gone') && (screen_ !== 'finish' || document.querySelector('.page.finish')) && !document.getAnimations().some(a => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity && +(a.effect?.getTiming().duration ?? 0) < 20000)) win.__ready = true; requestAnimationFrame(frame);
 };
 await document.fonts.ready; setTimeout(frame, screen_ === 'loading' ? 2600 : 0);
