@@ -19,7 +19,7 @@ sound(game.car, game.events); ui.update(game.hud, game.playRate);
 | file | what |
 |---|---|
 | `physics/car.ts` | one rigid body, four wheels on springs, tyre forces, air, events; 480 steps per second |
-| `physics/tyre.ts` | grip from one curve over the combined slip; tarmac, loose dirt, soft ground, water that lifts the tyre |
+| `physics/tyre.ts` | grip from one curve over the combined slip; tarmac, loose dirt, soft ground, water that lifts the tyre. Gravel and snow: [grounds.md](grounds.md) |
 | `physics/powertrain.ts` | engine, turbo, clutch, six gears, three locking differentials, brakes: solved together as friction couplings |
 | `physics/collide.ts` | bodywork against trunks, stones, posts, bushes and the ground |
 | `physics/driver.ts`, `params.ts` | hands and feet of the driver, automatic gearbox; all numbers of the car |

@@ -4,6 +4,7 @@
 | --- | --- |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Start here: axes, units, folders, the passes of a picture, how light gets into the cabin |
 | [content.md](content.md) | How to add a stage or a car, field by field |
+| [grounds.md](grounds.md) | Tarmac, gravel, snow: how a ground works and which numbers to turn |
 | [ASSETS.md](ASSETS.md) | Every file in `public/assets`, byte by byte |
 | [app.md](app.md) | Start, loop, control of the picture size, all parameters of the address, tools |
 | [race.md](race.md) | The online race for two: common clock, the opponent's car, contact, connection, the server's part |

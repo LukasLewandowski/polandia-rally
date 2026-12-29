@@ -47,6 +47,7 @@ Time of a picture = `fixed + output · size² + world · (size · scale)²`. `si
 | Parameter | Meaning |
 |---|---|
 | `stage=ID`, `car=ID` | what is driven, see [content.md](content.md). The browser remembers it, but pages for tests do not look at that |
+| `ground=tarmac,gravel,snow` | one of them, on any stage; without it the stage decides, see [grounds.md](grounds.md) |
 | `race=CODE` | the page of an [online race](race.md): wide stage, two cars, room with this code. Anything that is no code gives the wide stage without a connection, for tests: `race=test&test=1` |
 | `race=any` | the same page without a room yet: it looks for an opponent. As soon as there is one the address becomes `race=CODE&random=1`, and `&side=1` for the one who drives number 17 |
 | `race=CODE&contact=off` | whoever opens a new room says whether the cars can hit each other: `on` or `off`, nothing = the connection decides. The page takes it out of the address at once, so a link that is passed on does not carry it |

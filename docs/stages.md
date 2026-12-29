@@ -4,11 +4,11 @@ Nordskog, Vinterhei and Skyggedal are Trollvei, taken apart and put together alo
 
 | | | road | computer |
 | --- | --- | --- | --- |
-| `?stage=nordskog` | forest, five crests, a low sun behind the last one | bends of 112 to 280 m | 50 s |
-| `?stage=vinterhei` | open moor, hardly a tree beside the road, a sun in the middle | bends of 150 to 320 m that flow into each other | 48 s |
-| `?stage=skyggedal` | narrow valley at dusk, 110 m down, rain, fog that gets thicker | four hairpins of 17 m, a dozen bends of 30 to 90 m | 86 s |
+| `?stage=nordskog` | gravel; forest, five crests, a low sun behind the last one | bends of 112 to 280 m | 55 s |
+| `?stage=vinterhei` | snow; open moor, hardly a tree beside the road, a sun in the middle | bends of 150 to 320 m that flow into each other | 62 s |
+| `?stage=skyggedal` | tarmac; narrow valley at dusk, 110 m down, rain, fog that gets thicker | four hairpins of 17 m, a dozen bends of 30 to 90 m | 86 s |
 
-Trollvei takes the same driver 57 s. The pictures: [Nordskog](pictures/gravel_mud.jpg), [Vinterhei](pictures/snow_far.jpg), [Skyggedal](pictures/skyggedal_hairpin.jpg).
+Trollvei takes the same driver 57 s. The grounds: [grounds.md](grounds.md). The pictures: [Nordskog](pictures/gravel_mud.jpg), [Vinterhei](pictures/snow_far.jpg), [Skyggedal](pictures/skyggedal_hairpin.jpg).
 
 ## Making them
 

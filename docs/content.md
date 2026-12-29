@@ -77,7 +77,8 @@ export const STAGES: readonly Stage[] = [TROLLVEI, TROLLVEI_DRY];
 | `texts.km` | the number beside it: "Trollvei **84**" | text |
 | `texts.number` | "SS7" in the boxes of the paper forms | short |
 | `texts.title` | "Special stage 7" | |
-| `texts.surface` | "Wet tarmac" | |
+| `texts.surface` | "Wet tarmac", "Gravel", "Packed snow": the line "Road" on the entry form. With `?ground=` the form names that ground instead | short |
+| `ground` | what the road is made of; look, grip, sound and what falls from the sky follow from it, see [grounds.md](grounds.md) | `tarmac`, `gravel`, `snow` |
 | `length` | length of the centre line | equal to `meta.length` in `track.pack`; at most about 1638 m, because `sdmap` keeps s as a 16-bit number × 20 |
 | `planes` | two upright mirrors, at s = 0 and at s = `length`: a point `x, y` and the unit vector `tx, ty` that points **away** from the stage | the road is level and straight at both, or it breaks there |
 
@@ -273,6 +274,11 @@ const KITE: CarModel = {
 | Field | Meaning |
 |---|---|
 | `tarmac`, `dirt`, `soft` | a `GripSet` for each ground: `mu` friction, `peakX` and `peakY` slip at the peak along and across, `shape` loss beyond it (1 none, 1.5 a third), `roll` rolling resistance as a share of the load. `track.pack` says how much of each is under a wheel |
+| `dig` | a sliding wheel pushes a wedge of loose ground ahead: braking force that this adds, as a share of the load, for a wheel that stands still. 0 on tarmac |
+| `foot`, `room` | what the driver allows: wheelspin, and how far the tail comes round before the hands steer against it. 1 on tarmac |
+| `sideMost`, `laneMost`, `laneFull` | side acceleration in g: what the road can give while the tail comes back; the most that following the road may ask for; what counts as all of it |
+| `ai.grip`, `most`, `spin`, `lock` | the computer: grip it counts on (g), most side acceleration it asks for (m/s²), wheelspin and locking it allows |
+| `on.gravel`, `on.snow` | the same fields for the other two grounds, see [below](#on-gravel-and-snow) |
 | `loadRef`, `loadFade` | friction falls with the load: `mu · (1 − loadFade · (load / loadRef − 1))` |
 | `relaxX`, `relaxY` | metres that a tyre rolls until its force follows |
 | `rearGrip` | grip of the rear tyres against the front ones. Below 1 the tail comes round more easily |
