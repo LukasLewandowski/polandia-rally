@@ -54,7 +54,7 @@ fn whirl(p: vec3f) -> vec3f {
 
 /** The bodywork: which way its nearest side looks and how far outside of it a place is (car space). */
 fn skin(q: vec3f) -> vec4f {
-  let on = q - vec3f(0, TOP_ON, 0); let at = (on.xy - vec2f(-1.0, -2.2)) / vec2f(2.0, 4.48); if (any(at < vec2f(0)) || any(at > vec2f(1)) || q.z < .2) { return vec4f(0, 0, 1, 9); }
+  let at = (q.xy - vec2f(-1.0, -2.2)) / vec2f(2.0, 4.48) - vec2f(0, TOP_ON / 4.48); if (any(at < vec2f(0)) || any(at > vec2f(1)) || q.z < .2) { return vec4f(0, 0, 1, 9); }
   let h = textureSampleLevel(top, linearClamp, at, 0).xyz; if (h.x < .25) { return vec4f(0, 0, 1, 9); } let n = normalize(vec3f(-h.yz, 1)); return vec4f(n, (q.z - h.x) * n.z);
 }
 
