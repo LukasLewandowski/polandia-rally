@@ -3,7 +3,7 @@
  *    node test/grounds.test.ts               everything, about 15 s
  *    node test/grounds.test.ts stop slides   only the parts whose names begin like that
  *
- *  Parts: same shape look stage stop bends slides people wide */
+ *  Parts: same dry shape look stage stop bends slides people wide */
 // @ts-nocheck – runs in Node, and the project does without the types of Node
 import fs from 'node:fs';
 import { plane, f, deg } from './physics.lib.ts';
@@ -11,7 +11,7 @@ import { drive, line, STYLES } from './physics.drivers.ts';
 import { MOVES, wide } from './feel.slides.ts';
 import { parsePack } from '../src/core/pack.ts';
 import { Track, WideTrack, surfacePoint } from '../src/world/track.ts';
-import { GROUNDS, groundOf, surfaceOf } from '../src/world/grounds.ts';
+import { GROUNDS as ALL, groundOf, surfaceOf } from '../src/world/grounds.ts';
 import { narrow } from '../src/world/wide.ts';
 import { Car, newControls } from '../src/physics/car.ts';
 import { Driver, newInput } from '../src/physics/driver.ts';
@@ -23,7 +23,8 @@ import { fingerprint } from '../src/game/record.ts';
 import { fxCode, groundCode, plantCode, propsCode } from '../src/render/ground_code.ts';
 import { shapeLand, shapeRoad } from '../src/render/shape.ts';
 
-const only = process.argv.slice(2), pack = (n: string) => parsePack(new Uint8Array(fs.readFileSync(new URL(`../public/assets/stage/${n}.pack`, import.meta.url)))), make = await Track.prepare(pack('track'), pack('run')), T = Object.fromEntries(GROUNDS.map(g => [g, make(Track, g)]));
+/** the three that differ much, in the order of their grip; 'dry' is tarmac without its water and has a part of its own */ const GROUNDS = ['tarmac', 'gravel', 'snow'] as const;
+const only = process.argv.slice(2), pack = (n: string) => parsePack(new Uint8Array(fs.readFileSync(new URL(`../public/assets/stage/${n}.pack`, import.meta.url)))), make = await Track.prepare(pack('track'), pack('run')), T = Object.fromEntries(ALL.map(g => [g, make(Track, g)]));
 const KEYS = { analogSteer: false, analogPedals: false, help: .5, gearbox: 'auto' as const }; let bad = 0, count = 0;
 const ok = (name: string, good: boolean, info: any = '') => { count++; if (!good) bad++; console.log(`${good ? '  ok  ' : ' FAIL '} ${name.padEnd(62)} ${info}`); };
 const range = (name: string, x: number, a: number, b: number, unit = '', n = 2) => ok(name, x >= a && x <= b, `${f(x, n, 8)} ${unit.padEnd(5)} (${a} … ${b})`);
@@ -38,6 +39,13 @@ const slideOf = (c: Car) => deg(Math.atan2(-c.sideSpeed, Math.max(c.speed, .5)))
 await part('same', 'tarmac is what it was before there were other grounds', () => {
   ok('fingerprint of Trollvei', fingerprint(T.tarmac) === 211, fingerprint(T.tarmac)); const p = GROUNDS.map(g => fingerprint(T[g])); ok('every ground has a fingerprint of its own', new Set(p).size === 3, p.join(', '));
   ok('without a word the stage is tarmac', make(Track).ground === STAGE.ground && carOn(undefined) === CAR && groundOf('ice') === null); let most = 0; for (let s = 3; s < 1600; s += 7.3) for (let d = -5; d < 5; d += .37) { const l = T.tarmac.relief(s, d); most = Math.max(most, Math.abs(l.seen), Math.abs(l.firm)); } ok('nothing lies on it', most === 0);
+});
+
+await part('dry', 'tarmac without its water', () => {
+  let step = 0, wet = 0, other = 0; const a = surfacePoint(), b = surfacePoint(); for (let s = 3; s < 1600; s += 7.3) for (let d = -5; d < 5; d += .37) { step = Math.max(step, Math.abs(T.dry.height(s, d) - T.tarmac.height(s, d))); T.dry.surface(s, d, a); T.tarmac.surface(s, d, b); wet = Math.max(wet, a.water); other = Math.max(other, Math.abs(a.dirt - b.dirt), Math.abs(a.soft - b.soft), Math.abs(a.patch - b.patch)); }
+  ok('the same road', step === 0 && other === 0); ok('no water on it', wet === 0); ok('a fingerprint of its own', fingerprint(T.dry) !== fingerprint(T.tarmac), fingerprint(T.dry));
+  const run = g => { const c = new Car(T[g]), ai = new Ai(c, new Plan(T[g], paceOn(g))); c.place(START, 0); while (c.s < FINISH && c.t < 150) c.step(ai.step()); return { t: c.t, hits: c.events.filter(e => e.type === 'hit').length }; }, x = run('dry'), y = run('tarmac'); ok('the computer is faster than in the wet and hits nothing', x.t < y.t && !x.hits, `${x.t.toFixed(1)} s, wet ${y.t.toFixed(1)} s`);
+  const stop = g => { const c = new Car(plane(), carOn(g)), d = new Driver(c), i = newInput(); c.place(0, 0, 0, 100 / 3.6); i.brake = 1; for (let n = 0; c.speed > .2 && n < HZ * 25; n++) c.step(d.step(i, KEYS)); return c.pos[1]; }; range('100 to 0 km/h against the wet', stop('dry') / stop('tarmac'), .85, .97);
 });
 
 await part('shape', 'what lies on the measured road', () => {
@@ -56,6 +64,7 @@ await part('look', 'what the graphics card gets', async () => {
   const fx = Object.fromEntries(['birth', 'move', 'draw', 'rain'].map(n => [n, fs.readFileSync(`src/fx/${n}.wgsl`, 'utf8')]));
   ok('particles: tarmac keeps its texts, gravel and snow change all but the rain on gravel', fxCode('tarmac', fx) === fx && ['birth', 'move', 'draw', 'rain'].every(n => fxCode('snow', fx)[n] !== fx[n] && (fxCode('gravel', fx)[n] === fx[n]) === (n === 'rain')));
   for (const g of ['gravel', 'snow']) { const t = groundCode(g, all).join('\n'), once = ['road_ground', 'road_simple', 'land_ground', 'land_color', 'road_fs', 'road_far', 'land_fs', 'land_far'].map(n => t.split(`fn ${n}(`).length - 1); ok(`${g}: every part of the shader is there once`, once.every(n => n === 1), once.join(' ')); plantCode(g, plants); propsCode(g, props); }
+  { const t = groundCode('dry', all).join('\n'), once = ['road_ground', 'road_simple', 'land_ground', 'land_color'].map(n => t.split(`fn ${n}(`).length - 1); ok('dry: only the road changes, every part is there once', once.every(n => n === 1) && t !== groundCode('tarmac', all).join('\n') && t.includes(all.land) && t.includes(all.common)); }
   // road.pack as it goes to the graphics card
   for (const g of ['gravel', 'snow']) {
     const p = pack('road'), vb = await p.bytes('vb'), c = await p.get('chunks'), m = p.meta, k = m.scale / 32767, N = m.rows * m.cols, was = new DataView(vb.slice().buffer), v = new DataView(vb.buffer, vb.byteOffset), t0 = performance.now(); shapeRoad(vb, m.scale, m.rows, m.cols, T[g], () => 0); const road = performance.now() - t0; let seam = 0, far = 0;

@@ -30,6 +30,7 @@ W menu, zaraz pod *Start*, jest wiersz *Odcinek i auto*. Otwiera stronę z karta
 | Stańczyki | szuter |
 | Jakuszyce | ubity śnieg |
 | Sto Zakrętów | mokry asfalt |
+| Salmopol | suchy asfalt |
 
 Nazwy pochodzą z Polski, same trasy są zmyślone. W adresach i w kodzie odcinki mają dalej stare identyfikatory: `trollvei`, `nordskog`, `vinterhei`, `skyggedal`.
 
@@ -51,7 +52,7 @@ To zmieniona wersja gry RallyBench, którą zrobił Matthew Abides razem z Claud
 Co zmieniliśmy:
 
 * odcinki i samochody są danymi w `src/content/`, więc można dodawać następne: [docs/content.md](docs/content.md);
-* trzy nowe odcinki ułożone z danych pierwszego: Stańczyki, Jakuszyce i Sto Zakrętów ([docs/stages.md](docs/stages.md));
+* cztery nowe odcinki ułożone z danych pierwszego: Stańczyki, Jakuszyce, Sto Zakrętów i Salmopol ([docs/stages.md](docs/stages.md));
 * interfejs jest po angielsku i po polsku, a odcinki mają polskie nazwy;
 * najlepszy czas, duch i rekord są osobne dla każdego odcinka i samochodu;
 * światowa tabela czasów, wyścig online i prośba o obserwowanie autora są ukryte (`src/content/features.ts`), a link do profilu autora zniknął z ekranu: grę i repozytorium oryginału podaje strona *Twórcy*. Czasy zostają na tym komputerze.
@@ -102,7 +103,7 @@ npm run stages           # robi trzy nowe odcinki od nowa (dev, test i build rob
 
 Przydatne adresy:
 
-* `/?stage=ID&car=ID` wybiera odcinek i samochód bez menu: `trollvei`, `nordskog`, `vinterhei`, `skyggedal` oraz `varg-r4`, `rev`, `elg`, `jerv`,
+* `/?stage=ID&car=ID` wybiera odcinek i samochód bez menu: `trollvei`, `nordskog`, `vinterhei`, `skyggedal`, `salmopol` oraz `varg-r4`, `rev`, `elg`, `jerv`,
 * `/?lang=pl` albo `/?lang=en` ustawia język,
 * `/?auto=1` prowadzi komputer,
 * `/?film=150` pokazuje klatkę 150 filmu, z którego powstała gra.

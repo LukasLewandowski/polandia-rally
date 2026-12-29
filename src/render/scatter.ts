@@ -7,7 +7,7 @@ import { DEPTH, HDR, depthState, entry, layoutOf } from './layouts';
 import type { Textures } from '../core/textures';
 import { WIDE } from '../world/wide';
 import { widePlants } from './wide';
-import { GROUND } from '../world/grounds';
+import { GROUND, paved } from '../world/grounds';
 import { Track } from '../world/track';
 import { shapePlants } from './shape';
 import { bareTrees, snowOnLeaves, WINTER_TREE, WINTER_VARY } from './snow';
@@ -54,7 +54,7 @@ export class Scatter {
       const [vb2, ib2] = await Promise.all([litter.bytes('vb'), litter.bytes('ib')]), nv = vb.byteLength / 20, ni = ib.byteLength / 4, V2 = new Uint8Array(vb.byteLength + vb2.byteLength), I2 = new Uint32Array(ni + ib2.byteLength / 4); V2.set(vb); V2.set(vb2, vb.byteLength); I2.set(new Uint32Array(ib.buffer, ib.byteOffset, ni)); new Uint32Array(ib2.buffer, ib2.byteOffset, ib2.byteLength / 4).forEach((x, i) => { I2[ni + i] = x + nv; });
       vb = V2; ib = new Uint8Array(I2.buffer); for (const [k, m] of Object.entries(litter.meta.variants)) shapes[k] = { ...m, lods: m.lods.map(l => ({ ...l, parts: l.parts.map(p => ({ ...p, first: p.first + ni })) })) };
     }
-    const n = this.instances = sc.shape('inst')[0], word = new Uint32Array(inst.buffer, inst.byteOffset, n * 4), pos = new Float32Array(inst.buffer, inst.byteOffset, n * 4); if (GROUND !== 'tarmac' && Track.last) shapePlants(pos, new Int16Array(sd.buffer, sd.byteOffset, n * 2), sc.meta.variants.map(k => shapes[k] ?? { kind: k, height: 0 }), Track.last, [...new Set(sc.meta.classes.filter(c => c.name === 'litter_stone').flatMap(c => Array.from({ length: c.count }, (_, i) => word[(c.first + i) * 4 + 3] >>> 24)))]); if (WIDE) widePlants(pos, new Int16Array(sd.buffer, sd.byteOffset, n * 2));
+    const n = this.instances = sc.shape('inst')[0], word = new Uint32Array(inst.buffer, inst.byteOffset, n * 4), pos = new Float32Array(inst.buffer, inst.byteOffset, n * 4); if (!paved(GROUND) && Track.last) shapePlants(pos, new Int16Array(sd.buffer, sd.byteOffset, n * 2), sc.meta.variants.map(k => shapes[k] ?? { kind: k, height: 0 }), Track.last, [...new Set(sc.meta.classes.filter(c => c.name === 'litter_stone').flatMap(c => Array.from({ length: c.count }, (_, i) => word[(c.first + i) * 4 + 3] >>> 24)))]); if (WIDE) widePlants(pos, new Int16Array(sd.buffer, sd.byteOffset, n * 2));
     const winter = GROUND === 'snow'; if (winter) { const index = new Uint32Array(ib.buffer, ib.byteOffset, ib.byteLength / 4); bareTrees(vb, index, shapes); snowOnLeaves(vb, index, shapes); }
     // the slowest changing thing first: which shapes exist
     const names = this.names = sc.meta.variants, vf = new Float32Array(names.length * STRIDE), vu = new Uint32Array(vf.buffer), metas = names.map(k => shapes[k] ?? null), cls = new Int32Array(names.length).fill(0);

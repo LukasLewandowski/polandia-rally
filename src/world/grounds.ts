@@ -1,12 +1,14 @@
-/** What the road is made of: wet tarmac, gravel or snow. One word per stage (`ground` in src/content/stages.ts); ?ground=gravel in the address puts it on any stage. docs/grounds.md describes the whole.
+/** What the road is made of: wet tarmac, dry tarmac, gravel or snow. One word per stage (`ground` in src/content/stages.ts); ?ground=gravel in the address puts it on any stage. docs/grounds.md describes the whole.
  *
- *  Tarmac is the stage as it was measured: nothing in this file touches it. Gravel and snow lie ON that stage as a relief, lift(): `seen` is the shape for the eye (src/render/shape.ts moves the meshes once while loading), `firm` what carries
+ *  Tarmac is the stage as it was measured: nothing in this file touches it. 'dry' is the same road without its water. Gravel and snow lie ON that stage as a relief, lift(): `seen` is the shape for the eye (src/render/shape.ts moves the meshes once while loading), `firm` what carries
  *  a wheel (Track.height); in loose things it sinks in. lift() is a plain function of the place, made of + − × ÷ and whole numbers only: it gives the same height in every browser, and the physics may use it. */
 import { STAGE } from '../content/stages.ts';
 import { tr } from '../content/lang.ts';
 
-export type GroundKind = 'tarmac' | 'gravel' | 'snow';
-export const GROUNDS: readonly GroundKind[] = ['tarmac', 'gravel', 'snow'];
+export type GroundKind = 'tarmac' | 'dry' | 'gravel' | 'snow';
+export const GROUNDS: readonly GroundKind[] = ['tarmac', 'dry', 'gravel', 'snow'];
+/** Tarmac, wet or dry: its shape is the measured one. */
+export const paved = (kind: GroundKind) => kind === 'tarmac' || kind === 'dry';
 export const groundOf = (x: unknown): GroundKind | null => GROUNDS.includes(x as GroundKind) ? x as GroundKind : null;
 
 /** The ground that the address asks for, or RALLY_GROUND in Node; it wins over the one of the stage. */
@@ -14,7 +16,7 @@ export const ASKED = groundOf(typeof location === 'object' ? new URLSearchParams
 /** Ground of this page: decided once, like the stage. */
 export const GROUND: GroundKind = ASKED ?? STAGE.ground;
 /** What the entry form says about the road: the words of the stage, or those of the ground that the address puts on it. */
-export const surfaceOf = (ground: GroundKind, stage: { ground: GroundKind; texts: { surface: string } }): string => ground === stage.ground ? stage.texts.surface : { tarmac: tr('Wet tarmac', 'Mokry asfalt'), gravel: tr('Gravel', 'Szuter'), snow: tr('Packed snow', 'Ubity śnieg') }[ground];
+export const surfaceOf = (ground: GroundKind, stage: { ground: GroundKind; texts: { surface: string } }): string => ground === stage.ground ? stage.texts.surface : { tarmac: tr('Wet tarmac', 'Mokry asfalt'), dry: tr('Dry tarmac', 'Suchy asfalt'), gravel: tr('Gravel', 'Szuter'), snow: tr('Packed snow', 'Ubity śnieg') }[ground];
 
 // ---------------------------------------------------------------- the numbers to turn, metres
 /** The two worn tracks lie beside the line that the cars before us drove (lineD of the stage). */
@@ -60,7 +62,7 @@ export type Lift = { seen: number; firm: number };
 export const newLift = (): Lift => ({ seen: 0, firm: 0 });
 
 export function lift(kind: GroundKind, s: number, d: number, x: number, over: number, o: Lift): Lift {
-  if (kind === 'tarmac') { o.seen = o.firm = 0; return o; }
+  if (paved(kind)) { o.seen = o.firm = 0; return o; }
   const a = x < 0 ? -x : x, right = x < 0 ? 0 : 1, side = d < 0 ? 0 : 1;
   if (kind === 'gravel') {
     const g = GRAVEL; if (over > g.bermAt + g.bermWide) { o.seen = o.firm = 0; return o; }
@@ -76,10 +78,11 @@ export function lift(kind: GroundKind, s: number, d: number, x: number, over: nu
 // ---------------------------------------------------------------- what the wheels meet
 export interface Laid { water: number; dirt: number; soft: number; patch: number }
 /** Turns what was measured for the tarmac into gravel or snow. Afterwards:
+ *    dry     no water, everything else as it was measured
  *    gravel  dirt = loose stones, 0 = packed earth of the tracks … 1 = berm;   water only where the road is hollow;   soft = the ground beside the road
  *    snow    dirt = loose snow, 0 = polished track … 1 = foot of the bank;     soft = deep snow of bank and land;     no water */
 export function lay(kind: GroundKind, s: number, x: number, over: number, seen: number, o: Laid) {
-  const a = x < 0 ? -x : x; o.patch = 0;
+  if (kind === 'dry') { o.water = 0; return; } const a = x < 0 ? -x : x; o.patch = 0;
   if (kind === 'gravel') {
     const worn = hill((a - WORN) / .40), out = sst(-.45, .05, over); o.water = o.water > 0 ? Math.max(0, Math.min(.075, o.water - seen - .004)) : 0;
     o.dirt = Math.min(1, Math.max((.42 + .30 * noise2(s / 2.3, x / .6, 21)) * (1 - .85 * worn), .85 * hill(x / .36), out)); o.soft *= sst(.10, .70, over); return;

@@ -1,10 +1,11 @@
-# Three grounds: tarmac, gravel, snow
+# The grounds: tarmac wet and dry, gravel, snow
 
 One word per stage, `ground` in `src/content/stages.ts`, says what the road is made of. Look, grip, sound and what falls from the sky follow from it. `?ground=gravel` (or `RALLY_GROUND=gravel` in Node) puts it on any stage, with best times of its own. The ground is fixed for a page, like stage and car.
 
 | `ground` | Stage | Road | From the sky |
 |---|---|---|---|
 | `tarmac` | Walim, Sto Zakrętów | wet, with cracks and repairs, as it was measured | rain |
+| `dry` | Salmopol | the same road without its water: pale, dull, a little more grip | nothing |
 | `gravel` | Stańczyki | packed earth, two worn tracks, loose stones on the ridge and in the berms, water only in the hollows | rain; dust where it is dry |
 | `snow` | Jakuszyce | packed snow, tracks polished until ice shines through, banks of the plough, snow on land, stones, branches | snow |
 
@@ -16,6 +17,8 @@ One word per stage, `ground` in `src/content/stages.ts`, says what the road is m
 ## How it works
 
 **Gravel and snow do not touch tarmac.** Its shaders are the same letter for letter, its random numbers and its sound too, and its grip numbers stand apart from theirs. Tests hold all of that. A change that is meant for gravel or snow and moves tarmac is a mistake. The other way round as well: when tarmac got more grip later (`tarmac.mu` 1.2 instead of .95, see [handling.md](handling.md)), the grip of the loose grounds stayed. They got more of their own afterwards ([handling.md](handling.md#third-round-grip-on-gravel-and-snow)): snow has a little less than half the grip of tarmac.
+
+**Dry tarmac is tarmac.** Shape, cracks, repairs and sand are the measured ones; `paved()` in `src/world/grounds.ts` is true for both. What differs: `lay()` takes the water away, `DRY` in `ground_code.ts` puts the level of the water below the stones and makes the road dull, `DRY` in `src/physics/params.ts` gives road and sand 8 % more grip (and driver and computer the same trust in it), no wheel throws water, and `FACTOR.dry` leaves out the hiss of the wet film. There is no squeal of the tyres: the recordings are all from a wet road, a slide only tears louder.
 
 **Shape.** `lift()` in `src/world/grounds.ts` lays a relief on the stage: worn tracks, ridge, berms, or packed snow and banks. It gives two heights: `seen` for the eye and `firm` for the wheels, which sink into loose things. `src/render/shape.ts` moves the meshes once while loading; `Track.height` adds `firm`. The function uses only + − × ÷ and whole numbers, so every browser gets the same physics.
 
@@ -72,7 +75,7 @@ How steady that is: drives on the same ground were 0.5 ms (3 %) apart from the s
 
 ## Tests
 
-- `node test/grounds.test.ts`: the computer finishes on all three grounds; braking, bend and slide lie in the order tarmac, gravel, snow; the shader texts of tarmac are untouched. `node test/grounds.test.ts look` runs only the part about shaders.
+- `node test/grounds.test.ts`: the computer finishes on every ground; braking, bend and slide lie in the order tarmac, gravel, snow; the shader texts of tarmac are untouched. `node test/grounds.test.ts look` runs only the part about shaders.
 - `node test/grounds.audio.test.ts`: the sound, see [audio.md](audio.md#tests). `wav=FOLDER` writes files to listen to.
 - `node test/stages.test.ts`: every stage on its own ground.
 - Pictures: `node tools/look.mjs places out=shots/x s=400,1100 "views=cockpit,chase,out:200:9:2" drive=1 frames=100 "more=&stage=nordskog&rain=0"`.

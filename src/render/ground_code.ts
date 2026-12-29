@@ -1,5 +1,5 @@
-/** Shader text of the three grounds (src/world/grounds.ts): takes parts out of the text for tarmac and puts others in their place. For tarmac every text comes back as it went in, letter for letter. A text that has changed so that a part is not found is an error, in Node too (test/grounds.test.ts). */
-import type { GroundKind } from '../world/grounds.ts';
+/** Shader text of the grounds (src/world/grounds.ts): takes parts out of the text for tarmac and puts others in their place. For tarmac every text comes back as it went in, letter for letter. A text that has changed so that a part is not found is an error, in Node too (test/grounds.test.ts). */
+import { paved, type GroundKind } from '../world/grounds.ts';
 
 /** Replaces the first `from` by `to`. */
 export function swap(text: string, ...pairs: [from: string, to: string][]): string { for (const [a, b] of pairs) { if (!text.includes(a)) throw new Error('a shader has changed, not found: ' + a.slice(0, 80)); text = text.replace(a, () => b); } return text; }
@@ -11,9 +11,16 @@ export function without(text: string, ...names: string[]): string {
 /** The light on the ground was baked together with the grass, the moss and their small shadows. Snow has buried them: at least what arrives just over them reaches it. */
 const OPEN: [string, string][] = [['let cube = ambient_fetch(sd, .05); let base = ground_light(sd, lod) * beside_sky(rel);', 'let cube = ambient_fetch(sd, 1.1); let base = max(ground_light(sd, lod), cube.zp * .93) * beside_sky(rel);']];
 export interface GroundTexts { common: string; road: string; land: string; snow: string; roadSnow: string; landSnow: string; roadGravel: string }
+/** Dry tarmac: the level of the water lies far below the stones, so nothing is dark, nothing mirrors, and the tyres throw up no foam. */
+const DRY: [string, string][] = [
+  ['let dep = w - top;', 'w = -40; let dep = w - top;'], ['let damp = cov(max(w, wc)', 'let damp = cov(w'],
+  ['u.rough = wider(st * mix(1, .82, damp)', 'u.rough = wider(min(st + .30, .92)'], ['mix(.20, 1, damp)', '.04'], ['mix(.30, .065, damp)', '.55'],
+  ['let foam = tyre.y *', 'let foam = 0 * tyre.y *'],
+  ['let wet = sat(.6 + i.a.x * 60);', 'let wet = 0.0;'], ['let w = on * (film_share(k, r, .02) + .04);', 'let w = on * .25 * film_share(k, r, .02);'],
+];
 /** Helpers, road and land. */
 export function groundCode(kind: GroundKind, t: GroundTexts): string[] {
-  if (kind === 'tarmac') return [t.common, t.road, t.land]; const road = without(t.road, 'road_ground', 'road_simple'); if (kind === 'gravel') return [t.common, road, t.roadGravel, t.land];
+  if (kind === 'tarmac') return [t.common, t.road, t.land]; if (kind === 'dry') return [t.common, swap(t.road, ...DRY), t.land]; const road = without(t.road, 'road_ground', 'road_simple'); if (kind === 'gravel') return [t.common, road, t.roadGravel, t.land];
   // the light on the land was baked with the grass and its small shadows; under snow only the large ones are left
   return [swap(t.common, ...OPEN), swap(road, ['sd, i.pix.xy, 0)', 'sd, i.pix.xy, 1.6)']), t.snow, t.roadSnow, swap(without(t.land, 'land_ground', 'land_color'), ['i.k.zw, i.pix.xy, 0)', 'i.k.zw, i.pix.xy, 1.6)']), t.landSnow];
 }
@@ -37,7 +44,7 @@ const SOFT: [string, string][] = [
   ['c = c * c * (3 - 2 * c);', 'c = c * c * (3 - 2 * c); c *= 1 - .8 * sat(abs(i.at.x) / (i.size.x + i.size.y));'],
 ];
 export function fxCode(kind: GroundKind, t: { birth: string; move: string; draw: string; rain: string }) {
-  if (kind === 'tarmac') return t; const snow = kind === 'snow', tint = snow ? 'vec3f(1)' : 'mix(vec3f(.92, .74, .53), vec3f(.80, .74, .66), sat(F.rain * 3))', bits = snow ? 'vec3f(.78, .81, .86) * (.75 + .25 * roll())' : 'mix(vec3f(.115, .082, .054), vec3f(.20, .175, .145), roll()) * mix(1, .55, sat(F.rain * 3))', life = snow ? '3.4' : 'select(4.2, 2.6, F.rain > .3)';
+  if (paved(kind)) return t; const snow = kind === 'snow', tint = snow ? 'vec3f(1)' : 'mix(vec3f(.92, .74, .53), vec3f(.80, .74, .66), sat(F.rain * 3))', bits = snow ? 'vec3f(.78, .81, .86) * (.75 + .25 * roll())' : 'mix(vec3f(.115, .082, .054), vec3f(.20, .175, .145), roll()) * mix(1, .55, sat(F.rain * 3))', life = snow ? '3.4' : 'select(4.2, 2.6, F.rain > .3)';
   return {
     birth: swap(t.birth, ['p.kind = J.kind; p.life = 2.6;', `p.kind = J.kind; p.life = ${life};`], ['r = clamp(.0026 * exp(.62 * gauss()), .0011, .013);', snow ? 'r = clamp(.0030 * exp(.55 * gauss()), .0012, .009);' : 'r = clamp(.0032 * exp(.62 * gauss()), .0012, .014);']),
     move: swap(t.move, ['var r = .050 + .19 * sqrt(a);', 'var r = .060 + .34 * sqrt(a);'], ['exp(-a / 1.1)', 'exp(-a / 2.8) * mix(.34, 1, smoothstep(.05, .5, a))'], ['select(vec3f(1), vec3f(.10, .095, .09), m.kind == 16u)', `select(select(vec3f(1), ${tint}, m.kind == 10u), vec3f(.10, .095, .09), m.kind == 16u)`], ['var tint = vec3f(.055, .042, .030);', `var tint = ${bits};`], ['let c = air_light(s.p, rel, s.p.z - d.p.z, .72);', `let c = air_light(s.p, rel, s.p.z - d.p.z, .72) * ${snow ? '1.1' : 'vec3f(.62, .52, .40)'};`]),

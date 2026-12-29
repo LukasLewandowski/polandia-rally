@@ -11,7 +11,7 @@ import { wideLand, wideRoad, wideWater } from './wide';
 import { trackTexture, tracksCode } from './outside_tracks';
 import { groundCode } from './ground_code';
 import { shapeLand, shapeRoad } from './shape';
-import { GROUND } from '../world/grounds';
+import { GROUND, paved } from '../world/grounds';
 import { Track } from '../world/track';
 import { wetAt } from '../game/stage';
 import rings from '../rain/rings.wgsl?raw';
@@ -76,7 +76,7 @@ export class Ground implements WorldPart {
   async load(loader: Loader) {
     const d = this.R.gpu.device, U = GPUBufferUsage, [road, land, tex] = await Promise.all([loader.pack<RoadMeta>('stage/road.pack'), loader.pack<LandMeta>('stage/land.pack'), loader.json<Record<string, TexInfo>>('stage/tex.json')]);
     const [rv, ri, rc, lv, li, lc, wv, wi] = await Promise.all([road.bytes('vb'), road.bytes('ib'), road.get<Float32Array>('chunks'), land.bytes('vb'), land.bytes('ib'), land.get<Float32Array>('chunks'), land.get<Float32Array>('water_vb'), land.get<Uint32Array>('water_ib')]);
-    if (GROUND !== 'tarmac') { const T = Track.last, m = road.meta as RoadMeta & { scale: number }; if (!T) throw new Error('the stage is not loaded'); shapeRoad(rv, m.scale, m.rows, m.cols, T, wetAt); shapeLand(lv, new Uint32Array(li.buffer, li.byteOffset, li.byteLength / 4), lc, T); }
+    if (!paved(GROUND)) { const T = Track.last, m = road.meta as RoadMeta & { scale: number }; if (!T) throw new Error('the stage is not loaded'); shapeRoad(rv, m.scale, m.rows, m.cols, T, wetAt); shapeLand(lv, new Uint32Array(li.buffer, li.byteOffset, li.byteLength / 4), lc, T); }
     if (WIDE) { wideRoad(rv, rc, (road.meta as RoadMeta & { scale: number }).scale); wideLand(lv, new Uint32Array(li.buffer, li.byteOffset, li.byteLength / 4), lc); wideWater(wv); }
     this.roadMeta = road.meta; this.landMeta = land.meta; this.landChunks = lc; const vertex = (a: ArrayBufferView, l: string) => bufferOf(d, a, U.VERTEX, l), index = (a: ArrayBufferView, l: string) => bufferOf(d, a, U.INDEX, l);
     this.vb = { road: vertex(rv, 'road vertices'), land: vertex(lv, 'land vertices'), water: vertex(wv, 'ditch vertices') }; this.ib = { road: index(ri, 'road indices'), land: index(li, 'land indices'), water: index(wi, 'ditch indices') };

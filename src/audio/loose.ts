@@ -7,6 +7,7 @@ import type { Kit } from './kit.ts';
 /** How much of each voice of the tarmac is left. film: hiss of the wet film; roar; cave: air in the tyre; hum: tread blocks; scrub: dull tearing of a slide; water: puddles. grit: stones against the arches per wheel at 27 m/s, on clean ground and what loose ground adds; belly: bigger ones against the floor. */
 export const FACTOR: Record<GroundKind, { film: number; roar: number; cave: number; hum: number; scrub: number; water: number; grit: [number, number]; belly: number }> = {
   tarmac: { film: 1, roar: 1, cave: 1, hum: 1, scrub: 1, water: 1, grit: [3.2, 210], belly: 0 },
+  dry: { film: 0, roar: 1.15, cave: 1.1, hum: 1.35, scrub: 1.7, water: 0, grit: [2.2, 160], belly: 0 },
   gravel: { film: .30, roar: .80, cave: .45, hum: 0, scrub: .55, water: .8, grit: [26, 130], belly: 2.4 },
   snow: { film: 0, roar: .30, cave: .20, hum: 0, scrub: .10, water: 0, grit: [.5, 2], belly: 0 },
 };
