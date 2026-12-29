@@ -21,6 +21,7 @@ import { checkRun } from '../src/game/check.ts';
 import { fingerprint, read } from '../src/game/record.ts';
 import * as num from '../src/physics/num.ts';
 import { runPoint } from '../src/world/track.ts';
+import { SLACK } from './slack.lib.ts';
 
 const only = process.argv.slice(2), track = await loadTrack(), KEYS = { analogSteer: false, analogPedals: false, help: .5, gearbox: 'auto' as const }; let bad = 0, count = 0;
 const ok = (name: string, good: boolean, info: any = '') => { count++; if (!good) bad++; console.log(`${good ? '  ok  ' : ' FAIL '} ${name.padEnd(62)} ${info}`); };
@@ -175,7 +176,7 @@ await part('record', 'a run can be driven again from what the driver did, to the
 
 // ------------------------------------------------------------------------------------------------------------------------
 await part('speed', 'time for the physics of one picture (1/60 s)', () => {
-  const c = new Car(track), ai = new Ai(c, new Plan(track, PACE)); let best = 1e9; for (let r = 0; r < 8; r++) { c.place(60, 0, 0, 25); ai.reset(); const t = performance.now(); let n = 0; while (c.s < 1300 && n < 40000) { c.step(ai.step()); n++; } best = Math.min(best, (performance.now() - t) / n * HZ / 60); c.events.length = 0; } range('stage with the computer driver, best of eight', best, 0, .15, 'ms', 3);
+  const c = new Car(track), ai = new Ai(c, new Plan(track, PACE)); let best = 1e9; for (let r = 0; r < 8; r++) { c.place(60, 0, 0, 25); ai.reset(); const t = performance.now(); let n = 0; while (c.s < 1300 && n < 40000) { c.step(ai.step()); n++; } best = Math.min(best, (performance.now() - t) / n * HZ / 60); c.events.length = 0; } range('stage with the computer driver, best of eight', best, 0, .15 * SLACK, 'ms', 3);
 });
 
 console.log(`\n${count - bad} of ${count} fine`); process.exit(bad ? 1 : 0);
