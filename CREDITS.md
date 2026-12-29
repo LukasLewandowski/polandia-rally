@@ -1,5 +1,7 @@
 # Credits
 
+**This is a changed version.** The original is [RallyBench](https://github.com/matthewthedude/rallybench) by Matthew Abides ([@matthewabides](https://x.com/matthewabides)); in this text "this game" and "ours" mean the original. rally-one took it over in December 2026 and changed it: stages and cars are data, times are kept for each stage and car, and the world table of times, the race online and the step "follow the author" are hidden. Matthew Abides has nothing to do with these changes and does not answer for them.
+
 **Trollvei 84** is by [@matthewabides](https://x.com/matthewabides), made with Claude, the AI model of Anthropic: first a film in Blender, then this game from the film. Code, shapes, textures, light, physics, sound and letters are its work, unless they stand below.
 All brands, names, number plates and places are invented; if one of them exists, that is chance.
 
@@ -43,4 +45,4 @@ Written for this game, but not invented for it: GGX reflection, ambient cubes, p
 ## Licence of what is ours
 
 Code (`src`, `pipeline`, `test`, `tools`, `functions`): MIT, see [LICENSE](LICENSE). Scripts that use Blender's Python interface (`bpy`) may also be used under the [GNU GPL](https://www.gnu.org/licenses/gpl-3.0.html), version 3 or later.
-Everything in `public/assets`, the pictures in `docs/` and the film: [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Name "Trollvei 84 by @matthewabides" and link to this repository.
+Everything in `public/assets`, the pictures in `docs/` and the film: [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Name "Trollvei 84 by @matthewabides" and link to <https://github.com/matthewthedude/rallybench>. If you pass on this version, say too that it was changed.
