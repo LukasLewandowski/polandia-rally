@@ -17,7 +17,7 @@ npm run build      # -> dist/, plain files for any web server, also in a sub-fol
 
 Node 22.18 or newer. The finished data lie in `public/assets`, so neither Blender nor the film is needed. The server has two parts, the [board of times](docs/scores.md) (`functions/`) and the rooms of the [race for two](docs/race.md) (`tools/rooms.ts`), and without them the game runs just the same. `npm run dev` brings both along, on your computer only. How to put it online: [docs/hosting.md](docs/hosting.md).
 
-Two addresses to play with: [`/?film=150`](http://localhost:5199/?film=150) shows frame 150 of the film as the game draws it, [`/?auto=1`](http://localhost:5199/?auto=1) lets the computer drive. More in [docs/app.md](docs/app.md).
+Two addresses to play with: [`/?film=150`](http://localhost:5199/?film=150) shows frame 150 of the film as the game draws it, [`/?auto=1`](http://localhost:5199/?auto=1) lets the computer drive. Three more roads: [`/?stage=nordskog`](http://localhost:5199/?stage=nordskog), `vinterhei` and `skyggedal` ([docs/stages.md](docs/stages.md)). More in [docs/app.md](docs/app.md).
 
 ## How it was made
 
@@ -36,10 +36,11 @@ VARG, KESTREL, NORDLYS and all other brands on the car, the names on its windows
 | --- | --- |
 | ![Behind the car, spray from the wheels, the forest rushes past](docs/pictures/chase.jpg) | ![The car on the wet road: white, blue and red, number 84](docs/pictures/car.jpg) |
 | ![The last part of the stage: driving into the low sun through mist](docs/pictures/evening.jpg) | ![The same place from the seat, the sun in the drops on the windscreen](docs/pictures/sun.jpg) |
+| ![Nordskog: over a crest into the low sun](docs/pictures/nordskog_crest.jpg) | ![Skyggedal: a hairpin in the fog at dusk](docs/pictures/skyggedal_hairpin.jpg) |
 
 *Pictures of the running game, nothing is retouched.*
 
-One stage, one car, one weather. Drive alone against the board with the best times of the world, or race side by side against a friend who gets a link from you, or against whoever else is looking for a race right now: the same car in green, on a wider road, and if you both want it the two of you can hit each other. You can watch every run again from outside. The first visit loads about 220 MB; after that the browser has everything. Before the first start the entry form asks for a name and to follow the author on X: a plain link, nothing is checked.
+Four stages, one car: the wet forest of the film, a fast forest road, a high moor and a valley at dusk. Drive alone against the board with the best times of the world, or race side by side against a friend who gets a link from you, or against whoever else is looking for a race right now: the same car in green, on a wider road, and if you both want it the two of you can hit each other. You can watch every run again from outside. The first visit loads about 220 MB; after that the browser has everything. Before the first start the entry form asks for a name and to follow the author on X: a plain link, nothing is checked.
 
 ## What you need
 

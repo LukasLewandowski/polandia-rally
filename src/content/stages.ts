@@ -43,7 +43,7 @@ export interface Stage {
   /** ?stage=ID, small letters, digits, "-". Best times are kept under it: never change it */
   id: string;
   texts: {
-    /** on the yellow sign: name (up to 8 letters) and kilometre; together the title of the menu */ name: string; km: string;
+    /** on the yellow sign: name (up to 9 letters) and kilometre; together the title of the menu */ name: string; km: string;
     /** "SS7" in the boxes of the paper forms */ number: string;
     /** "Special stage 7" */ title: string;
     /** "Wet tarmac" */ surface: string;
@@ -187,7 +187,7 @@ const NORDSKOG: Stage = {
     ],
     stop: { name: 'stop', kind: 'stand', from: 1538, to: 9999, s: 1592, d: 2.7, h: .85, fov: 20, fov2: 34, near: 12 },
   },
-  menu: { s: 905, d: .25, steer: .3 }, assets: made('nordskog'), still: 'ui/still.avif',
+  menu: { s: 905, d: .25, steer: .3 }, assets: made('nordskog'), still: 'ui/still_nordskog.jpg',
 };
 
 /** A winter road over a high moor: open land, long views, a low sun in the middle. */
@@ -216,14 +216,14 @@ const VINTERHEI: Stage = {
     ],
     stop: { name: 'stop', kind: 'stand', from: 1538, to: 9999, s: 1592, d: 2.7, h: .85, fov: 20, fov2: 34, near: 12 },
   },
-  menu: { s: 772, d: .25, steer: .3 }, assets: made('vinterhei'), still: 'ui/still.avif',
+  menu: { s: 772, d: .25, steer: .3 }, assets: made('vinterhei'), still: 'ui/still_vinterhei.jpg',
 };
 
 /** A narrow valley at dusk: 110 m downhill, four hairpins, rain, and fog that gets thicker towards the bottom. No sun: the shadows of Trollvei stay unused. */
 const SKYGGEDAL: Stage = {
   ...MADE, id: 'skyggedal', texts: { name: 'Skyggedal', km: '87', number: 'SS10', title: 'Special stage 10', surface: 'Wet tarmac' }, planes: [START, { x: -155.159791, y: 1108.237911, tx: -.0970899215, ty: .9952756137 }], usualTime: 100,
   proof: [[610, 0, 18], [230, .4, 18]], warmUp: [[20, 'cockpit'], [285, 'chase'], [400, 'trackside'], [640, 'cockpit'], [850, 'trackside'], [1200, 'cockpit'], [60, 'trackside']],
-  weather: { sun: [[0, 0]], rain: [[0, .7], [260, .85], [700, 1], [1100, .8], [1604, .6]], fog: [[0, 1.5], [600, 2.1], [1604, 2.6]], sky: [[0, .62], [500, .5], [1100, .4], [1604, .36]], haze: [[0, .8]], wind: [.6, 1.2] },
+  weather: { sun: [[0, 0]], rain: [[0, .7], [260, .85], [700, 1], [1100, .8], [1604, .6]], fog: [[0, 1.5], [600, 2.1], [1604, 2.6]], sky: [[0, .78], [500, .68], [1100, .58], [1604, .54]], haze: [[0, .8]], wind: [.6, 1.2] },
   suns: TROLLVEI.suns.slice(0, 1), air: { ...FILM_AIR, color: [.50, .60, .72], thin: .0011, low: .0032, fall: .03, z: 4 },
   cameras: {
     shots: [
@@ -248,7 +248,7 @@ const SKYGGEDAL: Stage = {
     ],
     stop: { name: 'stop', kind: 'stand', from: 1538, to: 9999, s: 1592, d: 2.7, h: .85, fov: 20, fov2: 34, near: 12 },
   },
-  menu: { s: 640, d: .25, steer: -.45 }, assets: { stage: 'stages/skyggedal', sun: 'sun', sky: 'sky' }, still: 'ui/still.avif',
+  menu: { s: 640, d: .25, steer: -.45 }, assets: { stage: 'stages/skyggedal', sun: 'sun', sky: 'sky' }, still: 'ui/still_skyggedal.jpg',
 };
 
 /** The first one is the default. */
