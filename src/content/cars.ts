@@ -197,14 +197,14 @@ const REV: CarParams = {
   ...VARG,
   bodyMass: 716, cornerMass: 26, Ipitch: 1060, Iroll: 325, Iyaw: 1180, cgY: .20, cgZ: .46,
   spring: [25e3, 21e3], damperBump: [1150, 900], damperRebound: [2200, 1800], bar: [0, 9000], bumpRate: 300e3, bumpDamp: 4400, droopRate: 65e3,
-  tyreRate: 180e3, tyreDamp: 480, rimRate: 600e3, loadMax: 28e3, loadRef: 2200, loadFade: .07, wheelInertia: .85, rearGrip: .90,
+  tyreRate: 180e3, tyreDamp: 480, rimRate: 600e3, loadMax: 28e3, loadRef: 2200, loadFade: .07, wheelInertia: .85, rearGrip: .87, tarmac: { ...VARG.tarmac, mu: .98 },
   // four cylinders that want revs
   idle: 1100, limiter: 7950, engineInertia: .10, startRpm: 4600, torque: [0, 68, 96, 116, 130, 143, 148, 141, 122, 90], noBoost: 1, frictionA: 9, frictionB: .0042,
   axles: 'fwd', top: [11.6, 17.0, 22.8, 29.0, 36.0], topReverse: 10, topRpm: 7800,
   up: { cut: .085, neutral: .016, gear: .040 }, down: { gear: .090, end: .170 }, auto: { up: 7450, land: 4300, brake: 6600, power: 5000, slide: 500, roll: 4500, most: 6000 },
   coast: { drag: 0, front: 1, lock: 1 }, clutchTorque: 320, front: { preload: 25, ramp: .22, viscous: 5 }, rear: { preload: 0, ramp: 0, viscous: 0 },
   brakeFront: 1650, brakeRear: 820, handbrakeRear: 2000, drag: .48, liftFront: .10, liftRear: .20,
-  ai: { side: 6.1, push: 3.4, stop: 6.4, top: 32, first: 4.6, plan: 100, power: 100, mass: 820, brake: 11 },
+  ai: { side: 6.5, push: 3.5, stop: 6.8, top: 32, first: 4.6, plan: 100, power: 100, mass: 820, brake: 11 },
 };
 const REV_1600: CarModel = {
   id: 'rev',
@@ -223,13 +223,13 @@ const REV_1600: CarModel = {
 const ELG: CarParams = {
   ...VARG,
   bodyMass: 1044, cornerMass: 34, Ipitch: 1850, Iroll: 490, Iyaw: 2150, cgY: .07, cgZ: .49,
-  spring: [32e3, 29e3], damperBump: [1450, 1300], damperRebound: [2800, 2500], bar: [4500, 0], wheelInertia: 1.2, rearGrip: .955, loadRef: 2900,
+  spring: [32e3, 29e3], damperBump: [1450, 1300], damperRebound: [2800, 2500], bar: [4500, 0], wheelInertia: 1.2, rearGrip: .955, tarmac: { ...VARG.tarmac, mu: .93, shape: 1.28 }, loadRef: 2900,
   idle: 900, limiter: 7250, engineInertia: .21, startRpm: 3900, torque: [0, 150, 202, 234, 256, 266, 257, 234, 190, 140], noBoost: 1, frictionA: 15, frictionB: .0060,
   axles: 'rwd', top: [12.8, 19.2, 26.2, 34.0, 43.0], topReverse: 11, topRpm: 7100,
   up: { cut: .100, neutral: .020, gear: .050 }, down: { gear: .100, end: .190 }, auto: { up: 6750, land: 3700, brake: 5900, power: 4400, slide: 700, roll: 3900, most: 5500 },
   coast: { drag: .35, front: 0, lock: 1 }, clutchTorque: 560, front: { preload: 0, ramp: 0, viscous: 0 }, rear: { preload: 45, ramp: .38, viscous: 9 },
   brakeFront: 2250, brakeRear: 1500, handbrakeRear: 2700, drag: .54, liftFront: .10, liftRear: .20,
-  ai: { side: 5.6, push: 3.6, stop: 6.2, top: 35, first: 5, plan: 125, power: 125, mass: 1180, brake: 11 },
+  ai: { side: 5.8, push: 4.0, stop: 6.3, top: 35, first: 5, plan: 125, power: 125, mass: 1180, brake: 11 },
 };
 const ELG_28: CarModel = {
   id: 'elg',
@@ -248,7 +248,7 @@ const ELG_28: CarModel = {
 const WOLVERINE: CarParams = {
   ...VARG,
   bodyMass: 824, cornerMass: 34, Ipitch: 1250, Iroll: 390, Iyaw: 1400, cgY: .02, cgZ: .45,
-  spring: [33e3, 33e3], damperBump: [1450, 1450], damperRebound: [2800, 2800], bar: [0, 3000], loadRef: 2500, rearGrip: .985, wheelInertia: 1.2, tarmac: { ...VARG.tarmac, mu: 1.05 },
+  spring: [33e3, 33e3], damperBump: [1450, 1450], damperRebound: [2800, 2800], bar: [0, 3000], loadRef: 2500, rearGrip: .985, wheelInertia: 1.2, tarmac: { ...VARG.tarmac, mu: 1.08 },
   idle: 1250, limiter: 8380, engineInertia: .13, startRpm: 6300, torque: [0, 62, 98, 140, 250, 430, 505, 484, 428, 300], noBoost: .34, turbo: [3900, 5600, 8000], spool: .36, frictionA: 12, frictionB: .0058,
   top: [12.6, 18.4, 24.6, 31.2, 38.4, 46.5], topReverse: 11, topRpm: 8300,
   auto: { up: 7950, land: 5200, brake: 7100, power: 6100, slide: 500, roll: 4900, most: 6900 }, pull: { ...VARG.pull, rpm: 4600, gas: 7200 },
