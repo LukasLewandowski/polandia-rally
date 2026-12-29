@@ -185,12 +185,12 @@ const VARG = {
   /** gravel and snow. Loose ground has its best grip at far more slip, and past it hardly any is lost (shape near 1): the car lets go early and gently, and a slide can be held */
   on: {
     gravel: {
-      tarmac: { mu: .74, peakX: .17, peakY: .235, shape: 1.20, roll: .022 }, dirt: { mu: .68, peakX: .27, peakY: .32, shape: 1.07, roll: .046 }, soft: { mu: .56, peakX: .30, peakY: .34, shape: 1.06, roll: .125 },
-      rearGrip: .99, dig: .10, foot: 1.3, room: 1.25, lever: 0, sideMost: .68, laneMost: .40, laneFull: .62, ai: { side: 5.0, push: 4.2, stop: 4.8, top: 31, brake: 8.8, grip: .72, most: 8, spin: .26, lock: .34 },
+      tarmac: { mu: .89, peakX: .17, peakY: .235, shape: 1.20, roll: .022 }, dirt: { mu: .82, peakX: .27, peakY: .32, shape: 1.07, roll: .046 }, soft: { mu: .64, peakX: .30, peakY: .34, shape: 1.06, roll: .125 },
+      rearGrip: .99, dig: .10, foot: 1.3, room: 1.25, lever: 0, sideMost: .82, laneMost: .48, laneFull: .74, ai: { side: 5.8, push: 4.6, stop: 5.6, top: 31.5, brake: 10.5, grip: .86, most: 9.6, spin: .26, lock: .34 },
     },
     snow: {
-      tarmac: { mu: .46, peakX: .14, peakY: .215, shape: 1.16, roll: .017 }, dirt: { mu: .50, peakX: .28, peakY: .33, shape: 1.05, roll: .042 }, soft: { mu: .50, peakX: .32, peakY: .36, shape: 1.04, roll: .085 }, brush: 38,
-      rearGrip: 1, dig: .03, foot: 1.4, room: 1.3, lever: 0, sideMost: .45, laneMost: .33, laneFull: .50, ai: { side: 3.35, push: 2.9, stop: 3.0, top: 27.5, brake: 5.8, grip: .47, most: 5.2, spin: .20, lock: .26 },
+      tarmac: { mu: .55, peakX: .14, peakY: .215, shape: 1.16, roll: .017 }, dirt: { mu: .60, peakX: .28, peakY: .33, shape: 1.05, roll: .042 }, soft: { mu: .58, peakX: .32, peakY: .36, shape: 1.04, roll: .085 }, brush: 38,
+      rearGrip: 1, dig: .03, foot: 1.4, room: 1.3, lever: 0, sideMost: .54, laneMost: .40, laneFull: .60, ai: { side: 4.0, push: 3.4, stop: 3.6, top: 28.5, brake: 7.0, grip: .56, most: 6.2, spin: .20, lock: .26 },
     },
   } as Record<'gravel' | 'snow', Loose>,
 };
@@ -259,7 +259,7 @@ const REV: CarParams = {
   coast: { drag: 0, front: 1, lock: 1 }, clutchTorque: 320, front: { preload: 25, ramp: .22, viscous: 5 }, rear: { preload: 0, ramp: 0, viscous: 0 },
   brakeFront: 1650, brakeRear: 820, handbrakeRear: 2000, drag: .48, liftFront: .10, liftRear: .20,
   ai: { side: 7.6, push: 3.5, stop: 8.0, top: 32, first: 4.6, plan: 100, power: 100, mass: 820, brake: 13.5, grip: 1.22, most: 13, spin: .14, lock: .16 },
-  on: loose({ grip: 1.02, rear: .93, ai: { side: 5.2, push: 3.0, stop: 5.0, top: 30 } }, { grip: 1.04, rear: .95, ai: { side: 3.4, push: 2.0, stop: 3.1, top: 26 } }),
+  on: loose({ grip: 1.02, rear: .93, ai: { side: 6.0, push: 3.2, stop: 5.8, top: 30.5 } }, { grip: 1.04, rear: .95, ai: { side: 4.15, push: 2.4, stop: 3.8, top: 27 } }),
 };
 const REV_1600: CarModel = {
   id: 'rev',
@@ -287,7 +287,7 @@ const ELG: CarParams = {
   coast: { drag: .35, front: 0, lock: 1 }, clutchTorque: 560, front: { preload: 0, ramp: 0, viscous: 0 }, rear: { preload: 45, ramp: .38, viscous: 9 },
   brakeFront: 2250, brakeRear: 1500, handbrakeRear: 2700, drag: .54, liftFront: .10, liftRear: .20,
   ai: { side: 6.9, push: 4.0, stop: 7.4, top: 33.5, first: 5, plan: 125, power: 125, mass: 1180, brake: 13.5, grip: 1.22, most: 13, spin: .14, lock: .16 },
-  on: loose({ grip: .98, rear: 1.04, feel: .9, ai: { side: 4.7, push: 3.0, stop: 4.6, top: 30 } }, { grip: .98, rear: 1.05, feel: .9, ai: { side: 3.1, push: 1.9, stop: 2.9, top: 26 } }),
+  on: loose({ grip: .98, rear: 1.04, feel: .9, ai: { side: 5.5, push: 3.4, stop: 5.4, top: 30.5 } }, { grip: .98, rear: 1.05, feel: .9, ai: { side: 3.8, push: 2.3, stop: 3.6, top: 27 } }),
 };
 const ELG_28: CarModel = {
   id: 'elg',
@@ -315,7 +315,7 @@ const WOLVERINE: CarParams = {
   frontShare: .42, centre: { preload: 40, ramp: .16, viscous: 14 }, clutchTorque: 900, brakeFront: 2050, brakeRear: 1700, drag: .84, liftFront: -.42, liftRear: -.62, airZ: .70,
   ai: { side: 7.6, push: 5.6, stop: 7.9, top: 36, first: 8.5, plan: 240, power: 260, mass: 960, brake: 14.5, grip: 1.22, most: 13, spin: .14, lock: .16 },
   // 480 hp are more than loose ground can take: with a key at full throttle all four wheels spin and nothing steers any more, so the foot gives way
-  on: loose({ grip: 1.06, rear: 1.08, feel: .5, foot: 1.15, ai: { side: 4.8, push: 4.6, stop: 4.8, top: 31.5 } }, { grip: 1.06, rear: 1.04, feel: .8, room: 1, foot: 1, ai: { side: 3.45, push: 3.1, stop: 3.1, top: 28.5 } }),
+  on: loose({ grip: 1.06, rear: 1.08, feel: .5, foot: 1.15, ai: { side: 5.6, push: 5.0, stop: 5.6, top: 32 } }, { grip: 1.06, rear: 1.04, feel: .8, room: 1, foot: 1, ai: { side: 4.2, push: 3.6, stop: 3.8, top: 29.5 } }),
 };
 const JERV: CarModel = {
   id: 'jerv',
