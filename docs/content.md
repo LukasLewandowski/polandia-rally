@@ -1,0 +1,385 @@
+# Stages and cars as data
+
+This game is a changed [RallyBench](https://github.com/matthewthedude/rallybench) by Matthew Abides. There, stage and car stood all over the code. Here each of them is one entry in a list, and this page says what every field means, how to add an entry, and what is not data yet.
+
+| File in `src/content/` | |
+|---|---|
+| `stages.ts` | `STAGES`, the list of stages, and `STAGE`, the one that this page drives |
+| `cars.ts` | `CARS`, the list of cars, and `MODEL`, the one that this page drives |
+| `choice.ts` | how a page finds its stage and its car |
+| `files.ts` | asks for `stage/road.pack` and gets the file of the chosen stage |
+| `keys.ts` | names under which the browser keeps best times, ghosts and records |
+| `address.ts` | links that keep stage and car |
+| `features.ts` | the switch for the parts that need a server |
+
+## Choosing
+
+`/?stage=ID&car=ID`. Both are decided once, while the page loads; another choice is another page. The rest of the code imports `STAGE` or `MODEL` and never asks again.
+
+1. An ID in the address counts, and the browser remembers it (`trollvei84.last`).
+2. Without one, the last choice counts.
+3. Else the first entry of the list.
+
+* An unknown ID gives a warning in the console, then rules 2 and 3 count.
+* **Pages for tests ignore the memory**: everything in `/test/`, and addresses with `film`, `shot`, `s`, `auto`, `keys`, `step`, `test` or `race`. Say `stage=` and `car=` there, or you get the first ones.
+* In Node: `RALLY_STAGE=ID RALLY_CAR=ID node test/physics.test.ts`. An unknown ID is an error there.
+* The menu has no row for the choice yet. Whoever builds one needs only links: `addressOf('stage=ID')` in `address.ts`.
+
+**What is kept apart.** Best time, ghost and record belong to one stage *and* one car: `runKey(name)` is `trollvei84.NAME`, then `.STAGE` unless it is the first stage, then `@CAR` unless it is the first car. So:
+* never change an `id` after somebody has driven with it;
+* never change which entry is the **first** of a list. Append new ones.
+
+## Rules for everybody
+
+* With Trollvei and the VARG R4 nothing may change: the fingerprint of the physics stays 28227 and the pictures stay the same. See [Checking](#checking).
+* Lists are appended to. Do not edit `TROLLVEI`, `VARG` or `VARG_HANDS` to suit a new entry; copy with `{ ...VARG, … }`.
+* A new number that only one stage or car needs becomes a field, not an `if (STAGE.id === …)`. Give the existing entries the value that the code had before.
+* `src/content/` imports only itself and types: it also runs in Node, on the server and in the audio thread. `choice.ts` imports nothing.
+* Modules that Node loads too import with the ending `.ts`.
+
+## Units
+
+Metres, seconds, m/s, N, kg, radians in the physics; degrees where a field says so. Colours of light are linear.
+
+* **World**: x east, y north, z up. Heading 0 = north, clockwise positive.
+* **Stage**: `s` = metres along the centre line, `d` = metres to the right of it.
+* **Car**: x right, y to the front, z up. The origin lies between the wheels on the ground. Wheels: front left, front right, rear left, rear right.
+* `Curve` = `[[s, value], …]`: straight lines through the points; before the first and behind the last point the value stays.
+
+---
+
+# A stage
+
+## Steps
+
+1. Make the files (see [Files of a stage](#files-of-a-stage)) and put them into `public/assets/stages/ID/stage`, `…/sun` and `…/sky`.
+2. Append an entry of type `Stage` to `STAGES` in `src/content/stages.ts`.
+3. `npm run typecheck`, then drive: `/?stage=ID`, and let the computer drive: `/?stage=ID&auto=1`.
+4. [Checking](#checking).
+
+No other file needs to know the new stage. To try a new weather on the old road, share its folders:
+
+```ts
+const TROLLVEI_DRY: Stage = { ...TROLLVEI, id: 'trollvei-dry', texts: { ...TROLLVEI.texts, name: 'Tørrvei', surface: 'Damp tarmac' },
+  weather: { ...TROLLVEI.weather, rain: [[0, 0]] } };
+export const STAGES: readonly Stage[] = [TROLLVEI, TROLLVEI_DRY];
+```
+`rain` is what falls. Water that lies on the road and the grip of the ground come from `track.pack` and from `GripSet` of the car, so this example still has puddles.
+
+## Fields
+
+### Name and size
+
+| Field | Meaning | Limits |
+|---|---|---|
+| `id` | `?stage=ID`, name in the memory | small letters, digits, `-`; never changes |
+| `texts.name` | on the yellow sign and in the title | up to about 8 letters, or it does not fit the sign |
+| `texts.km` | the number beside it: "Trollvei **84**" | text |
+| `texts.number` | "SS7" in the boxes of the paper forms | short |
+| `texts.title` | "Special stage 7" | |
+| `texts.surface` | "Wet tarmac" | |
+| `length` | length of the centre line | equal to `meta.length` in `track.pack`; at most about 1638 m, because `sdmap` keeps s as a 16-bit number × 20 |
+| `planes` | two upright mirrors, at s = 0 and at s = `length`: a point `x, y` and the unit vector `tx, ty` that points **away** from the stage | the road is level and straight at both, or it breaks there |
+
+The world behind both ends is the mirror image of the stage ([stage.md](stage.md)). A start at the origin that leads north has `{ x: 0, y: 0, tx: 0, ty: -1 }`. Any other start works too: `endsCode` in `src/render/stage_code.ts` puts the general mirror into the shader.
+
+### Drive
+
+| Field | Meaning | Limits |
+|---|---|---|
+| `start` | where the middle of the car stands | a few metres behind s = 0: Trollvei has 10 |
+| `finish` | where the clock stops | leave about 100 m to brake |
+| `splits` | split times, as fractions of `length` | **always three**, rising, between start and finish; run records and the server count on it |
+| `runOut` | metres behind the finish where the computer has stopped | less than `length − finish` |
+| `usualTime` | seconds of a good driver; pace of lights on the map | |
+| `proof` | two places `[s, off, v]` of a short wild drive: place, how far the car is turned (rad), speed (m/s) | road or wood ahead for 3 s each |
+| `warmUp` | `[s, camera]`, drawn once behind the loading screen | one for each kind of place: wood, open land, every sun; from the seat and from outside. What is missing here makes the first drive stutter |
+
+From `proof` comes the **fingerprint**: the number of the physics on this stage with this car (`src/game/record.ts`). A run or ghost with another number is not used. A change of the car, of `track.pack` or of `proof` gives a new number, and old runs no longer count.
+
+There is no field for pace notes: `paceNotes` in `src/game/stage.ts` finds them in the bends and crests of `track.pack`.
+
+### Weather and light
+
+| Field | Meaning |
+|---|---|
+| `weather.sun` | `Curve`: 0 = closed clouds, 1 = the sun is out |
+| `weather.rain` | `Curve`: 0 = dry, 1 = downpour |
+| `weather.fog` | `Curve`: 1 = the fog of `air` |
+| `weather.sky` | `Curve`: 1 = the brightness of the baked sky |
+| `weather.haze` | `Curve`: haze in front of the sun |
+| `weather.wind` | mean wind, m/s: to the east, to the north |
+| `suns[]` | holes in the clouds in the order of the road; the first one has `from: -Infinity` |
+| `suns[].from` | from this s on it is this sun. Change where `weather.sun` is 0, or the light jumps |
+| `suns[].azimuth`, `elevation` | degrees. `sun/sun.pack` must hold a baked sun within 6° of it |
+| `suns[].color` | irradiance at normal incidence, linear; the brightest channel first |
+| `suns[].evening` | true: sky, mist and light of `sky/evening.pack` come with it, as strong as this sun shines |
+
+`air` is the fog of the closed sky. `FILM_AIR` is a good start: `{ ...FILM_AIR, thin: .001 }`.
+
+| Field | Meaning |
+|---|---|
+| `air.color` | its colour under open sky |
+| `air.thin` | density per metre, everywhere |
+| `air.low`, `air.fall` | extra density near the ground; 1 / metres of height in which that gets e times less |
+| `air.z` | height of the lowest land. A stage high above z = 0 has no ground fog without it |
+| `air.mist` | banks of mist in the evening: `top` (height z), `fall` (metres in which they get e times thinner), `density` |
+
+`evening` is the look under a sun with `evening: true`. Start with `FILM_EVENING`. It is needed even when no sun is an evening one; then it is not seen.
+
+| Field | Meaning |
+|---|---|
+| `glitter` | share of the sun that the wet road does not mirror |
+| `tone` | stops by which plants and land get darker |
+| `closed` | share of the closed sky's light that is missing while a sun without `evening` is out |
+| `sky.gain` | strength of the whole sky |
+| `sky.zenith`, `horizon`, `horizonSun` | colour straight above, at the horizon, at the horizon below the sun |
+| `sky.cloud`, `cloudLow`, `cloudSun` | the clouds in the same three places |
+| `sky.glow` | light around the sun, three times `[colour, strength]`, from narrow to wide |
+| `sun.color`, `gain` | the sun as the camera sees it, and the strength of everything below |
+| `sun.edge`, `disc` | radius in degrees where its edge begins and ends; strength of the disc |
+| `sun.wide`, `near` | two rings: strength, degrees in which they get e times weaker |
+| `fog`, `fogSun` | colour of the fog, and of its glow towards the sun |
+
+These numbers become constants in front of `ends.wgsl` and `ambient.wgsl` (`src/render/stage_code.ts`). A new field that a shader needs goes there.
+
+### Cameras
+
+`cameras.shots` are the cuts of the replay, `cameras.stop` is the last one, in front of which the car comes to rest. Together they go from before the start (`from: -99`) to `9999`, in order and without a gap: `to` of one is `from` of the next.
+
+| Field of a `Shot` | Meaning |
+|---|---|
+| `name`, `from`, `to` | name for tests; used while the car is between these s |
+| `kind` | `stand` on a tripod beside the road · `track` rides beside the car on a line along the road · `ride` drives in front of it or behind it · `drone` · `clamp` fixed to the body · `cockpit` · `chase` |
+| `fov`, `fov2` | angle of view in degrees; with `stand`: when the car is far away, and when it is near |
+| `near` | `stand`: distance in m at which `fov2` is reached |
+| `s`, `d`, `h` | `stand`: its place and its height above the ground. `track`: `d` and `h` |
+| `lead`, `lead2` | metres ahead of the car (negative: behind) at the beginning and at the end of the cut |
+| `h`, `h2` | `drone`: height at the beginning and at the end |
+| `x`, `y`, `z` | `clamp`: place in car space. `ride`: `x` to the side, `z` above the road |
+| `aim` | point in car space at which it looks |
+
+`stand` cameras must not be inside a tree: look at each one with `/?stage=ID&s=METRES&cam=trackside`. `cameras.stop.s` is about 16 m behind the place where a normal car stops; for a faster one the game moves it by itself, up to the end of the stage.
+
+`menu` = `{ s, d, steer }`: where the car stands behind the menu and how far its front wheels are turned, −1 … 1. The camera looks at it from the front left, 8 m away; a dark place in the wood looks best.
+
+### Files and the rest
+
+| Field | Meaning |
+|---|---|
+| `assets.stage`, `.sun`, `.sky` | folders in `public/assets`. Two stages may share one |
+| `still` | picture behind the loading bar, path in `public/assets` |
+| `sound` | how open the wood is and where the road was repaired, for the ears. `'track'` = read from `track.pack`: **the right one for every new stage**. `'pack'` = baked into `audio/audio.pack`, which only fits Trollvei |
+| `film` | `false` for every new stage. `true` = `run.pack` with the drive of the film is there, for `?film=` and `?shot=` |
+
+## Files of a stage
+
+Formats: [ASSETS.md](ASSETS.md). How Trollvei's were made: [stage.md](stage.md), [road.md](road.md), [light.md](light.md), [sun.md](sun.md). Those scripts in `pipeline/` read the Blender project of the film; for another road their input has to be made first.
+
+| File | Needed | |
+|---|---|---|
+| `stage/track.pack` | always | centre line, heights, water, dirt, solids. Physics, computer driver, map and pace notes need only this one, so **begin here**: with it `RALLY_STAGE=ID node test/physics.test.ts` runs without a picture. gzip only, without `vertex` or `index` hints: Node reads it |
+| `stage/road.pack`, `land.pack` | always | meshes of road and land, in chunks along s |
+| `stage/light.pack`, `ground_light.avif` | always | light of the closed sky |
+| `stage/scatter.pack`, `litter.pack` | always | places of plants, stones, trees; leaves on the ground. The plants themselves are in `veg/`, the same for all stages |
+| `stage/props.pack`, `props_*.avif` | always | posts, signs, tape, boards |
+| `stage/tex.json`, `tex/` | always | textures of road and ground |
+| `stage/run.pack` | only with `film: true` | |
+| `sun/sun.pack`, `volume.avif`, `ground.avif` | always | where each sun reaches the ground |
+| `sky/sky.pack`, `evening.pack` | always, both | may be shared: `sky: 'sky'` |
+
+Rules that come from the code:
+
+* The volumes of light lie in 3D textures: at most 2048 cells along the road.
+* `scatter.pack` and `solids` must hold the mirrored plants behind both ends too, or the wood stops there.
+* The width of the road is only free without an online race: `src/world/wide.ts` counts on 4.6 m of tarmac and on a verge that ends at 3.7 m.
+* Boards for start and finish are things in `props.pack` and in `solids`. The fields `start` and `finish` do not move them.
+* `h_road` reaches 4 m to both sides, `h_land` 24 m.
+
+---
+
+# A car
+
+## Steps
+
+1. Append an entry of type `CarModel` to `CARS` in `src/content/cars.ts`.
+2. `npm run typecheck`, then `RALLY_CAR=ID node test/physics.test.ts`.
+3. Let the computer drive it: `/?car=ID&auto=1`. It must reach the finish.
+4. Listen to it, look at it from outside and from the seat. [Checking](#checking).
+
+With the body of the VARG, a new car is only this entry:
+
+```ts
+const KITE: CarModel = {
+  id: 'kite-rs', texts: { name: 'KITE RS' },
+  physics: { ...VARG, bodyMass: 930, axles: 'rwd', torque: [0, 90, 130, 170, 200, 225, 235, 230, 215, 180], noBoost: 1, top: [13, 19, 25.5, 32, 39],
+    ai: { ...VARG.ai, side: 5.6, plan: 135, power: 125, mass: 1060 } },
+  hands: VARG_HANDS,
+  sound: { ...VARG_R4.sound, order: [0, 2, 3, 1], trim: [1, .95, 1.05, .98], teeth: [37, 34, 31, 29, 27], whistle: 0 },
+  lights: VARG_R4.lights,
+  livery: { number: 42, paint: { body: '#d8d4c8', stripes: '#1d5fa8', rear: '#1b1b1d', roof: '#d8d4c8' }, flakes: [[.68, .66, .58], [.011, .011, .012], [.012, .114, .391]] },
+  rival: VARG_R4.rival, body: { folder: 'car' },
+};
+```
+`VARG_R4` has to stand above it in the file.
+
+## Fields
+
+| Field | Meaning |
+|---|---|
+| `id` | `?car=ID`, name in the memory; small letters, digits, `-`; never changes |
+| `texts.name` | "VARG R4", on the entry form |
+| `physics` | [below](#physics) |
+| `hands` | [below](#hands) |
+| `sound` | [below](#sound) |
+| `lights` | shift lights on the dashboard: `from` = revs above which the first of ten is on, `step` = revs from light to light, `bar` = revs where the bar of the display begins |
+| `livery.number` | start number, two digits |
+| `livery.paint` | `null` = as the pictures of the model are painted, number included. Else `body`, `stripes`, `rear`, `roof` as `#rrggbb`: they replace cream, red, navy, and the field with the number on the roof. The areas are measured on the pictures of the VARG (4096² outside, 2048² below), so for another body it must be `null` until `src/render/paint.ts` knows it |
+| `livery.flakes` | flakes of paint after a blow, linear colours: body, rear, stripes. Convert the paint from sRGB |
+| `rival` | the second car of an online race: a livery with `paint`. Take another number and other colours than your own |
+| `body.folder` | folder in `public/assets` with the model. `'car'` = the VARG |
+
+### Physics
+
+`{ ...VARG, … }`: write only what differs. The way of the forces: [physics.md](physics.md). Pairs `[a, b]` are front, rear.
+
+**Masses and size**
+
+| Field | Meaning |
+|---|---|
+| `bodyMass`, `cornerMass` | kg; body on the springs, and one corner (wheel, hub, brake). Whole car = body + 4 corners |
+| `Ipitch`, `Iroll`, `Iyaw` | moments of inertia of the whole car, kg m². They grow with the mass: scale them too |
+| `cgY`, `cgZ` | centre of mass: in front of the middle, above the ground |
+| `wheelbase`, `yFront`, `yRear` | `wheelbase = yFront − yRear`. The model has its wheels at 1.23 and −1.23: other values need another body |
+| `trackHalf`, `tyreR`, `tyreW` | half the track, radius and width of a tyre. The model again |
+| `halfW`, `nose`, `tail` | box for collisions |
+
+**Springs**
+
+| Field | Meaning |
+|---|---|
+| `spring`, `damperBump`, `damperRebound` | N/m, N per m/s |
+| `bumpDeep`, `reboundDeep`, `stopReturn`, `tyreReturn` | how much harder the dampers get deep in the travel; share of the push that rubber stops and tyres give back |
+| `bar` | anti-roll bars, N per m of difference |
+| `bumpStop`, `droopStop`, `bumpRate`, `bumpDamp`, `droopRate` | free travel up and down, stiffness of the rubber behind it |
+| `tyreRate`, `tyreDamp`, `rimGap`, `rimRate` | the tyre as a spring, and the rim |
+| `loadMax` | most that the ground pushes against one wheel, N |
+
+**Tyres**
+
+| Field | Meaning |
+|---|---|
+| `tarmac`, `dirt`, `soft` | a `GripSet` for each ground: `mu` friction, `peakX` and `peakY` slip at the peak along and across, `shape` loss beyond it (1 none, 1.5 a third), `roll` rolling resistance as a share of the load. `track.pack` says how much of each is under a wheel |
+| `loadRef`, `loadFade` | friction falls with the load: `mu · (1 − loadFade · (load / loadRef − 1))` |
+| `relaxX`, `relaxY` | metres that a tyre rolls until its force follows |
+| `rearGrip` | grip of the rear tyres against the front ones. Below 1 the tail comes round more easily |
+| `wheelInertia`, `brush` | kg m²; grass and mud against a wheel beside the road, N per m/s |
+
+**Engine**
+
+| Field | Meaning |
+|---|---|
+| `idle`, `limiter` | rpm. The sound has a ceiling of 9500 rpm |
+| `startRpm` | revs before the start |
+| `engineInertia` | kg m² |
+| `torque` | N m at full boost, one value every 1000 rpm **from 0**; the last value counts for all revs above |
+| `noBoost` | share of the torque without boost; 1 = no turbo |
+| `turbo` | revs where it wakes up, reaches full pressure, turns fully |
+| `frictionA`, `frictionB` | friction of the engine, N m and N m per rad/s |
+
+**Drive**
+
+| Field | Meaning |
+|---|---|
+| `axles` | `'awd'`, `'rwd'`, `'fwd'`. `centre` and `frontShare` only count with `'awd'` |
+| `top` | m/s in each gear at `topRpm`: as many values as gears, **up to 6** |
+| `topReverse`, `topRpm` | |
+| `up`, `down` | times of a gear change, s |
+| `auto` | revs of the automatic gearbox: `up`, `land`, `brake`, `power`, `slide`, `roll`, `most`. An engine with another range needs its own, or it hunts between gears |
+| `coast` | foot off the throttle: `drag` more engine brake, `front` share of the front axle, `lock` what is left of the centre lock |
+| `pull` | handbrake: revs that the driver holds without and with throttle, seconds until the clutch opens and bites |
+| `efficiency`, `clutchTorque`, `frontShare` | losses; N m; share of the torque for the front axle |
+| `centre`, `front`, `rear` | differentials: `preload` N m, `ramp` share of the axle torque, `viscous` N m per rad/s |
+
+**Brakes, air, steering**
+
+| Field | Meaning |
+|---|---|
+| `brakeFront`, `brakeRear`, `handbrakeRear` | N m per wheel |
+| `drag`, `liftFront`, `liftRear` | 0.5 · density of air · area · coefficient |
+| `airY`, `airZ` | where the air pushes |
+| `steerMax` | largest angle of the front wheels, rad |
+| `steerRatio`, `steerWheelMax` | steering wheel: ratio around the middle, largest angle in degrees. The hands of the model fit 9 and 108 |
+| `ackermann` | how much further the inner wheel turns |
+
+**The computer driver**, `ai`: `side`, `push`, `stop` are the accelerations that it dares to use (m/s²), `top` its highest speed; `first` (acceleration below 20 m/s), `plan` and `power` (W/kg), `mass` (kg) and `brake` (m/s²) are what it **believes** about the car. If they promise more than the car can do, it leaves the road. Without boost or with one driven axle: lower them.
+
+### Hands
+
+How a key becomes a turn of the steering wheel, and the steering help. [handling.md](handling.md) has the reasons, the comments in `cars.ts` every field. Start with `VARG_HANDS`. For a car that slides more easily, look at `catchFrom`, `catch`, `calm` and `spinHelp` first.
+
+### Sound
+
+The engine is made of its cylinders while you drive; there is no recording to replace.
+
+| Field | Meaning |
+|---|---|
+| `order` | which cylinder fires as the 1st, 2nd, …, counted from 0. Its length is the number of cylinders |
+| `trim` | how well each cylinder fills, around 1; as many as `order` |
+| `shake` | shaking of the block: `[turns per working cycle, strength, phase]` |
+| `limiter` | `cut` seconds without spark, `beat` seconds from cut to cut, `hold` how long it goes on, `from` revs from which it can work: a little below `physics.limiter` |
+| `teeth`, `reverse`, `final` | whine of the straight-cut gears. `teeth` has as many values as `physics.top` |
+| `whistle` | turbo at full speed, Hz; 0 = no turbo, no flutter. Fits `noBoost: 1` |
+| `tyreR` | the same as `physics.tyreR` |
+
+`audio.pack` holds five exhaust runners; more cylinders share them.
+
+## Another body
+
+A new model needs a new folder with the sets `exterior`, `cabin`, `wheel`, `driver`, `under`, `floor`, `hurt` and `pano`, in the formats of [ASSETS.md](ASSETS.md); [car_outside.md](car_outside.md), [car_inside.md](car_inside.md) and [car_under.md](car_under.md) tell how the VARG's were baked. Put it into `public/assets/cars/ID` and write `body: { folder: 'cars/ID' }`. To try a folder without an entry: `/?carfiles=FOLDER`.
+
+**That alone is not enough.** These numbers were measured on the VARG and still stand in the code. A body with the same wheels, seat and outline needs none of them; for any other, make them fields of `CarModel.body` first, with the present values for the VARG:
+
+| Where | What |
+|---|---|
+| `src/game/cameras.ts` | eye of the driver, camera on the bonnet, limits of looking around, camera of the menu |
+| `src/physics/hands.ts` | `RIM`: place, tilt and size of the steering wheel, grip of the hands (9 : 1, 108°) |
+| `src/render/body.ts` | movement of driver, hands and lever |
+| `src/render/outside.ts`, `below.ts` | wheels, arches, what is drawn from outside |
+| `src/render/paint.ts` | fields for the numbers, stickers that keep their colours |
+| `src/render/wgsl/` | boxes and planes in `car`, `outside`, `outside_light`, `windscreen`, `bits`, `land` and `road`: windows, lamps, shadow of the car |
+| `src/damage/fall.ts` | `HULL`, `NOSE`, `TAIL`, `FLOOR`: outline when it rolls over |
+| `src/damage/parts.ts`, `model.ts`, `field.ts` | boxes of bonnet, lamps, bumpers, spoiler …, places of edges |
+| `src/fx/leaks.ts`, `emit.ts`, `*.wgsl` | roof and bonnet for rain and leaks, exhaust (`MOUTH`), tail, wheels that throw water |
+| `src/audio/space.ts` | places of the sources: exhaust, engine, gearbox |
+
+---
+
+# Records, race and server
+
+`ONLINE` in `src/content/features.ts` is `false`. It hides what needs a server: the world table of times, the search for an opponent and the link for a friend, and the step "follow the author" before the first start. Nothing asks `/api/` then. The code stays, because the original goes on and will be merged again. New code for these parts belongs behind the same switch.
+
+A page `/?race=CODE` still works by its address, for tests. If you switch it on again: stage and car of a friend come from the link, but **search and server know only one stage and one car**: `src/net/rules.ts` counts with a highest speed of 44 m/s, and the server drives every run again with the first entries unless it is started with `RALLY_STAGE` and `RALLY_CAR`.
+
+# Checking
+
+The development server runs on `PORT`, 5199 without it. Each worktree takes its own, and all tools and tests understand it: `PORT=5201 npm run dev`, `PORT=5201 node tools/shot.mjs …`. Only one browser with WebGPU runs at a time; the others wait for their turn, so take several pictures from one page.
+
+**Your new entry**
+
+```
+npm run typecheck
+RALLY_STAGE=ID RALLY_CAR=ID node test/physics.test.ts
+node tools/same.mjs take shots/new only=solo "more=stage=ID&car=ID"     # needs the dev server
+```
+Some expectations in the tests are about Trollvei or the VARG themselves (length, times, places) and fail with another entry. Read what failed: a car that falls through the road or a computer that does not arrive is a fault, another time is not. `same.mjs` drives to places between 10 and 1480 m.
+
+**That the old ones have not changed**
+
+```
+for t in test/*.test.ts; do node $t || echo "FAILED $t"; done           # fingerprint 28227 is part of it
+node tools/same.mjs take shots/before                                   # before your change; once more as shots/noise
+node tools/same.mjs take shots/after
+node tools/same.mjs compare shots/before shots/after noise=shots/noise
+```
+Spray and plants come out of the graphics card in no fixed order, so two runs of the same code differ a little; `noise=` says how much. With `more=no=plants,fx,bits,rain,probes` the restless parts are left out.

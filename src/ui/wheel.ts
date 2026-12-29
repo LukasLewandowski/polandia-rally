@@ -1,7 +1,7 @@
 import { h } from './dom';
 import { channels, isWheel, wheelProfile, readWheel, saveWheel, travel, valid, type Profile } from '../game/wheel';
 
-const steps = [
+const all = [
   'Center the wheel. Press and release each pedal before capturing neutral.',
   'Turn fully left and hold.',
   'Turn fully right and hold.',
@@ -15,7 +15,9 @@ const steps = [
 ];
 const buttons = ['up', 'down', 'hand', 'talk'] as const;
 
-export function wheelPage(close: () => void) {
+/** net = there are races online (src/content/features.ts), so a button to talk makes sense */
+export function wheelPage(close: () => void, net = true) {
+  const steps = net ? all : all.filter((_, i) => i !== 8), check = steps.length - 1;
   const device = h('select'), message = h('p', 'wheel-message'), prompt = h('h2'), count = h('small');
   device.setAttribute('aria-label', 'Wheel');
   const next = h('button', 'wheel-next'), skip = h('button', '', 'Skip'), restart = h('button', '', 'Start over');
@@ -48,10 +50,10 @@ export function wheelPage(close: () => void) {
     step = i;
     count.textContent = i < 0 ? 'Calibrated' : 'Step ' + (i + 1) + ' / ' + steps.length;
     prompt.textContent = i < 0 ? 'Test the wheel, pedals and buttons.' : steps[i];
-    next.textContent = i < 0 ? 'Recalibrate' : i === 9 ? 'Save' : 'Capture';
-    skip.hidden = i < 5 || i > 8; restart.hidden = i <= 0; forget.hidden = !wheelProfile();
+    next.textContent = i < 0 ? 'Recalibrate' : i === check ? 'Save' : 'Capture';
+    skip.hidden = i < 5 || i >= check; restart.hidden = i <= 0; forget.hidden = !wheelProfile();
     message.textContent = device.value ? 'Hold each control while you select Capture or press Enter.' : 'Connect a wheel and press a button. Your browser must expose it as a gamepad.';
-    if (i === 9 || i < 0) message.textContent = 'Turn the wheel and press each pedal to check its range.';
+    if (i === check || i < 0) message.textContent = 'Turn the wheel and press each pedal to check its range.';
   }
   function capture() {
     const g = selected();
@@ -73,7 +75,7 @@ export function wheelPage(close: () => void) {
         draft.brake = t;
         if (!valid(draft as Profile)) return error('Release the throttle and press only the brake.');
       }
-    } else if (step < 9) {
+    } else if (step < check) {
       const pressed = g.buttons.flatMap((b, i) => b.pressed ? [i] : []);
       if (pressed.length !== 1) return error('Hold one button or select Skip.');
       const candidate = { ...draft, [buttons[step - 5]]: pressed[0] };

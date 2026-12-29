@@ -2,10 +2,10 @@
  *  The rules without a browser: test/voice.test.ts. */
 // @ts-nocheck – runs in Node, and the project does without the types of Node
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
-import { openBrowser } from '../tools/browser.mjs';
+import { openBrowser } from '../tools/browser.mjs'; import { HOST } from '../tools/port.mjs';
 import { SR, add, fan, level, talk, wav } from './voice.lib.ts';
 
-const o = Object.fromEntries(process.argv.slice(2).map(a => a.split('='))), only = (o.only ?? 'quiet,talk,race,broken,served').split(','), base = o.base ?? 'http://localhost:5199', wait = ms => new Promise(r => setTimeout(r, ms)), t0 = Date.now(); let bad = 0;
+const o = Object.fromEntries(process.argv.slice(2).map(a => a.split('='))), only = (o.only ?? 'quiet,talk,race,broken,served').split(','), base = o.base ?? HOST, wait = ms => new Promise(r => setTimeout(r, ms)), t0 = Date.now(); let bad = 0;
 const test = (what, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'ok   ' : 'WRONG', what, typeof more === 'string' ? more : JSON.stringify(more)); };
 
 /** Before the page: it counts every question for the microphone, every description of a way and every byte over the server. Both pages count as seen. rtc = false: a browser that knows no straight way. */

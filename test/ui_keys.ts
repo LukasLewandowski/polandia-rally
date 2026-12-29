@@ -5,7 +5,7 @@
  */
 declare const process: { argv: string[]; exit(code: number): never };
 export {};
-const { openBrowser } = await import('../tools/' + 'browser.mjs'), args = process.argv.slice(2), dir = args.find(a => !a.includes('=')), only = args.find(a => a.startsWith('only='))?.slice(5).split(','), base = args.find(a => a.startsWith('base='))?.slice(5) ?? 'http://localhost:5199', B = await openBrowser({ w: 1280, h: 720, light: true }); let bad = 0;
+const { openBrowser } = await import('../tools/' + 'browser.mjs'), { HOST } = await import('../tools/' + 'port.mjs'), args = process.argv.slice(2), dir = args.find(a => !a.includes('=')), only = args.find(a => a.startsWith('only='))?.slice(5).split(','), base = args.find(a => a.startsWith('base='))?.slice(5) ?? HOST, B = await openBrowser({ w: 1280, h: 720, light: true }); let bad = 0;
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 /** A page with invented data and everything that a part of the test does with it. Its lines are printed together at the end. */
@@ -191,6 +191,17 @@ const BG = '&bg=shots/ui/bg/hero_0300.jpg', MENU = 'screen=menu' + BG, PARTS: Re
     for (let i = 0; i < 10; i++) await press('ArrowDown'); await see3('down: the list goes along, the own line stays below it', { line: '47', seen: true, own: /^37Moose 84/, foot: /Split 10:/ }); await press('ArrowRight'); await see3('right: this computer', { tab: 'This computer', own: '' }); await press('ArrowLeft', 'KeyW'); await see3('left: the world again', { tab: 'World', line: '36' });
     await pad(15); await see3('gamepad: the other tab', { tab: 'This computer' }); await pad(14); await pad(13); await see3('gamepad: down', { tab: 'World', line: '38' }); await click('.tab', 1); await see3('click on a tab', { tab: 'This computer' }); await click('.tab', 0); await p.mouse.move(...await at('.lines', 0, .3)); await p.mouse.wheel({ deltaY: 900 }); await wait(500); await see3('the wheel turns the pages', { tab: 'World', own: /^37/ }); await press('Escape'); await see3('back', { page: 'menu' });
     await press('ArrowDown', 'Enter'); await see3('nothing was sent, nothing to take back', { page: 'entry', quiet: '' }); await press('Escape'); await p.evaluate(() => localStorage.setItem('trollvei84.world', '{"best":{"84 Moose 84":54240},"wait":[]}')); await press('Enter', 'ArrowDown'); await see3('take the own times back', { quiet: 'Remove my times from the world table' }); await press('Enter'); await see3('asks once more', { quiet: 'Press again to remove them for good' }); await press('Enter'); await see3('done', { page: 'entry', quiet: 'Your times are removed' }); if (await p.evaluate(() => localStorage.getItem('trollvei84.world')) !== '{"best":{},"wait":[]}') right('the browser has forgotten them', { x: 0 }, { x: 1 });
+  }],
+  // ---- as src/content/features.ts hides what needs a server
+  alone: ['screen=menu&alone&new=1' + BG, async ({ p, open, press, check, see2, see3, right, said }) => {
+    const asked: string[] = []; p.on('request', (r: any) => { if (r.url().includes('/api/')) asked.push(r.url()); });
+    right('no race in the menu', { items: await p.evaluate(() => [...document.querySelectorAll('.page .item span')].map(e => e.textContent).join()) }, { items: 'Start stage,Best times,Driver,Settings,Controls' }); await said('nobody is counted', '.online', '');
+    await press('Enter'); await see2('the first start asks for a name, nobody has to follow', { page: 'entry', go: 'Start stage' }); await press('Escape');
+    await open('screen=menu&alone' + BG); await press('ArrowDown', 'Enter'); await see3('best times: this computer only', { page: 'besttimes', tab: 'This computer', own: '' }); await press('ArrowLeft'); await see3('there is no other tab', { tab: 'This computer' });
+    right('nor is it seen', { tabs: await p.evaluate(() => [...document.querySelectorAll('.tab')].filter(e => (e as HTMLElement).offsetWidth).length) }, { tabs: 1 }); await press('Escape');
+    await open('screen=finish&alone' + BG); await wait(2500); right('the time card has no place in the world', { world: await p.evaluate(() => /world/i.test(document.querySelector('.page')?.textContent ?? '')) }, { world: false }); await check('the time card', { page: 'finish' });
+    await open('screen=settings&alone' + BG); right('no voice chat', { voice: await p.evaluate(() => document.querySelector('.settings')!.textContent!.includes('Voice chat')) }, { voice: false });
+    right('nobody was asked', { asked: asked.join() }, { asked: '' });
   }],
 };
 try {

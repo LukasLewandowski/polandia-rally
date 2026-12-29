@@ -2,7 +2,7 @@
 //   node tools/drive.mjs [stage] [keys] [sizes] [tabs] [pad] [pages] [memory]   (nothing = all)   [out=shots/app] [w=1280] [h=720] [quality=medium] [every=6] [pace=.8] [on=local|remote] ["more=&no=props"]
 //   skip=1250   the car is put to this place after the first corner, for a short test;   slow=6 "more=&step=40"   on a computer that is too slow: the game advances 1/40 s with every picture, and everything may take 6 times as long
 // Prints one line per check and ends with an error if one fails.
-import fs from 'fs'; import path from 'path'; import { openBrowser, openPage, options, sleep } from './page.mjs';
+import fs from 'fs'; import path from 'path'; import { openBrowser, openPage, options, sleep } from './page.mjs'; import { BASE } from './port.mjs';
 const o = options(), want = o._.length ? o._ : ['stage', 'keys', 'sizes', 'tabs', 'pad', 'pages', 'memory'], out = o.out || 'shots/app', w = +(o.w || 1280), h = +(o.h || 720), pace = +(o.pace || .8), B = await openBrowser({ w, h, timeout: 600000, on: o.on }), b = B.browser; let bad = 0; fs.mkdirSync(out, { recursive: true });
 const check = (name, ok, more = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${more !== '' ? '   ' + more : ''}`); if (!ok) bad++; }, url = '/?' + new URLSearchParams({ hz: o.hz || '60', quality: o.quality || 'medium', ...(o.stats ? { stats: '1' } : {}) }) + (o.more || '');
 
@@ -55,7 +55,7 @@ const tests = {
   },
   /** What the player sees when something is wrong: no WebGPU, no graphics card, a file that does not arrive, a graphics driver that stops. Opens its own pages. */
   async pages() {
-    const says = p => p.evaluate(() => document.querySelector('.ui')?.innerText.replace(/\s+/g, ' ').trim() ?? ''), base = o.base || process.env.BASE || 'http://localhost:5199/', page = async (name, prepare, wanted) => {
+    const says = p => p.evaluate(() => document.querySelector('.ui')?.innerText.replace(/\s+/g, ' ').trim() ?? ''), base = o.base || BASE, page = async (name, prepare, wanted) => {
       const p = await b.newPage(); await p.setViewport({ width: w, height: h }); await prepare(p); await p.goto(base, { waitUntil: 'domcontentloaded' }); await p.waitForFunction('window.__fail || window.__ready', { timeout: 60000, polling: 100 }).catch(() => {}); await sleep(500); const q = await says(p); check(name, wanted.test(q), q.slice(0, 160)); await shot(p, 'page_' + name.replace(/\W+/g, '_')); await p.close();
     };
     await page('no WebGPU', p => p.evaluateOnNewDocument(() => { delete Navigator.prototype.gpu; }), /WebGPU/); await page('no WebGPU on Linux: how to switch it on', async p => { await p.setUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36'); await p.evaluateOnNewDocument(() => { delete Navigator.prototype.gpu; }); }, /flags\/#enable-unsafe-webgpu/); await page('no WebGPU and none of its names', p => p.evaluateOnNewDocument(() => { delete Navigator.prototype.gpu; for (const n of Object.getOwnPropertyNames(window)) if (n.startsWith('GPU')) delete window[n]; }), /WebGPU/); await page('WebGPU switched off', p => p.evaluateOnNewDocument(() => { Object.defineProperty(Navigator.prototype, 'gpu', { value: undefined, configurable: true }); }), /WebGPU/); await page('no graphics card', p => p.evaluateOnNewDocument(() => { GPU.prototype.requestAdapter = async () => null; }), /graphics adapter/);
