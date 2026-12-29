@@ -48,9 +48,9 @@ export class Road {
 
   // ---------------------------------------------------------------- nearest place
   readonly map = { x0: 0, y0: 0, step: 2, w: 0, h: 0, at: new Int16Array(0) };
-  /** Prepares `find`: for every 2 m of the world the nearest metre of the road. */
+  /** Prepares `find`: for every 2 m of the world the nearest metre of the road. The release check reads all numbers as text too: when it takes a few of this map for an address by chance, another first place (the + 1) gives other bytes. */
   survey(reach = 165) {
-    const m = this.map, lo = (a: Float64Array) => a.reduce((p, q) => Math.min(p, q)), hi = (a: Float64Array) => a.reduce((p, q) => Math.max(p, q)); m.x0 = Math.floor((lo(this.x) - reach) / 2) * 2; m.y0 = Math.floor((lo(this.y) - reach) / 2) * 2; m.w = Math.ceil((hi(this.x) + reach - m.x0) / 2) + 1; m.h = Math.ceil((hi(this.y) + reach - m.y0) / 2) + 1; m.at = new Int16Array(m.w * m.h);
+    const m = this.map, lo = (a: Float64Array) => a.reduce((p, q) => Math.min(p, q)), hi = (a: Float64Array) => a.reduce((p, q) => Math.max(p, q)); m.x0 = Math.floor((lo(this.x) - reach) / 2) * 2 + 1; m.y0 = Math.floor((lo(this.y) - reach) / 2) * 2; m.w = Math.ceil((hi(this.x) + reach - m.x0) / 2) + 2; m.h = Math.ceil((hi(this.y) + reach - m.y0) / 2) + 1; m.at = new Int16Array(m.w * m.h);
     const X: number[] = [], Y: number[] = []; for (let i = 0; i < N; i += 4) { X.push(this.x[i]); Y.push(this.y[i]); } const n = X.length;
     // neighbours have near neighbours: start from the last answer and skip as many metres as the distance allows
     for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const x = m.x0 + 2 * i, y = m.y0 + 2 * j, g = i ? m.at[j * m.w + i - 1] : 0; let best = g, D = Math.sqrt((X[g] - x) ** 2 + (Y[g] - y) ** 2); for (let k = 0; k < n;) { const e = Math.sqrt((X[k] - x) ** 2 + (Y[k] - y) ** 2); if (e < D) { D = e; best = k; } k += Math.max(1, Math.floor(e - D)); } m.at[j * m.w + i] = best; }

@@ -216,7 +216,7 @@ const VINTERHEI: Stage = {
     ],
     stop: { name: 'stop', kind: 'stand', from: 1538, to: 9999, s: 1592, d: 2.7, h: .85, fov: 20, fov2: 34, near: 12 },
   },
-  menu: { s: 720, d: .25, steer: .3 }, assets: made('vinterhei'), still: 'ui/still.avif',
+  menu: { s: 772, d: .25, steer: .3 }, assets: made('vinterhei'), still: 'ui/still.avif',
 };
 
 /** A narrow valley at dusk: 110 m downhill, four hairpins, rain, and fog that gets thicker towards the bottom. No sun: the shadows of Trollvei stay unused. */
