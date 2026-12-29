@@ -23,6 +23,7 @@ import { clock, distance } from './format';
 import { Hud } from './hud';
 import { StageMap } from './map';
 import { card, controlsPage, creditsPage, fatalPage, loadPage, slowGpuNote, type LoadPage } from './pages';
+import { supportLink } from './support';
 import { PickPage } from './pickpage';
 import { bell, tune } from './bell';
 import type { Contact } from '../net/contact';
@@ -148,8 +149,8 @@ export class UI {
     const people = this.crowd(), list: List = new List([
       { label: 'Start', note: this.way, run: () => this.start() }, this.other(() => this.start(), `${STAGE.texts.name}, ${MODEL.texts.name}`), ...(this.rooms ? [this.toRace] : []),
       { label: 'Najlepsze czasy', note: s.best ? clock(s.best, 2, true) : '', run: () => this.open(this.timesPage()) }, { label: 'Kierowca', note: ' ', run: () => this.open(this.entryPage(!this.test && !this.driver.entered)) },
-      { label: 'Ustawienia', run: () => this.open(this.settingsPage()) }, { label: 'Sterowanie', run: () => this.open(this.controls()) }], 640), credits = h('button', 'tocredits', 'Twórcy'), k = list.items.findIndex(q => q.label === at); if (k > 0) list.select(k, false); credits.type = 'button'; credits.addEventListener('mousedown', e => e.preventDefault()); credits.addEventListener('click', () => this.open(this.plain('credits plate', creditsPage())));
-    const page = this.side('menu', h('header', '', h('h1', '', NAME), h('p', '', ABOUT), h('p', 'touch', 'Do jazdy potrzebna jest klawiatura albo pad.'), people.el), list, () => {}, [this.gpu ? slowGpuNote(this.gpu) : null], [credits, ...this.full()]), open = page.open; page.el.querySelector('.hints')!.append(credits);
+      { label: 'Ustawienia', run: () => this.open(this.settingsPage()) }, { label: 'Sterowanie', run: () => this.open(this.controls()) }], 640), credits = h('button', 'tocredits', 'Twórcy'), coffee = supportLink(), k = list.items.findIndex(q => q.label === at); if (k > 0) list.select(k, false); credits.type = 'button'; credits.addEventListener('mousedown', e => e.preventDefault()); credits.addEventListener('click', () => this.open(this.plain('credits plate', creditsPage())));
+    const page = this.side('menu', h('header', '', h('h1', '', NAME), h('p', '', ABOUT), h('p', 'touch', 'Do jazdy potrzebna jest klawiatura albo pad.'), people.el), list, () => {}, [this.gpu ? slowGpuNote(this.gpu) : null], [credits, coffee, ...this.full()]), open = page.open; page.el.querySelector('.hints')!.append(credits, coffee);
     page.open = () => { list.note(list.items.findIndex(q => q.label === 'Kierowca'), this.driver.entered ? this.driver.name : ''); open(); }; page.live = () => { people.live(); if (this.rooms) list.note(list.items.indexOf(this.toRace), this.racers); }; page.live(s); return page;
   }
   // ---- somebody to race against: who shall it be, the search, the question when somebody was found in the middle of something else
