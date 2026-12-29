@@ -49,7 +49,7 @@ export interface Stage {
     /** "Odcinek specjalny" */ title: string;
     /** "Mokry asfalt" */ surface: string;
   };
-  /** what the road is made of: 'tarmac' (wet, with cracks and repairs, as it was measured), 'gravel' or 'snow'. Look, grip, sound and what falls from the sky follow from it (docs/grounds.md); ?ground= tries another one */
+  /** what the road is made of: 'tarmac' (wet, with cracks and repairs, as it was measured), 'dry' (the same without water), 'gravel' or 'snow'. Look, grip, sound and what falls from the sky follow from it (docs/grounds.md); ?ground= tries another one */
   ground: GroundKind;
   /** length of the centre line; the same as `length` in track.pack */
   length: number;
@@ -254,6 +254,40 @@ const SKYGGEDAL: Stage = {
   menu: { s: 640, d: .25, steer: -.45 }, assets: { stage: 'stages/skyggedal', sun: 'sun', sky: 'sky' }, still: 'ui/still_skyggedal.jpg',
 };
 
+/** A mountain pass on a dry evening: 110 m uphill, six hairpins, a low sun between the trees and at the top nothing in front of it. */
+const SALMOPOL: Stage = {
+  ...MADE, id: 'salmopol', ground: 'dry', texts: { name: 'Salmopol', title: tr('Special stage', 'Odcinek specjalny'), surface: tr('Dry tarmac', 'Suchy asfalt') }, planes: [START, { x: 209.986303, y: 796.796454, tx: .9433157157, ty: .3318967618 }], usualTime: 100,
+  proof: [[570, 0, 18], [330, .4, 18]], warmUp: [[20, 'cockpit'], [245, 'chase'], [400, 'trackside'], [600, 'cockpit'], [700, 'trackside'], [1200, 'cockpit'], [60, 'trackside']],
+  weather: { sun: [[0, .75], [300, 1]], rain: [[0, 0]], fog: [[0, .9], [700, .6], [1604, .4]], sky: [[0, 1]], haze: [[0, .6]], wind: [1.6, .8] },
+  suns: [{ from: -Infinity, azimuth: -30, elevation: 15, color: [4.2, 4.2 * .80, 4.2 * .56], evening: false }], air: { ...FILM_AIR, z: 6 },
+  cameras: {
+    shots: [
+      { name: 'start', kind: 'stand', from: -99, to: 46, s: 3.4, d: 3.0, h: .62, fov: 24, fov2: 54, near: 9 },
+      { name: 'chase', kind: 'ride', from: 46, to: 160, lead: -7.6, x: -.5, z: .95, fov: 46 },
+      { name: 'cabin', kind: 'cockpit', from: 160, to: 214, fov: 66 },
+      { name: 'first hairpin', kind: 'stand', from: 214, to: 284, s: 270, d: 3.7, h: 1.35, fov: 34, fov2: 50, near: 9 },
+      { name: 'front', kind: 'ride', from: 284, to: 338, lead: 12.6, lead2: 9, x: 1.4, y: -1.6, z: .46, fov: 30, aim: [0, 1.6, .74] },
+      { name: 'second hairpin', kind: 'stand', from: 338, to: 410, s: 396, d: -3.7, h: 1.35, fov: 34, fov2: 50, near: 9 },
+      { name: 'side', kind: 'track', from: 410, to: 510, lead: 1.8, lead2: -1.2, d: 4.6, h: .68, fov: 50, aim: [.5, .4, .62] },
+      { name: 'right three', kind: 'stand', from: 510, to: 620, s: 592, d: -3.6, h: 1.2, fov: 26, fov2: 48, near: 11 },
+      { name: 'third hairpin', kind: 'stand', from: 620, to: 690, s: 676, d: -3.7, h: 1.35, fov: 34, fov2: 50, near: 9 },
+      { name: 'rear', kind: 'ride', from: 690, to: 742, lead: -8.2, lead2: -7.3, x: .6, y: 2, z: .66, fov: 42, aim: [.1, -1.5, .8] },
+      { name: 'fourth hairpin', kind: 'stand', from: 742, to: 812, s: 797, d: 3.7, h: 1.35, fov: 34, fov2: 50, near: 9 },
+      { name: 'cabin', kind: 'cockpit', from: 812, to: 930, fov: 66 },
+      { name: 'wheel', kind: 'clamp', from: 930, to: 1010, x: 1.66, y: .02, z: .56, fov: 62, aim: [.86, 1.34, .33] },
+      { name: 'right two', kind: 'stand', from: 1010, to: 1108, s: 1080, d: -3.6, h: 1.3, fov: 24, fov2: 46, near: 12 },
+      { name: 'fifth hairpin', kind: 'stand', from: 1108, to: 1176, s: 1162, d: 3.7, h: 1.35, fov: 34, fov2: 50, near: 9 },
+      { name: 'chase', kind: 'ride', from: 1176, to: 1232, lead: -7.2, x: .5, z: .9, fov: 46 },
+      { name: 'last hairpin', kind: 'stand', from: 1232, to: 1302, s: 1288, d: -3.7, h: 1.35, fov: 34, fov2: 50, near: 9 },
+      { name: 'cabin', kind: 'cockpit', from: 1302, to: 1390, fov: 66 },
+      { name: 'pass', kind: 'drone', from: 1390, to: 1480, lead: -10, lead2: -34, h: 5, h2: 14, fov: 56 },
+      { name: 'finish', kind: 'stand', from: 1480, to: 1538, s: 1549, d: 3.2, h: 1.3, fov: 20, fov2: 42, near: 14 },
+    ],
+    stop: { name: 'stop', kind: 'stand', from: 1538, to: 9999, s: 1592, d: 2.7, h: .85, fov: 20, fov2: 34, near: 12 },
+  },
+  menu: { s: 905, d: .25, steer: .3 }, assets: made('salmopol'), still: 'ui/still_salmopol.jpg',
+};
+
 /** The first one is the default. */
-export const STAGES: readonly Stage[] = [TROLLVEI, NORDSKOG, VINTERHEI, SKYGGEDAL];
+export const STAGES: readonly Stage[] = [TROLLVEI, NORDSKOG, VINTERHEI, SKYGGEDAL, SALMOPOL];
 export const STAGE: Stage = choose('stage', STAGES);

@@ -7,7 +7,7 @@ import type { FrameInput } from '../render/parts.ts';
 import type { CarState } from '../types.ts';
 import { CAR } from '../physics/params.ts';
 import { surfacePoint, Track } from '../world/track.ts';
-import { GROUND } from '../world/grounds.ts';
+import { GROUND, paved } from '../world/grounds.ts';
 
 export const TICK = 1 / 240, JOB = 24, DROP_JOBS = 640, PUFF_JOBS = 320;
 /** What a job makes. 1 – 5 drops: off the tread, beside the tyre, out of puddles, beside the bonnet, in front of a sliding wheel. 6 and 8 solid bits: dirt, leaves. From 10 on mist: behind the wheels, off the sheets, off the water beside the bonnet, tyre steam, exhaust, dark puff. */
@@ -63,7 +63,7 @@ export class Emitter {
     this.dropJobs = this.puffJobs = this.drops = this.puffs = 0; this.fresh0 = this.fresh1 = this.moment; const c = i.state; if (!c) return; this.now = t; this.fresh = false;
     if (!(t >= this.last && t - this.last < .4)) { this.fresh = true; for (const q of this.sd) q.s = NaN; this.look(i, this.a); this.last = t; this.dry(t); this.trail(c, 1e9); return; }
     if (t === this.last) return; this.look(i, this.b); const a = this.a, b = this.b, span = t - this.last; if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 25) { this.fresh = true; a.set(b); this.last = t; this.dry(t); this.trail(c, 1e9); return; }
-    this.damp = clamp((i.rain - .02) / .33); this.film = .55 + .45 * clamp(i.rain * 1.6); const k1 = Math.floor(t / TICK), k0 = Math.floor(this.last / TICK);
+    this.damp = clamp((i.rain - .02) / .33); this.film = GROUND === 'dry' ? 0 : .55 + .45 * clamp(i.rain * 1.6); const k1 = Math.floor(t / TICK), k0 = Math.floor(this.last / TICK);
     for (let k = k0 + 1; k <= k1; k++) { const e = (k * TICK - this.last) / span, e0 = e - TICK / span; for (let w = 0; w < 4; w++) { if (k > k1 - 24) this.wheel(k, w, Math.max(e0, 0), e, a, b); if (!(k & 1)) this.slot((k / 2 % MOMENTS) * 4 + w, w, k * TICK, e, a, b); } if (!(k & 1)) this.moment = k / 2; if (k > k1 - 24) this.car(k, i, Math.max(e0, 0), e, a, b); this.veil += (this.haze - this.veil) * TICK / .22; this.haze = 0; }
     this.fresh1 = this.moment; for (let w = 0; w < 4; w++) this.slot(MOMENTS * 4 + w, w, t, 1, a, b); this.sheets(t); this.last = t; this.a = b; this.b = a; this.trail(c, span);
   }
@@ -101,7 +101,7 @@ export class Emitter {
     const v = g(5), U = g(6), speed = Math.max(Math.abs(v), Math.abs(U) * .7), h = this.stands(g(7)), soft = g(9), wet = this.film * (1 - .85 * soft), rear = w > 1 ? 1 : 0; if (speed < 1.5) return;
     const q = Math.min(speed / 30, 1.5) ** 1.6, deep = clamp((h - .0025) / .024, 0, 1.8), film = ((.0011 + h) / .0011) ** .4;
     const put = (kind: number, area: number, count: number, aim?: Aim) => this.job(kind, k, w, area * TICK, count * TICK, e0, e1, a, b, aim), slipL = Math.abs(g(15)), slipQ = Math.abs(g(16)), slide = Math.hypot(slipL, slipQ), dirt = g(8);
-    if (GROUND !== 'tarmac') { this.offTarmac(put, w, k, { v, U, q, h, deep, film, soft, dirt, slide, slipQ, rear, speed }); return; }
+    if (!paved(GROUND)) { this.offTarmac(put, w, k, { v, U, q, h, deep, film, soft, dirt, slide, slipQ, rear, speed }); return; }
     // m² of drops per second and how many of them are drawn
     put(KIND.tread, .30 * (rear ? 1.3 : 1) * q * film * wet * AMOUNT.tread, 2300 * Math.min(q, 1.2) * (1 + .15 * film));
     put(KIND.side, .44 * q * wet * AMOUNT.side, 2000 * Math.min(q, 1.2));
@@ -131,7 +131,7 @@ export class Emitter {
     put(KIND.mud, .01, L.bits * (.16 + .84 * loose) * Math.min(1.6, .15 + speed / 30 + slide / 7) * (.55 + .9 * hash(k >> 4, w + this.salt) / 4294967296) * (Math.abs(U) > 1 || Math.abs(v) > 3 ? 1 : 0)); if (!snow && soft > .25) put(KIND.leaf, .01, 26 * soft * Math.min(1, speed / 14));
   }
   /** Water under a wheel that can fly, m. In dry weather only the deepest hollows of a gravel road hold some (as road_gravel.wgsl draws it), on snow none does. */
-  private stands(h: number) { return GROUND === 'tarmac' ? h : GROUND === 'snow' ? 0 : Math.max(h - .004 - .040 * (1 - this.damp), 0); }
+  private stands(h: number) { return paved(GROUND) ? h : GROUND === 'snow' ? 0 : Math.max(h - .004 - .040 * (1 - this.damp), 0); }
   /** how wet the gravel is, 0 … 1 */
   private damp = 0;
 

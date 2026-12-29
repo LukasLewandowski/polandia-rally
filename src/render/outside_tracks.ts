@@ -7,7 +7,7 @@ import type { CarState } from '../types';
 import { Track } from '../world/track';
 import { WIDE } from '../world/wide';
 import { MOVED } from '../content/shape';
-import { GROUND } from '../world/grounds';
+import { GROUND, paved } from '../world/grounds';
 import code from './wgsl/outside_tracks_draw.wgsl?raw';
 
 /** Metres in front of the car up to which the strip is kept: in a race the opponent drives there. The ground shows a little less of it, see tracksCode(). */
@@ -20,7 +20,7 @@ export function trackTexture(gpu: Pick<Gpu, 'device'>): GPUTexture { let t = str
 export function tracksCode(text: string): string { if (!WIDE) return text; const now = text.replace('smoothstep(6.0, 4.5, far) * smoothstep(-90.0, -70.0, far)', 'smoothstep(46.0, 38.0, far) * smoothstep(-52.0, -40.0, far)'); if (now === text) throw new Error('tyre tracks: the shader has changed'); return now; }
 
 /** Gravel and snow keep the print of a wheel that only rolls. */
-const PRINT = GROUND === 'tarmac' ? 0 : .5;
+const PRINT = paved(GROUND) ? 0 : .5;
 const sst = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 export class Tracks {

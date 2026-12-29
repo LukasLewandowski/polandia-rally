@@ -4,6 +4,7 @@ import { Biquad, BLOCK, design, Partials, Rand, type Sampler, Slow, type SoundSe
 import { C, EV, MADE } from './controls.ts';
 import type { Kit } from './kit.ts';
 import { FACTOR, Loose } from './loose.ts';
+import { paved } from '../world/grounds.ts';
 
 /** Places. Up to `windR` in the cabin, then on the car as seen from outside, then the wood around a listener outside. */
 export const BUS = { clatter: 0, bang: 1, fl: 2, fr: 3, rl: 4, rr: 5, floor: 6, belt: 7, box: 8, roof: 9, glass: 10, windL: 11, windR: 12, front: 13, rear: 14, body: 15, woodL: 16, woodR: 17, count: 18 } as const;
@@ -35,10 +36,10 @@ export class Road {
   private scrub: Voice; private oScrub: Voice[]; private tremble: Voice; private drum: Voice; private wind: Voice[]; private roofFine: Voice; private glassFine: Voice; private rub: Voice[]; private motor: Voice; private scrape: Voice[]; private oScrape: Voice; private leaf: Voice[]; private breeze: Voice[];
   private tread = [new Partials([70, 120, 170], .05, 61), new Partials([70, 120, 170], .05, 62)]; private tone = new Float32Array(BLOCK); private ring = [new Float32Array(1024), new Float32Array(1024)]; private at = 0; private toneG = new Float64Array(6); private U = new Float64Array(4);
   private wet = new Float64Array(4).fill(.55); private splash = [0, 1, 2, 3].map(() => new Splash()); private tear = curve(6, 1); private judder = 0; private rasp = 0; private raspSide = 0; private rain = 0;
-  private K: Record<string, SoundSet> = {}; /** gravel and snow */ private F: typeof FACTOR.tarmac; private loose: Loose | null; private tarmac: boolean; private snow: boolean;
+  private K: Record<string, SoundSet> = {}; /** gravel and snow */ private F: typeof FACTOR.tarmac; private loose: Loose | null; private tarmac: boolean; private snow: boolean; private dry: boolean;
 
   constructor(kit: Kit, sampler: Sampler) {
-    this.kit = kit; this.F = FACTOR[kit.ground]; this.tarmac = kit.ground === 'tarmac'; this.snow = kit.ground === 'snow'; this.G = kit.g; this.s = sampler; this.treads = 38 / (2 * Math.PI * kit.engine.tyreR); const B = this.bus = sampler.bus; for (const k in kit.meta.kernels) this.K[k] = sampler.set(k);
+    this.kit = kit; this.F = FACTOR[kit.ground]; this.tarmac = paved(kit.ground); this.dry = kit.ground === 'dry'; this.snow = kit.ground === 'snow'; this.G = kit.g; this.s = sampler; this.treads = 38 / (2 * Math.PI * kit.engine.tyreR); const B = this.bus = sampler.bus; for (const k in kit.meta.kernels) this.K[k] = sampler.set(k);
     const v = (colour: string, start: number, bus: number, late = 0) => new Voice(this.head(colour, start), B[bus], late), wheels = [0, 1, 2, 3], axles = [0, 1];
     // the right wheel of an axle runs over the same road a little later: the same noise, 7 ms behind
     this.hiss = wheels.map(i => v('hiss_in', (i >> 1) * .5, BUS.fl + i, i & 1 ? LATE : 0)); this.roar = wheels.map(i => v('roar_in', (i >> 1) * .5, BUS.fl + i, i & 1 ? LATE : 0)); this.cave = wheels.map(i => v(`cav${i >> 1}_in`, 0, BUS.fl + i, i & 1 ? LATE : 0));
@@ -122,7 +123,7 @@ export class Road {
       const e = zero(x[C.wiper]), up = x[C.wiperUp]; this.judder = (this.judder + (24 + 20 * e) * DT) % 1; const g = Math.pow(e, 1.2) * (1 + .10 * e * Math.sin(2 * Math.PI * this.judder + 1.6 * n[20])) * Math.exp(.2 * n[19]) * G.rub * 1.14; this.rub[0].to(at, g); this.rub[1].to(at, g * (.55 + .45 * up) * e); this.rub[2].to(at, g * e * e); this.motor.to(at, e > 0 ? (.4 + .6 * e) * G.motor : 0);
     }
     if (out) {
-      const w = this.snow ? .05 : .3 + .9 * q, a = G.forest * .010 * w * Math.exp(.22 * n[21]), b = G.forest * .012 * Math.exp(.45 * n[22]); for (let k = 0; k < 4; k++) { this.leaf[k].to(at, a * (k < 2 ? .8 : .45)); this.breeze[k].to(at, b * (k < 2 ? .8 : .45)); }
+      const w = this.snow || this.dry ? .05 : .3 + .9 * q, a = G.forest * .010 * w * Math.exp(.22 * n[21]), b = G.forest * .012 * Math.exp(.45 * n[22]); for (let k = 0; k < 4; k++) { this.leaf[k].to(at, a * (k < 2 ? .8 : .45)); this.breeze[k].to(at, b * (k < 2 ? .8 : .45)); }
       for (let m = 0; m < 2; m++) for (let k = r.poisson((m ? 2.6 : 90) * w * DT); k > 0; k--) { const e = Math.min(r.lognormal(-1.1, .75), 2.2) * (m ? .026 : .014) * G.forest, p = r.range(-.95, .95), set = this.K[m ? 'pool' : 'moss'], i = r.int(set.count), late = r.next() * BLOCK; this.s.play(set, i, BUS.woodL, e * Math.sqrt(1 - p), late); this.s.play(set, i, BUS.woodR, e * Math.sqrt(1 + p), late); }
     }
   }

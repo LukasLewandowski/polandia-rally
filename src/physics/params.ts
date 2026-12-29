@@ -10,8 +10,10 @@ export const DT = 1 / HZ;
 /** The car (src/content/cars.ts). */
 export const CAR: CarParams = MODEL.physics;
 const onLoose = (kind: 'gravel' | 'snow'): CarParams => ({ ...CAR, ...CAR.on[kind], ai: { ...CAR.ai, ...CAR.on[kind].ai } }), GRAVEL_CAR = onLoose('gravel'), SNOW_CAR = onLoose('snow');
+/** Dry tarmac: the same tyres hold a little more. A car that goes round bends faster also lets its driver turn in further. */
+const DRY = 1.08, more = (g: GripSet): GripSet => ({ ...g, mu: g.mu * DRY }), DRY_CAR: CarParams = { ...CAR, tarmac: more(CAR.tarmac), dirt: more(CAR.dirt), sideMost: CAR.sideMost * DRY, laneMost: CAR.laneMost * DRY, laneFull: CAR.laneFull * DRY, ai: { ...CAR.ai, side: CAR.ai.side * DRY, stop: CAR.ai.stop * DRY, grip: CAR.ai.grip * DRY } };
 /** The car on a ground (src/world/grounds.ts). Whatever has no ground (the endless plane of the tests) is tarmac. */
-export const carOn = (ground: unknown): CarParams => ground === 'gravel' ? GRAVEL_CAR : ground === 'snow' ? SNOW_CAR : CAR;
+export const carOn = (ground: unknown): CarParams => ground === 'gravel' ? GRAVEL_CAR : ground === 'snow' ? SNOW_CAR : ground === 'dry' ? DRY_CAR : CAR;
 /** Hands and feet of the driver, see driver.ts. */
 export const HANDS: HandParams = MODEL.hands;
 

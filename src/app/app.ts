@@ -3,7 +3,7 @@
  *
  *   input → Game.update(dt) → cameras, weather → FrameInput → Renderer.render → interface → sound
  */
-import { GROUND } from '../world/grounds';
+import { GROUND, paved } from '../world/grounds';
 import type { CarState, HudState, Phase, Settings } from '../types';
 import { DEFAULT_SETTINGS } from '../types';
 import { initGpu, Unsupported, type Gpu } from '../core/gpu';
@@ -174,7 +174,7 @@ export class App {
     const S = this.scene, track = this.track;
     if (this.ui) { this.ui.setTrack(...track.centreLine); this.ui.board = () => fingerprint(track); }
     this.stats = new Stats(S.R, this.pace); this.hooks();
-    if (!saved) await Promise.all([S.load(loader, loading, p.no, session.textures, session.parked?.scene), p.audio ? loading.tryRun(tr('Sound', 'Dźwięk'), 1, () => this.sound.load(loader, WIDE, STAGE.sound === 'track' || GROUND !== 'tarmac' ? track : null)) : null]);
+    if (!saved) await Promise.all([S.load(loader, loading, p.no, session.textures, session.parked?.scene), p.audio ? loading.tryRun(tr('Sound', 'Dźwięk'), 1, () => this.sound.load(loader, WIDE, STAGE.sound === 'track' || !paved(GROUND) ? track : null)) : null]);
     if (session.parked && S.missing.length) throw Error('Incomplete stage after switching mode');
     if (p.film !== null) { this.film = new FilmMoment(track, p.shot); await this.settleSize(); this.loaded(); return; }
     this.game = new Game(track, null, this.settings); this.game.counts = !p.test && p.race === null;
