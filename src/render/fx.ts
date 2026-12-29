@@ -9,6 +9,8 @@
  */
 import { shader, target } from '../core/gpu';
 import type { Loader } from '../core/loader';
+import { fxCode } from './ground_code';
+import { GROUND } from '../world/grounds';
 import birthCode from '../fx/birth.wgsl?raw';
 import cloudCode from '../fx/cloud.wgsl?raw';
 import commonCode from '../fx/common.wgsl?raw';
@@ -45,7 +47,7 @@ export class Effects {
   async load(_loader: Loader) {
     const R = this.R; this.bits = R.parts.find(p => p.name === 'bits') as Bits | undefined; const d = R.gpu.device, { tex, uni, sto, rw } = entry;
     const birthLayout = layoutOf(R.gpu, 'fx birth', [uni(0, false, 4), sto(1, 4), rw(2), rw(3)]), moveLayout = layoutOf(R.gpu, 'fx move', [uni(0, false, 4), sto(1, 4), rw(2), rw(3), rw(4), rw(5), rw(6)]), drawLayout = layoutOf(R.gpu, 'fx draw', [uni(0, false, 3), sto(1, 1), sto(2, 1), tex(3, 'depth', '2d', 2), tex(4, 'depth', '2d', 2), tex(5, 'float', '2d', 3), tex(6, 'float', '2d', 3), tex(7, 'float', '2d', 2), entry.smp(8), sto(9, 1), sto(10, 1), tex(11, 'float', '2d', 2), tex(12, 'float', '2d', 2), tex(13, 'float', '2d', 2)]); const air = layoutOf(R.gpu, 'fx air', [uni(0)]), whirls = layoutOf(R.gpu, 'fx whirls', [tex(0, 'float', '3d', 2), entry.smp(1)]), plumes = this.steam = new Plumes(R);
-    const head = `${SHARED}\n${commonCode}\n`, mb = shader(d, head + birthCode, 'fx birth'), mm = shader(d, `${head}${lightCode}\n${moveCode}\n${cloudCode}`, 'fx move'), md = shader(d, `${head}${lightCode}\n${drawCode}\n${sheetCode}\n${rainCode}\n${flameCode}\n${steamDrawCode}`, 'fx draw'), lay = (...l: GPUBindGroupLayout[]) => d.createPipelineLayout({ bindGroupLayouts: [R.frameLayout, ...l] });
+    const head = `${SHARED}\n${commonCode}\n`, X = fxCode(GROUND, { birth: birthCode, move: moveCode, draw: drawCode, rain: rainCode }), mb = shader(d, head + X.birth, 'fx birth'), mm = shader(d, `${head}${lightCode}\n${X.move}\n${cloudCode}`, 'fx move'), md = shader(d, `${head}${lightCode}\n${X.draw}\n${sheetCode}\n${X.rain}\n${flameCode}\n${steamDrawCode}`, 'fx draw'), lay = (...l: GPUBindGroupLayout[]) => d.createPipelineLayout({ bindGroupLayouts: [R.frameLayout, ...l] });
     const c = (module: GPUShaderModule, entryPoint: string, ...l: GPUBindGroupLayout[]) => d.createComputePipelineAsync({ label: entryPoint, layout: lay(...l), compute: { module, entryPoint } }), one = (dstFactor: GPUBlendFactor): GPUBlendComponent => ({ srcFactor: 'one', dstFactor });
     const draw = (vertex: string, fragment: string, targets: GPUColorTargetState[], topology: GPUPrimitiveTopology, ...more: GPUBindGroupLayout[]) => d.createRenderPipelineAsync({ label: fragment, layout: lay(drawLayout, ...more), vertex: { module: md, entryPoint: vertex }, fragment: { module: md, entryPoint: fragment, targets }, primitive: { topology } }), sum = { color: one('one'), alpha: one('one') };
     // the flames once more for the mirrored picture of the wet road, which has a depth buffer: their light, then how far away it is

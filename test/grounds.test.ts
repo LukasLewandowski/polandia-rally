@@ -20,7 +20,7 @@ import { CAR, carOn, DT, G, HZ } from '../src/physics/params.ts';
 import { STAGE } from '../src/content/stages.ts';
 import { FINISH, START } from '../src/game/stage.ts';
 import { fingerprint } from '../src/game/record.ts';
-import { groundCode, plantCode, propsCode } from '../src/render/ground_code.ts';
+import { fxCode, groundCode, plantCode, propsCode } from '../src/render/ground_code.ts';
 import { shapeLand, shapeRoad } from '../src/render/shape.ts';
 
 const only = process.argv.slice(2), pack = (n: string) => parsePack(new Uint8Array(fs.readFileSync(new URL(`../public/assets/stage/${n}.pack`, import.meta.url)))), make = await Track.prepare(pack('track'), pack('run')), T = Object.fromEntries(GROUNDS.map(g => [g, make(Track, g)]));
@@ -52,6 +52,8 @@ await part('shape', 'what lies on the measured road', () => {
 await part('look', 'what the graphics card gets', async () => {
   const text = (n: string) => fs.readFileSync(new URL(`../src/render/wgsl/${n}.wgsl`, import.meta.url), 'utf8'), all = { common: text('road_common'), road: text('road'), land: text('land'), snow: text('snow'), roadSnow: text('road_snow'), landSnow: text('land_snow'), roadGravel: text('road_gravel') }, plants = text('scatter_shade'), props = text('props');
   ok('tarmac: every shader text is the one it was, letter for letter', groundCode('tarmac', all).join('\n') === [all.common, all.road, all.land].join('\n') && plantCode('tarmac', plants) === plants && propsCode('tarmac', props) === props);
+  const fx = Object.fromEntries(['birth', 'move', 'draw', 'rain'].map(n => [n, fs.readFileSync(`src/fx/${n}.wgsl`, 'utf8')]));
+  ok('particles: tarmac keeps its texts, gravel and snow change all but the rain on gravel', fxCode('tarmac', fx) === fx && ['birth', 'move', 'draw', 'rain'].every(n => fxCode('snow', fx)[n] !== fx[n] && (fxCode('gravel', fx)[n] === fx[n]) === (n === 'rain')));
   for (const g of ['gravel', 'snow']) { const t = groundCode(g, all).join('\n'), once = ['road_ground', 'road_simple', 'land_ground', 'land_color', 'road_fs', 'road_far', 'land_fs', 'land_far'].map(n => t.split(`fn ${n}(`).length - 1); ok(`${g}: every part of the shader is there once`, once.every(n => n === 1), once.join(' ')); plantCode(g, plants); propsCode(g, props); }
   // road.pack as it goes to the graphics card
   for (const g of ['gravel', 'snow']) {

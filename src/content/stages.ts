@@ -197,7 +197,7 @@ const NORDSKOG: Stage = {
 const VINTERHEI: Stage = {
   ...MADE, id: 'vinterhei', ground: 'snow', texts: { name: 'Vinterhei', km: '86', number: 'SS9', title: 'Special stage 9', surface: 'Packed snow' }, planes: [START, { x: 230.908148, y: 1489.008737, tx: .6827051299, ty: .7306939890 }], usualTime: 80,
   proof: [[900, 0, 26], [470, .5, 24]], warmUp: [[20, 'cockpit'], [330, 'cockpit'], [560, 'chase'], [800, 'trackside'], [950, 'cockpit'], [1300, 'trackside'], [60, 'trackside']],
-  weather: { sun: [[560, 0], [680, .7], [760, 1], [1000, 1], [1110, 0]], rain: [[0, 0]], fog: [[0, 1.3], [600, .8], [1100, .9], [1604, 1.4]], sky: [[0, 1]], haze: [[0, .5]], wind: [5.5, 2.4] },
+  weather: { sun: [[560, 0], [680, .7], [760, 1], [1000, 1], [1110, 0]], rain: [[0, .45], [320, .6], [560, .25], [680, .04], [1060, .02], [1180, .4], [1604, .75]], fog: [[0, 1.3], [600, .8], [1100, .9], [1604, 1.4]], sky: [[0, 1]], haze: [[0, .5]], wind: [5.5, 2.4] },
   suns: [{ from: -Infinity, azimuth: 24, elevation: 8, color: [3.3, 3.3 * .80, 3.3 * .58], evening: false }], air: { ...FILM_AIR, color: [.66, .70, .75], z: 20 },
   cameras: {
     shots: [
