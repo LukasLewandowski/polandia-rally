@@ -18,7 +18,7 @@ The game starts in English. The *Polski* button at the bottom of the menu switch
 
 ## Stages and cars
 
-The *Stage and car* row is right under *Start stage* in the menu. It opens a page of cards: stages at the top, cars below. The same row appears after the finish, so you can go straight on to the next stage.
+The *Stage and car* row is right under *Start stage* in the menu. It opens a page of cards: stages at the top, cars below. The same row appears after the finish, and above it *Next stage*, which loads the next one in the list with the same car.
 
 * `↑` `↓` moves between stages and cars, `←` `→` chooses, `Enter` drives, `Esc` goes back and changes nothing. A gamepad (D-pad or stick, A, B) and the mouse work the same way.
 * Another stage or car loads the page again and then starts by itself. The browser remembers the last choice.
@@ -39,6 +39,10 @@ The names come from Poland, the roads themselves are invented. In addresses and 
 | REV 1600 | 27 | front | 140 hp | 820 kg | slow on the straight, quick in tight corners |
 | ELG 28 | 9 | rear | 230 hp | 1180 kg | long and calm, the throttle steers the slide |
 | JERV | 1 | four wheels | 490 hp | 960 kg | almost nothing below 4000 rpm, then everything at once |
+
+## Championship
+
+*Championship* in the menu is all stages one after the other in one car, with the total time at the end. You choose the car once, at the beginning. Each stage is driven only once: there is no restart, and whoever leaves a stage or loads the page again during it gets 5:00 for it and goes on. You can take a break between two stages, the browser remembers where you are. The best total is kept for every car.
 
 ## Where it comes from
 

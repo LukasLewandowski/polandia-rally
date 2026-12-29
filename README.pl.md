@@ -18,7 +18,7 @@ Gra startuje po angielsku. Na polski przełącza ją przycisk *Polski* na dole m
 
 ## Odcinki i samochody
 
-W menu, zaraz pod *Start*, jest wiersz *Odcinek i auto*. Otwiera stronę z kartami: u góry odcinki, pod nimi samochody. Ten sam wiersz jest po mecie, więc od razu można jechać następny odcinek.
+W menu, zaraz pod *Start*, jest wiersz *Odcinek i auto*. Otwiera stronę z kartami: u góry odcinki, pod nimi samochody. Ten sam wiersz jest po mecie, a nad nim *Następny odcinek*, który od razu wczytuje kolejny odcinek z listy z tym samym samochodem.
 
 * `↑` `↓` przechodzi między odcinkami a samochodami, `←` `→` wybiera, `Enter` jedzie, `Esc` wraca i niczego nie zmienia. Tak samo działa pad (krzyżak lub gałka, A, B) i mysz.
 * Inny odcinek lub samochód wczytuje stronę od nowa i start następuje sam. Przeglądarka pamięta ostatni wybór.
@@ -39,6 +39,10 @@ Nazwy pochodzą z Polski, same trasy są zmyślone. W adresach i w kodzie odcink
 | REV 1600 | 27 | przód | 140 KM | 820 kg | wolny na prostej, szybki w ciasnych zakrętach |
 | ELG 28 | 9 | tył | 230 KM | 1180 kg | długi i spokojny, poślizgiem steruje się gazem |
 | JERV | 1 | cztery koła | 490 KM | 960 kg | poniżej 4000 obrotów prawie nic, potem wszystko naraz |
+
+## Mistrzostwa
+
+*Mistrzostwa* w menu to wszystkie odcinki po kolei, jednym samochodem, z łącznym czasem na końcu. Samochód wybiera się raz, na początku. Każdy odcinek jedzie się tylko raz: nie ma restartu, a kto porzuci odcinek albo odświeży stronę w trakcie, dostaje za niego 5:00 i jedzie dalej. Między odcinkami można zrobić przerwę, przeglądarka pamięta stan. Najlepszy łączny czas jest osobny dla każdego samochodu.
 
 ## Skąd to jest
 

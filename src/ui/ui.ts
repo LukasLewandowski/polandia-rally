@@ -7,8 +7,10 @@
  *
  * The pages follow hud.phase. While one is open (ui.modal) the interface reads keyboard and gamepad itself and keeps the keys away from the game.
  */
-import { MODEL, type CarModel } from '../content/cars';
-import { STAGE, type Stage } from '../content/stages';
+import { CARS, MODEL, type CarModel } from '../content/cars';
+import { STAGE, STAGES, type Stage } from '../content/stages';
+import { arrive, begin, dropCup, loadCup, miss, newCup, nextOf, type Cup } from '../game/cup';
+import { MISSED_TEXT, cupNote, cupSheet } from './cupsheet';
 import { GROUND, surfaceOf } from '../world/grounds';
 import { ABOUT, NAME, NUMBER, NUMBER_TWO } from './names';
 import './typeface.css';
@@ -47,9 +49,9 @@ import { VOICE_ROWS } from './voice_rows';
 import { List, SettingsRows, Switch, enter, fullButton, hint, longer, type Item, type Nav } from './widgets';
 import { LOCALE, tr } from '../content/lang';
 
-export interface UIEvents { start(): void; restart(): void; resume(): void; menu(): void; replay(): void; settings(s: Settings): void; fullscreen(): void; /** another stage or car: another page, which starts by itself */ choose(stage: Stage, car: CarModel): void; /** a room for an online race, with contact between the cars or without */ friend?(contact: Contact): void }
+export interface UIEvents { start(): void; restart(): void; resume(): void; menu(): void; replay(): void; settings(s: Settings): void; fullscreen(): void; /** another stage or car: another page, which starts by itself; cup = as the next stage of the championship */ choose(stage: Stage, car: CarModel, cup?: boolean): void; /** a room for an online race, with contact between the cars or without */ friend?(contact: Contact): void }
 /** test: nobody plays. The entry form stays away, no time is kept. Missing = the browser decides: one without a window or steered by a program belongs to a test. */
-export interface UIOptions { test?: boolean; /** somebody has chosen stage and car on the page before and wants to drive now: the first start asks for the name at once instead of showing the menu */ go?: boolean; /** table of the world, only for tests of the interface */ table?: Table; /** this page is an online race: a room instead of the menu */ race?: RaceDesk | null; /** the search for an opponent whom nobody knows, missing = only friends can meet */ seek?: Seeker | null; /** the voice chat with the other one, missing = there is none */ voice?: VoiceDesk | null }
+export interface UIOptions { test?: boolean; /** somebody has chosen stage and car on the page before and wants to drive now: the first start asks for the name at once instead of showing the menu */ go?: boolean; /** with go: this start is the next stage of the championship */ cup?: boolean; /** table of the world, only for tests of the interface */ table?: Table; /** this page is an online race: a room instead of the menu */ race?: RaceDesk | null; /** the search for an opponent whom nobody knows, missing = only friends can meet */ seek?: Seeker | null; /** the voice chat with the other one, missing = there is none */ voice?: VoiceDesk | null }
 /** pad = the button of a gamepad, not a key */
 interface Page { update?(): void; /** with every picture */ live?(s: HudState): void; name: string; el: HTMLElement; nav(n: Nav, pad?: boolean): boolean; open(): void }
 
@@ -75,14 +77,19 @@ export class UI {
   /** Number of the physics and the stage, fingerprint() of src/game/record.ts: which table of the world belongs to this game. Asked for when the table is needed for the first time. */
   board: (() => number) | null = null;
 
+  /** the championship, while one of its stages is driven here; null = a drive that does not count for it */ private cup: Cup | null = null;
+
   constructor(readonly root: HTMLElement, settings: Settings, private on: UIEvents, o: UIOptions = {}) {
-    this.test = o.test ?? robot(); this.go = !!o.go; this.race = o.race ?? null; this.net = ONLINE || !!o.table || !!o.race; this.seek = this.race?.seek ?? o.seek ?? null; this.voice = this.hud.voice = o.voice ?? null; this.race?.called(this.driver.name); this.mate = this.race && new Arrival(this.race); this.load = loadPage(this.mate); this.scores = new Scores(o.table ?? server); this.s = { ...settings }; if (isHandheld()) this.el.dataset.input = 'touch'; this.el.append(this.hud.el, this.load.el); root.append(this.el); this.apply(); this.show('loading'); if (!this.test && this.net) this.online = new Online((n, race, looking) => { this.people(n ?? 0, looking); if (race) this.friends(); });
+    this.test = o.test ?? robot(); this.go = !!o.go; if (o.go && o.cup) this.cup = this.fits(loadCup()); this.race = o.race ?? null; this.net = ONLINE || !!o.table || !!o.race; this.seek = this.race?.seek ?? o.seek ?? null; this.voice = this.hud.voice = o.voice ?? null; this.race?.called(this.driver.name); this.mate = this.race && new Arrival(this.race); this.load = loadPage(this.mate); this.scores = new Scores(o.table ?? server); this.s = { ...settings }; if (isHandheld()) this.el.dataset.input = 'touch'; this.el.append(this.hud.el, this.load.el); root.append(this.el); this.apply(); this.show('loading'); if (!this.test && this.net) this.online = new Online((n, race, looking) => { this.people(n ?? 0, looking); if (race) this.friends(); });
     this.resize(); addEventListener('resize', this.resize); addEventListener('keydown', this.keydown, true); addEventListener('keyup', this.keyup, true); addEventListener('pointermove', this.pointer, true); addEventListener('gamepadconnected', this.plugged); document.addEventListener('fullscreenchange', this.whole); if (this.race) { if (!this.test) tune(); addEventListener('pointerdown', tune, true); addEventListener('keydown', tune, true); }
     const tick = () => { this.raf = this.isReady ? 0 : requestAnimationFrame(tick); this.load.tick(); if (this.race && !this.dead) { this.station(); for (const q of this.pages) q.live?.(this.last!); this.pad(); } }; tick();
   }
 
   /** A page is open: the game must not react to keys, buttons and the mouse. */
   get modal() { return !this.isReady || this.pages.length > 0 || this.dead; }
+
+  /** A stage of the championship is driven only once: no restart. */
+  get once() { return !!this.cup; }
 
   /** Centre line of the stage in world metres (any number of samples), for all maps. */
   setTrack(x: ArrayLike<number>, y: ArrayLike<number>, z: ArrayLike<number>, length: number) { this.map = new StageMap(x, y, z, length); this.load.setMap(this.map); this.hud.setMap(this.map); this.road = () => keepRoad(x, y, z, length); }
@@ -123,10 +130,17 @@ export class UI {
   private show(name: string) { this.el.dataset.page = name; }
   private enter(p: Phase, s: HudState) {
     const held = !!s.held, stays = held && this.isHeld && p === 'drive'; this.phase = p; this.isHeld = held; this.due = 0; this.el.dataset.phase = p; if (stays) return; this.at = performance.now(); const l = this.load.el; if (l.isConnected && !l.classList.contains('gone')) { l.classList.add('gone'); setTimeout(() => l.remove(), 900); }
-    for (const q of this.pages) q.el.remove(); this.pages = []; this.cover = this.asks = null;
+    for (const q of this.pages) q.el.remove(); this.pages = []; this.cover = this.asks = null; this.counts(p, s);
     if (held) { this.open(this.heldPage(s)); return; } if (p === 'menu') this.open(this.race ? this.roomPage(this.race) : this.menuPage(s)); else if (p === 'pause') this.open(this.pausePage(s)); else if (p === 'finish' && this.known(s)) this.finish(s); else { this.show('drive'); (document.activeElement as HTMLElement | null)?.blur?.(); this.hud.touch(); if (p === 'finish') { this.due = performance.now() + STAND; this.send(s); } }
     if (p === 'menu' && this.go && !this.race && !this.entered) this.open(this.entryPage(true)); this.go = false;
   }
+  /** The championship follows the drive: the start clock begins a stage, the finish ends it, and so does the way back to the menu. */
+  private counts(p: Phase, s: HudState) { const c = this.cup; if (!c) return; if (p === 'countdown') begin(c); else if (p === 'finish' && s.result) arrive(c, s.result.time, s.result.penalties); else if (p === 'menu' && !this.go) { miss(c); this.cup = null; } }
+  /** Is its next stage, with its car, the one of this page? One that has been begun already is over. */
+  private fits(c: Cup | null): Cup | null { return c && !c.begun && nextOf(c) === STAGE && c.car === MODEL ? c : null; }
+  /** The kept one; a stage that was begun and left, by loading the page again too, counts as not finished. */
+  private kept(): Cup | null { const c = loadCup(); if (c) miss(c); return c; }
+  private drive(c: Cup) { const next = nextOf(c); if (!next) return; if (!this.fits(c)) { this.on.choose(next, c.car, true); return; } this.cup = c; if (this.entered) this.on.start(); else this.open(this.entryPage(true)); }
   private open(p: Page) { this.pages.at(-1)?.el.classList.add('under'); this.pages.push(p); this.el.append(p.el); this.show(p.name); this.held = this.buttons(); p.open(); }
   private close() { if (this.pages.length < 2) return; this.pages.pop()!.el.remove(); this.uncover(); }
   /** What lies below the page that has gone comes up again; nothing = the drive goes on. */
@@ -143,13 +157,26 @@ export class UI {
   /** The entry for an online race: how many are looking, or how long the own search takes already. */
   private get racers() { const v = this.seek?.view, n = this.count.looking; return v && seeks(v) ? tr('looking, ', 'szukanie, ') + waited(v.time) : n ? tr(`${n.toLocaleString(LOCALE)} looking`, `szuka: ${n.toLocaleString(LOCALE)}`) : ''; }
   private toRace: Item = { label: tr('Race online', 'Wyścig online'), run: () => { const v = this.seek?.view; if (v && seeks(v)) this.look(); else if (this.test || this.driver.entered) this.open(this.onlinePage()); else this.open(this.entryPage(true, () => this.open(this.onlinePage()), tr('Race online', 'Wyścig online'))); } };
-  private start() { if (this.entered) this.on.start(); else this.open(this.entryPage(true)); }
+  private start() { this.cup = null; if (this.entered) this.on.start(); else this.open(this.entryPage(true)); }
   /** The entry for another stage or car, in the menu and after the finish; same = what Enter does there when nothing was changed. */
   private other(same: () => void, note?: string): Item { return { label: tr('Stage and car', 'Odcinek i auto'), note, run: () => this.open(new PickPage({ units: this.s.units, go: (stage, car, is) => (is ? same() : this.on.choose(stage, car)), close: () => this.close() }, this.backHint())) }; }
+  /** The stage after this one in the list, with the same car; after the last one the first. */
+  private following(): Item { const s = STAGES[(STAGES.indexOf(STAGE) + 1) % STAGES.length]; return { label: tr('Next stage', 'Następny odcinek'), note: s.texts.name, run: () => this.on.choose(s, MODEL) }; }
+
+  // ---- the championship (src/game/cup.ts)
+  private cupItem(): Item { const c = loadCup(), n = c ? c.runs.length + (c.begun ? 1 : 0) : 0; return { label: tr('Championship', 'Mistrzostwa'), note: c && n < c.stages.length ? tr(`Stage ${n + 1} of ${c.stages.length}`, `Odcinek ${n + 1} z ${c.stages.length}`) : ' ', run: () => this.open(this.cupPage()) }; }
+  private cupPage(): Page {
+    const c = this.kept(), next = c && nextOf(c), rules = tr(`All stages in order, in one car. Each one only once, without a restart; a stage that you leave counts ${MISSED_TEXT}.`, `Wszystkie odcinki po kolei, jednym autem. Każdy tylko raz, bez restartu; porzucony odcinek to ${MISSED_TEXT}.`), again = () => { this.close(); this.open(this.cupPage()); };
+    const cars = (): Item[] => CARS.map(m => ({ label: m.texts.name, note: cupNote(m) || ' ', run: () => this.drive(newCup(m)) })), items: Item[] = !c ? cars() : next ? [{ label: tr('Drive on', 'Jedź dalej'), note: next.texts.name, run: () => this.drive(c) }, { label: tr('Give up', 'Zrezygnuj'), run: () => this.open(this.surePage(tr('Give up the championship?', 'Zrezygnować z mistrzostw?'), tr('The times of this championship are lost.', 'Czasy z tych mistrzostw przepadną.'), tr('Give up', 'Zrezygnuj'), () => { dropCup(); this.close(); again(); })) }] : [{ label: tr('New championship', 'Nowe mistrzostwa'), run: () => { dropCup(); again(); } }];
+    const list = new List(items, 640), page = this.side('cup', h('header', '', h('h1', '', tr('Championship', 'Mistrzostwa')), h('p', '', !c ? rules + tr(' Choose your car:', ' Wybierz auto:') : next ? tr(`Stage ${c.runs.length + 1} of ${c.stages.length}, ${c.car.texts.name}`, `Odcinek ${c.runs.length + 1} z ${c.stages.length}, ${c.car.texts.name}`) : tr('All stages are driven', 'Wszystkie odcinki przejechane'))), list, () => this.close(), [cupSheet(c, this.driver.entered ? this.driver.name : '')]); page.el.querySelector('.hints')!.append(this.backHint()); if (!c) list.select(Math.max(0, CARS.indexOf(MODEL)), false); return page;
+  }
+  /** Something that cannot be taken back. The cursor stands on the way back. */
+  private surePage(title: string, text: string, yes: string, run: () => void): Page { return this.side('asked', h('header', '', h('h1', '', title), h('p', '', text)), new List([{ label: tr('Go back', 'Wróć'), run: () => this.close() }, { label: yes, run }]), () => this.close()); }
+
   /** at = the entry with the cursor */
   private menuPage(s: HudState, at?: string | null): Page {
     const people = this.crowd(), list: List = new List([
-      { label: tr('Start stage', 'Start'), note: this.way, run: () => this.start() }, this.other(() => this.start(), `${STAGE.texts.name}, ${MODEL.texts.name}`), ...(this.rooms ? [this.toRace] : []),
+      { label: tr('Start stage', 'Start'), note: this.way, run: () => this.start() }, this.other(() => this.start(), `${STAGE.texts.name}, ${MODEL.texts.name}`), ...(this.rooms ? [this.toRace] : []), this.cupItem(),
       { label: tr('Best times', 'Najlepsze czasy'), note: s.best ? clock(s.best, 2, true) : '', run: () => this.open(this.timesPage()) }, { label: tr('Driver', 'Kierowca'), note: ' ', run: () => this.open(this.entryPage(!this.test && !this.driver.entered)) },
       { label: tr('Settings', 'Ustawienia'), run: () => this.open(this.settingsPage()) }, { label: tr('Controls', 'Sterowanie'), run: () => this.open(this.controls()) }], 640), credits = h('button', 'tocredits', tr('Credits', 'Twórcy')), coffee = supportLink(), other = languageButton(), k = list.items.findIndex(q => q.label === at); if (k > 0) list.select(k, false); credits.type = 'button'; credits.addEventListener('mousedown', e => e.preventDefault()); credits.addEventListener('click', () => this.open(this.plain('credits plate', creditsPage())));
     const page = this.side('menu', h('header', '', h('h1', '', NAME), h('p', '', ABOUT), h('p', 'touch', tr('Driving needs a keyboard or a gamepad.', 'Do jazdy potrzebna jest klawiatura albo pad.')), people.el), list, () => {}, [this.gpu ? slowGpuNote(this.gpu) : null], [credits, coffee, other, ...this.full()]), open = page.open; page.el.querySelector('.hints')!.append(credits, coffee, other);
@@ -229,7 +256,7 @@ export class UI {
     return new EntryForm(this.driver, first, [[tr('Car', 'Auto'), MODEL.texts.name], [tr('Stage', 'Odcinek'), this.way || STAGE.texts.name], [tr('Road', 'Droga'), surfaceOf(GROUND, STAGE)]], { text: text ?? (this.race ? tr('Ready', 'Gotowe') : undefined), save: name => { this.driver = { ...this.driver, name, entered: true }; if (!this.test) saveDriver(this.driver); this.race?.called(name); }, go: () => { if (then) { this.close(); then(); return; } if (first && !this.race) { this.on.start(); return; } this.close(); if (first) this.race!.ready(true); }, back: () => this.close() }, this.el.dataset.input !== 'touch', this.net, this.net && this.scores.any ? () => this.scores.remove(this.driver.id) : undefined);
   }
   private pausePage(s: HudState): Page {
-    const people = this.crowd(), items = (): Item[] => { const v = this.seek?.view, on = !!v && seeks(v); return [{ label: tr('Continue', 'Jedź dalej'), run: () => this.on.resume() }, { label: tr('Restart stage', 'Zacznij od nowa'), run: () => this.on.restart() }, ...(on ? [{ label: tr('Stop looking', 'Przestań szukać'), note: waited(v.time), run: () => this.seek!.stop() }] : []), { label: tr('Settings', 'Ustawienia'), run: () => this.open(this.settingsPage()) }, { label: tr('Controls', 'Sterowanie'), run: () => this.open(this.controls()) }, { label: tr('Leave stage', 'Wyjdź do menu'), run: () => this.on.menu() }]; }, list = new List(items());
+    const people = this.crowd(), items = (): Item[] => { const v = this.seek?.view, on = !!v && seeks(v); return [{ label: tr('Continue', 'Jedź dalej'), run: () => this.on.resume() }, ...(this.cup ? [] : [{ label: tr('Restart stage', 'Zacznij od nowa'), run: () => this.on.restart() }]), ...(on ? [{ label: tr('Stop looking', 'Przestań szukać'), note: waited(v.time), run: () => this.seek!.stop() }] : []), { label: tr('Settings', 'Ustawienia'), run: () => this.open(this.settingsPage()) }, { label: tr('Controls', 'Sterowanie'), run: () => this.open(this.controls()) }, { label: tr('Leave stage', 'Wyjdź do menu'), run: () => { if (this.cup) this.open(this.surePage(tr('Leave this stage?', 'Zostawić ten odcinek?'), tr(`It counts as not finished: ${MISSED_TEXT}. You cannot drive it again in this championship.`, `Będzie nieukończony: ${MISSED_TEXT}. W tych mistrzostwach nie da się go powtórzyć.`), tr('Leave stage', 'Wyjdź do menu'), () => this.on.menu())); else this.on.menu(); } }]; }, list = new List(items());
     const page = this.side('pause', h('header', '', h('h1', '', tr('Paused', 'Pauza')), h('p', '', tr(`${clock(s.time, 1, true)}, ${distance(s.toGo, this.s.units)} to go`, `${clock(s.time, 1, true)}, do mety ${distance(s.toGo, this.s.units)}`)), people.el), list, () => this.on.resume(), [this.gpu ? slowGpuNote(this.gpu) : null]); page.live = () => { people.live(); list.set(items()); }; page.live(s); return page;
   }
   /** The run goes to the table of the world while the instruments still stand, so that the place is there with the time card. Runs of the computer and of tests stay here. */
@@ -241,7 +268,8 @@ export class UI {
     if (this.race && r) { const page = this.resultPage(this.race, s); page.el.classList.toggle('fresh', !again); if (!again) this.guard = performance.now() + 800; this.open(page); return; }
     const c = card(s, this.map, this.s.units, r?.driver === 'computer' ? tr('Computer', 'Komputer') : this.driver.name, !!this.world); void this.world?.then(() => { const b = this.scores.table, t = r ? cut(r.time) : 0, best = this.scores.best(this.driver.name), tag = this.scores.tag(this.driver.id, this.driver.name); if (!b) return c.world(null); const known = best !== null && best < t, w = standing(b, known ? best : t, tag); c.world(w, known); });
     let copied = tr('Copy result', 'Kopiuj wynik'); const say = (t: string) => { copied = t; setTimeout(() => { copied = tr('Copy result', 'Kopiuj wynik'); }, 1600); };
-    const items = (): Item[] => [{ label: tr('Drive again', 'Jeszcze raz'), run: () => this.on.restart() }, this.other(() => this.on.restart()), ...(this.rooms && this.racers ? [{ ...this.toRace, note: this.racers }] : []), { label: tr('Watch replay', 'Powtórka'), run: () => this.on.replay() }, { id: 'copy', label: copied, run: () => { (navigator.clipboard?.writeText(c.text) ?? Promise.reject()).then(() => say(tr('Copied', 'Skopiowano')), () => say(tr('Not allowed here', 'Nie udało się'))); } }, { label: tr('Best times', 'Najlepsze czasy'), run: () => this.open(this.timesPage(this.entry)) }, { label: tr('Main menu', 'Menu główne'), run: () => this.on.menu() }], list = new List(items());
+    const C = this.cup, next = C && nextOf(C), first: Item[] = !C ? [{ label: tr('Drive again', 'Jeszcze raz'), run: () => this.on.restart() }, this.following(), this.other(() => this.on.restart())] : [...(next ? [{ label: tr('Next stage', 'Następny odcinek'), note: next.texts.name, run: () => this.drive(C) }] : []), { label: tr('Championship', 'Mistrzostwa'), note: tr(`${C.runs.length} of ${C.stages.length}`, `${C.runs.length} z ${C.stages.length}`), run: () => this.open(this.cupPage()) }];
+    const items = (): Item[] => [...first, ...(this.rooms && this.racers ? [{ ...this.toRace, note: this.racers }] : []), { label: tr('Watch replay', 'Powtórka'), run: () => this.on.replay() }, { id: 'copy', label: copied, run: () => { (navigator.clipboard?.writeText(c.text) ?? Promise.reject()).then(() => say(tr('Copied', 'Skopiowano')), () => say(tr('Not allowed here', 'Nie udało się'))); } }, { label: tr('Best times', 'Najlepsze czasy'), run: () => this.open(this.timesPage(this.entry)) }, { label: tr('Main menu', 'Menu główne'), run: () => this.on.menu() }], list = new List(items(), 640);
     const page = this.side('finish', null, list, () => this.on.menu(), [c.el]); page.live = () => { list.set(items()); }; page.el.classList.toggle('fresh', !again); if (!again) this.guard = performance.now() + 800; this.open(page);   // a hand still on the handbrake must not start the stage again
   }
   /** A list on the left. `links` = more places to choose after the last entry, in the order of the arrow keys; what is not yet on the screen is put on the page. */

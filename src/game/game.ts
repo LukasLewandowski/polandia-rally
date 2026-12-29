@@ -94,6 +94,7 @@ export class Game {
   start() { this.auto = false; this.line(COUNT); this.intro = true; }
   /** Once more, with a shorter countdown. */
   restart() { this.line(AGAIN); }
+  /** the stage may be driven only once (championship): the key for the restart does nothing */ once = false;
   /** The start of a race against somebody else: `mate` is there already. */
   race() { this.auto = false; this.line(COUNT); this.intro = true; }
   /** Seconds since the car stands at the start line. A race that has fallen behind makes up the missing ones without a picture. */
@@ -154,7 +155,7 @@ export class Game {
     const A = this.input.actions, ph = this.phase; if (!A.size) return;
     if (A.has('away')) this.pause(); if (A.has('pause')) { if (ph === 'replay') this.endReplay(); else if (ph === 'pause' || this.held) this.resume(); else this.pause(); }
     if (A.has('camera')) { if (ph === 'replay') this.watch = WATCH[(WATCH.indexOf(this.watch) + 1) % WATCH.length]; else if (ph === 'drive' || ph === 'countdown') { this.intro = false; if (this.camera === 'chase' && !this.cams.far) this.cams.far = true; else { this.cams.far = false; this.camera = CYCLE[(CYCLE.indexOf(this.camera) + 1) % CYCLE.length]; } } }
-    if (A.has('restart') && !this.mate && (ph === 'drive' || ph === 'countdown')) this.restart(); else if (A.has('reset') && ph === 'drive') this.reset();
+    if (A.has('restart') && !this.mate && !this.once && (ph === 'drive' || ph === 'countdown')) this.restart(); else if (A.has('reset') && ph === 'drive') this.reset();
   }
 
   /** What the person does and how it is to be understood, rounded like in the record. */
