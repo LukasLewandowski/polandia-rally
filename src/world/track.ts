@@ -202,7 +202,9 @@ export class Track {
     s = foldS(s); const f = clamp(s / this.ds, 0, this.n - 1.000001), i = Math.floor(f), u = f - i, w = 1 - u, E = d < 0 ? this.sideL : this.sideR, L = this.lineAt;
     this.offLine = d - (L[i] * w + L[i + 1] * u); this.over = Math.abs(d) - (E[i] * w + E[i + 1] * u); return lift(this.ground, s, d, this.offLine, this.over, this.lifted);
   }
-  private lifted = newLift(); private offLine = 0; private over = 0;
+  private lifted = newLift();
+  /** of the last relief(): metres to the right of the driven line, metres beyond the edge of the road */
+  offLine = 0; over = 0;
 
   /** Height of the road and the land as they were measured. */
   private bare(s: number, d: number): number {

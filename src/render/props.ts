@@ -7,6 +7,8 @@ import type { Renderer } from './renderer';
 import type { FrameInput, WorldPart, WorldView } from './parts';
 import { STAGE } from '../content/stages';
 import { SHARED_GROUND } from './shared';
+import { propsCode } from './ground_code';
+import { GROUND } from '../world/grounds';
 import { Track } from '../world/track';
 import { WIDE as RACE_STAGE } from '../world/wide';
 import { wideProps } from './wide';
@@ -112,7 +114,7 @@ export class Props implements WorldPart {
   triangles = 0;
 
   constructor(private R: Renderer) {
-    const { tex, smp, sto } = entry, F = 2; this.layout = layoutOf(R.gpu, 'props', [{ ...smp(0), visibility: F }, tex(1, 'float', '2d', F), tex(2, 'float', '2d', F), tex(3, 'float', '2d', F), sto(4), sto(5)]); this.module = shader(R.gpu.device, SHARED_GROUND + '\n' + code, 'props');
+    const { tex, smp, sto } = entry, F = 2; this.layout = layoutOf(R.gpu, 'props', [{ ...smp(0), visibility: F }, tex(1, 'float', '2d', F), tex(2, 'float', '2d', F), tex(3, 'float', '2d', F), sto(4), sto(5)]); this.module = shader(R.gpu.device, SHARED_GROUND + '\n' + propsCode(GROUND, code), 'props');
   }
 
   async load(loader: Loader) {

@@ -9,16 +9,25 @@ import { WIDE, WIDE_CODE, onWidthChange } from '../world/wide';
 import { SHARED_GROUND } from './shared';
 import { wideLand, wideRoad, wideWater } from './wide';
 import { trackTexture, tracksCode } from './outside_tracks';
+import { groundCode } from './ground_code';
+import { shapeLand, shapeRoad } from './shape';
+import { GROUND } from '../world/grounds';
+import { Track } from '../world/track';
+import { wetAt } from '../game/stage';
 import rings from '../rain/rings.wgsl?raw';
 import trackCode from './wgsl/outside_tracks.wgsl?raw';
 import common from './wgsl/road_common.wgsl?raw';
 import roadCode from './wgsl/road.wgsl?raw';
 import landCode from './wgsl/land.wgsl?raw';
 import waterCode from './wgsl/water.wgsl?raw';
+import snow from './wgsl/snow.wgsl?raw';
+import roadSnow from './wgsl/road_snow.wgsl?raw';
+import landSnow from './wgsl/land_snow.wgsl?raw';
+import roadGravel from './wgsl/road_gravel.wgsl?raw';
 
 /** Text of the shader module of the ground, without SHARED_GROUND in front of it. */
 export let GROUND_CODE: string;
-onWidthChange(() => { GROUND_CODE = [rings, tracksCode(trackCode), WIDE_CODE, common, roadCode, landCode, waterCode].join('\n'); });
+onWidthChange(() => { GROUND_CODE = [rings, tracksCode(trackCode), WIDE_CODE, ...groundCode(GROUND, { common, road: roadCode, land: landCode, snow, roadSnow, landSnow, roadGravel }), waterCode].join('\n'); });
 
 interface TexInfo { file: string; size: [number, number]; layers: number; srgb: boolean; compress?: boolean }
 interface RoadMeta { rows: number; cols: number; lods: { first: number; count: number; until: number }[] }
@@ -54,7 +63,7 @@ export class Ground implements WorldPart {
   private vb!: Record<Kind, GPUBuffer>; private ib!: Record<Kind, GPUBuffer>; private roadMeta!: RoadMeta; private landMeta!: LandMeta; private landChunks!: Float32Array; private roads: Ball[] = []; private lands: Box[] = []; private waters: Ball[] = [];
   private lists = new Map<WorldView, Lists>(); private pipes = new Map<string, GPURenderPipeline>();
   /** for tests: which parts are drawn */
-  show: Record<Kind, boolean> = { road: true, land: true, water: true };
+  show: Record<Kind, boolean> = { road: true, land: true, water: GROUND !== 'snow' };
   /** triangles in the last main view */
   triangles = 0;
 
@@ -67,6 +76,7 @@ export class Ground implements WorldPart {
   async load(loader: Loader) {
     const d = this.R.gpu.device, U = GPUBufferUsage, [road, land, tex] = await Promise.all([loader.pack<RoadMeta>('stage/road.pack'), loader.pack<LandMeta>('stage/land.pack'), loader.json<Record<string, TexInfo>>('stage/tex.json')]);
     const [rv, ri, rc, lv, li, lc, wv, wi] = await Promise.all([road.bytes('vb'), road.bytes('ib'), road.get<Float32Array>('chunks'), land.bytes('vb'), land.bytes('ib'), land.get<Float32Array>('chunks'), land.get<Float32Array>('water_vb'), land.get<Uint32Array>('water_ib')]);
+    if (GROUND !== 'tarmac') { const T = Track.last, m = road.meta as RoadMeta & { scale: number }; if (!T) throw new Error('the stage is not loaded'); shapeRoad(rv, m.scale, m.rows, m.cols, T, wetAt); shapeLand(lv, new Uint32Array(li.buffer, li.byteOffset, li.byteLength / 4), lc, T); }
     if (WIDE) { wideRoad(rv, rc, (road.meta as RoadMeta & { scale: number }).scale); wideLand(lv, new Uint32Array(li.buffer, li.byteOffset, li.byteLength / 4), lc); wideWater(wv); }
     this.roadMeta = road.meta; this.landMeta = land.meta; this.landChunks = lc; const vertex = (a: ArrayBufferView, l: string) => bufferOf(d, a, U.VERTEX, l), index = (a: ArrayBufferView, l: string) => bufferOf(d, a, U.INDEX, l);
     this.vb = { road: vertex(rv, 'road vertices'), land: vertex(lv, 'land vertices'), water: vertex(wv, 'ditch vertices') }; this.ib = { road: index(ri, 'road indices'), land: index(li, 'land indices'), water: index(wi, 'ditch indices') };

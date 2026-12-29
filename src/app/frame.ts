@@ -4,7 +4,8 @@ import { bodyMatrix, mat4, type Mat4, type Vec3 } from '../core/math';
 import type { DamageNow } from '../damage/types';
 import type { Past } from '../fx/steam';
 import type { FrameInput, RivalInput } from '../render/parts';
-import { FINAL, HERO, OUTSIDE, mixLooks, type FilmLook } from '../render/post/looks';
+import { FINAL, HERO as HERO_, OUTSIDE as OUTSIDE_, mixLooks, wintry, type FilmLook } from '../render/post/looks';
+import { GROUND } from '../world/grounds';
 import { STAGE } from '../content/stages';
 import { curve } from '../game/mat';
 import { sunOf } from '../game/stage';
@@ -29,6 +30,8 @@ export function lensFor(fov: number, aspect: number, out: Lens = { tanX: 0, tanY
   out.tanX = x; out.tanY = y; return out;
 }
 
+/** On snow the lens lets less light in. */
+const [HERO, OUTSIDE] = GROUND === 'snow' ? [wintry(HERO_, -.25), wintry(OUTSIDE_, -.45)] : [HERO_, OUTSIDE_];
 /**
  * The last shot of the film is exposed for the sun that shines into the lens. Its exposure lies on the curve of the other shots from outside (2.48 stops at the metered level −5.5, −.1 at −1.5) if that curve may go on for more than the usual 1.5 stops.
  * So only the colours belong to the sun; the exposure follows the light, and where the wood hides the sun the picture opens by itself.

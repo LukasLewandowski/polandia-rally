@@ -6,6 +6,7 @@ import type { Renderer } from './renderer';
 import type { CarState } from '../types';
 import { Track } from '../world/track';
 import { WIDE } from '../world/wide';
+import { GROUND } from '../world/grounds';
 import code from './wgsl/outside_tracks_draw.wgsl?raw';
 
 /** Metres in front of the car up to which the strip is kept: in a race the opponent drives there. The ground shows a little less of it, see tracksCode(). */
@@ -17,6 +18,8 @@ export function trackTexture(gpu: Pick<Gpu, 'device'>): GPUTexture { let t = str
 /** wgsl/outside_tracks.wgsl as the ground needs it: in a race the strip reaches less far behind the car and farther to the front. */
 export function tracksCode(text: string): string { if (!WIDE) return text; const now = text.replace('smoothstep(6.0, 4.5, far) * smoothstep(-90.0, -70.0, far)', 'smoothstep(46.0, 38.0, far) * smoothstep(-52.0, -40.0, far)'); if (now === text) throw new Error('tyre tracks: the shader has changed'); return now; }
 
+/** Gravel and snow keep the print of a wheel that only rolls. */
+const PRINT = GROUND === 'tarmac' ? 0 : .5;
 const sst = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 export class Tracks {
@@ -47,7 +50,7 @@ export class Tracks {
     for (let k = 0; k < 4; k++) {
       const w = st.wheels[k], o = this.old[at + k], q = T.project(w.x, w.y, s, this.p), run = Math.hypot(q.s - o.s, q.d - o.d), way = o.on && w.contact && run < 6, angle = way && run > .01 ? Math.abs(Math.atan2(q.d - o.d, q.s - o.s)) : 0, slip = Math.hypot(w.slipLat, w.slipLong), load = Math.min(1.4, w.load / 3000);
       // a tyre that goes sideways leaves a wider mark
-      const half = .5 * (Math.abs(Math.cos(angle)) * .19 + Math.abs(Math.sin(angle)) * .15) + .012, soft = Math.min(1, w.soft + .5 * w.dirt), scrape = (sst(1.2, 6, slip) * (.55 + .45 * soft) + .38 * sst(.3, .8, soft)) * load;
+      const half = .5 * (Math.abs(Math.cos(angle)) * .19 + Math.abs(Math.sin(angle)) * .15) + .012, soft = Math.min(1, w.soft + .5 * w.dirt), scrape = Math.max(PRINT, sst(1.2, 6, slip) * (.55 + .45 * soft) + .38 * sst(.3, .8, soft)) * load;
       this.data.set([o.d, o.s, q.d, q.s, half, way ? sst(.4, 4, v) * Math.min(1, .5 + load) : 0, way ? sst(5, 20, v) * (.35 + .65 * sst(.0005, .006, w.water)) : 0, way ? Math.min(1, scrape) * sst(.3, 2, v) : 0], (at + k) * 8); any ||= way; o.s = q.s; o.d = q.d; o.on = w.contact;
     } return any;
   }

@@ -13,6 +13,9 @@ export const SPLITS = STAGE.splits;
 const RAD = Math.PI / 180, W = STAGE.weather, SUNS = STAGE.suns;
 export const newWeather = (): Weather => ({ rain: W.rain[0][1], sun: W.sun[0][1], sunAzimuth: SUNS[0].azimuth * RAD, sunElevation: SUNS[0].elevation * RAD, fog: W.fog[0][1], sky: W.sky[0][1] });
 export function weatherAt(s: number, o: Weather) { let k = 0; while (k + 1 < SUNS.length && s > SUNS[k + 1].from) k++; o.sun = curve(W.sun, s); o.rain = curve(W.rain, s); o.fog = curve(W.fog, s); o.sky = curve(W.sky, s); o.sunAzimuth = SUNS[k].azimuth * RAD; o.sunElevation = SUNS[k].elevation * RAD; }
+const RAIN = typeof location === 'object' ? parseFloat(new URLSearchParams(location.search ?? '').get('rain') ?? '') : NaN;
+/** How wet the ground is at s, 0 … 1: what falls there, or what ?rain= says. */
+export const wetAt = (s: number) => { const r = RAIN >= 0 ? RAIN : curve(W.rain, s); return Math.min(1, Math.max(0, (r - .02) / .33)); };
 /** The sun of the stage that stands nearest to the one of this weather: a frame of the film tells only where it stands. */
 export function sunOf(w: Weather): Sun {
   const c = Math.cos(w.sunElevation), z = Math.sin(w.sunElevation); let best = SUNS[0], near = -2;

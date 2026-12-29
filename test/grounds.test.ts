@@ -3,7 +3,7 @@
  *    node test/grounds.test.ts               everything, about 15 s
  *    node test/grounds.test.ts stop slides   only the parts whose names begin like that
  *
- *  Parts: same shape stage stop bends slides people wide */
+ *  Parts: same shape look stage stop bends slides people wide */
 // @ts-nocheck – runs in Node, and the project does without the types of Node
 import fs from 'node:fs';
 import { plane, f, deg } from './physics.lib.ts';
@@ -20,6 +20,8 @@ import { CAR, carOn, DT, G, HZ } from '../src/physics/params.ts';
 import { STAGE } from '../src/content/stages.ts';
 import { FINISH, START } from '../src/game/stage.ts';
 import { fingerprint } from '../src/game/record.ts';
+import { groundCode, plantCode, propsCode } from '../src/render/ground_code.ts';
+import { shapeLand, shapeRoad } from '../src/render/shape.ts';
 
 const only = process.argv.slice(2), pack = (n: string) => parsePack(new Uint8Array(fs.readFileSync(new URL(`../public/assets/stage/${n}.pack`, import.meta.url)))), make = await Track.prepare(pack('track'), pack('run')), T = Object.fromEntries(GROUNDS.map(g => [g, make(Track, g)]));
 const KEYS = { analogSteer: false, analogPedals: false, help: .5, gearbox: 'auto' as const }; let bad = 0, count = 0;
@@ -45,6 +47,21 @@ await part('shape', 'what lies on the measured road', () => {
   range('snow: height of the banks over the road', mean('snow', seen, .35, .5, 'edge') - mean('snow', seen, .7, .86, 'line'), 25, 60, 'cm', 1); range('  snow on the land', mean('snow', seen, 5, 9, 'edge'), 8, 25, 'cm', 1); range('  loose snow in the tracks', mean('snow', look('dirt'), .7, .86, 'line'), 0, .15); let rain = 0; for (let s = 5; s < 1600; s += 1.1) for (let d = -4; d < 4; d += .5) rain = Math.max(rain, T.snow.surface(s, d, o).water); ok('  no water anywhere', rain === 0);
   // steps in the ground would throw the car about
   for (const g of ['gravel', 'snow']) { let step = 0; for (let s = 20; s < 1580; s += 5.7) { let z = NaN; for (let d = -9; d < 9; d += .02) { const h = T[g].relief(s, d).firm; if (z === z) step = Math.max(step, Math.abs(h - z) / .02); z = h; } } range(`${g}: steepest place across the road`, step, .1, 1.1, 'm/m'); }
+});
+
+await part('look', 'what the graphics card gets', async () => {
+  const text = (n: string) => fs.readFileSync(new URL(`../src/render/wgsl/${n}.wgsl`, import.meta.url), 'utf8'), all = { common: text('road_common'), road: text('road'), land: text('land'), snow: text('snow'), roadSnow: text('road_snow'), landSnow: text('land_snow'), roadGravel: text('road_gravel') }, plants = text('scatter_shade'), props = text('props');
+  ok('tarmac: every shader text is the one it was, letter for letter', groundCode('tarmac', all).join('\n') === [all.common, all.road, all.land].join('\n') && plantCode('tarmac', plants) === plants && propsCode('tarmac', props) === props);
+  for (const g of ['gravel', 'snow']) { const t = groundCode(g, all).join('\n'), once = ['road_ground', 'road_simple', 'land_ground', 'land_color', 'road_fs', 'road_far', 'land_fs', 'land_far'].map(n => t.split(`fn ${n}(`).length - 1); ok(`${g}: every part of the shader is there once`, once.every(n => n === 1), once.join(' ')); plantCode(g, plants); propsCode(g, props); }
+  // road.pack as it goes to the graphics card
+  for (const g of ['gravel', 'snow']) {
+    const p = pack('road'), vb = await p.bytes('vb'), c = await p.get('chunks'), m = p.meta, k = m.scale / 32767, N = m.rows * m.cols, was = new DataView(vb.slice().buffer), v = new DataView(vb.buffer, vb.byteOffset), t0 = performance.now(); shapeRoad(vb, m.scale, m.rows, m.cols, T[g], () => 0); const road = performance.now() - t0; let seam = 0, far = 0;
+    for (let n = 0; n + 1 < c.length / 8; n++) for (let q = 0; q < m.cols; q++) { const a = ((n + 1) * N - m.cols + q) * 36 + 4, b = (n + 1) * N * 36 + q * 36 + 4; seam = Math.max(seam, Math.abs(c[n * 8 + 2] + v.getInt16(a, true) * k - c[n * 8 + 10] - v.getInt16(b, true) * k)); }
+    for (let i = 0; i < vb.length; i += 36 * 97) { const s = v.getFloat32(i + 16, true), d = v.getFloat32(i + 12, true), up = (v.getInt16(i + 4, true) - was.getInt16(i + 4, true)) * k, r = T[g].relief(s, d); far = Math.max(far, Math.abs(up - r.seen)); }
+    ok(`${g}: no gap between the pieces of the road`, seam < .002, `${(seam * 1000).toFixed(1)} mm`); ok(`${g}: the picture shows the relief of the wheels`, far < .001, `${(far * 1000).toFixed(1)} mm apart, ${road.toFixed(0)} ms while loading`);
+    const l = pack('land'), lv = await l.bytes('vb'), li = await l.bytes('ib'), lc = await l.get('chunks'), old = new DataView(lv.slice().buffer), w = new DataView(lv.buffer, lv.byteOffset); shapeLand(lv, new Uint32Array(li.buffer, li.byteOffset, li.byteLength / 4), lc, T[g]); let full = 0, up = 0, n = 0; for (let i = 4; i < lv.length; i += 20 * 31) { const z = w.getInt16(i, true); if (Math.abs(z) === 32767) full++; if (z > old.getInt16(i, true)) up++; n++; }
+    ok(`${g}: the land ${g === 'snow' ? 'is covered everywhere' : 'stays as it is but for the berms'}`, !full && (g === 'snow' ? up / n > .99 : up / n < .3), `${(100 * up / n).toFixed(1)} % of it higher`);
+  }
 });
 
 await part('stage', 'the computer driver on Trollvei', () => {

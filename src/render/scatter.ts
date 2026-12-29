@@ -7,6 +7,11 @@ import { DEPTH, HDR, depthState, entry, layoutOf } from './layouts';
 import type { Textures } from '../core/textures';
 import { WIDE } from '../world/wide';
 import { widePlants } from './wide';
+import { GROUND } from '../world/grounds';
+import { Track } from '../world/track';
+import { shapePlants } from './shape';
+import { bareTrees, snowOnLeaves, WINTER_TREE, WINTER_VARY } from './snow';
+import { plantCode } from './ground_code';
 import cullCode from './wgsl/scatter_cull.wgsl?raw';
 import vegCode from './wgsl/scatter.wgsl?raw';
 import shadeCode from './wgsl/scatter_shade.wgsl?raw';
@@ -49,15 +54,16 @@ export class Scatter {
       const [vb2, ib2] = await Promise.all([litter.bytes('vb'), litter.bytes('ib')]), nv = vb.byteLength / 20, ni = ib.byteLength / 4, V2 = new Uint8Array(vb.byteLength + vb2.byteLength), I2 = new Uint32Array(ni + ib2.byteLength / 4); V2.set(vb); V2.set(vb2, vb.byteLength); I2.set(new Uint32Array(ib.buffer, ib.byteOffset, ni)); new Uint32Array(ib2.buffer, ib2.byteOffset, ib2.byteLength / 4).forEach((x, i) => { I2[ni + i] = x + nv; });
       vb = V2; ib = new Uint8Array(I2.buffer); for (const [k, m] of Object.entries(litter.meta.variants)) shapes[k] = { ...m, lods: m.lods.map(l => ({ ...l, parts: l.parts.map(p => ({ ...p, first: p.first + ni })) })) };
     }
-    const n = this.instances = sc.shape('inst')[0], word = new Uint32Array(inst.buffer, inst.byteOffset, n * 4), pos = new Float32Array(inst.buffer, inst.byteOffset, n * 4); if (WIDE) widePlants(pos, new Int16Array(sd.buffer, sd.byteOffset, n * 2));
+    const n = this.instances = sc.shape('inst')[0], word = new Uint32Array(inst.buffer, inst.byteOffset, n * 4), pos = new Float32Array(inst.buffer, inst.byteOffset, n * 4); if (GROUND !== 'tarmac' && Track.last) shapePlants(pos, new Int16Array(sd.buffer, sd.byteOffset, n * 2), sc.meta.variants.map(k => shapes[k] ?? { kind: k, height: 0 }), Track.last); if (WIDE) widePlants(pos, new Int16Array(sd.buffer, sd.byteOffset, n * 2));
+    const winter = GROUND === 'snow'; if (winter) { const index = new Uint32Array(ib.buffer, ib.byteOffset, ib.byteLength / 4); bareTrees(vb, index, shapes); snowOnLeaves(vb, index, shapes); }
     // the slowest changing thing first: which shapes exist
     const names = this.names = sc.meta.variants, vf = new Float32Array(names.length * STRIDE), vu = new Uint32Array(vf.buffer), metas = names.map(k => shapes[k] ?? null), cls = new Int32Array(names.length).fill(0);
     sc.meta.classes.forEach((c, ci) => { for (let i = c.first; i < c.first + c.count; i++) cls[word[i * 4 + 3] >>> 24] = ci; });
     // the largest number of instances of a shape that can be near the camera at the same time
     const near = names.map(() => 0), RAD = 27; for (const c of sc.meta.classes) { const cells = c.cell.length - 1, per = names.map(() => new Uint32Array(cells)); for (let k = 0; k < cells; k++) for (let i = c.cell[k]; i < c.cell[k + 1]; i++) per[word[i * 4 + 3] >>> 24][k]++; per.forEach((p, v) => { let m = 0; for (let k = 0; k < cells; k++) { let s = 0; for (let q = Math.max(0, k - RAD); q <= Math.min(cells - 1, k + RAD); q++) s += p[q]; m = Math.max(m, s); } near[v] = Math.max(near[v], m); }); }
     let base = 0, missing = 0; names.forEach((name, v) => {
-      const m = metas[v], o = v * STRIDE; if (!m) { missing++; vf[o + 21] = 0; return; } const u = m.lods.map(l => l.until), last = m.lods.length - 1, tree = m.impostor != null, far = this.maxDist[sc.meta.classes[cls[v]].name] ?? m.far ?? u[last] ?? 100, tone = m.vary ?? VARY;
-      vf.set([...m.lo, m.radius, ...m.size, m.height, last > 0 ? u[0] : 1e9, last > 1 ? u[1] : 1e9, tree || last > 2 ? u[2] : 1e9, !tree && last > 3 ? u[3] : 1e9], o); vf.set([cls[v], tree ? Math.max(far, 1e3) : far, m.impostor ?? -1, sc.meta.tilt?.[v] ?? .04, ...tone.tint0, m.thin ?? 0, ...tone.tint1, 0, ...tone.bright, 0, 0], o + 20);
+      const m = metas[v], o = v * STRIDE; if (!m) { missing++; vf[o + 21] = 0; return; } const u = m.lods.map(l => l.until), last = m.lods.length - 1, tree = m.impostor != null, far = this.maxDist[sc.meta.classes[cls[v]].name] ?? m.far ?? u[last] ?? 100, tone = winter ? WINTER_VARY : m.vary ?? VARY;
+      vf.set([...m.lo, m.radius, ...m.size, m.height, last > 0 ? u[0] : 1e9, last > 1 ? u[1] : 1e9, tree || last > 2 ? u[2] : 1e9, !tree && last > 3 ? u[3] : 1e9], o); vf.set([cls[v], tree ? Math.max(far, 1e3) : far, m.impostor ?? -1, sc.meta.tilt?.[v] ?? .04, ...tone.tint0, m.thin ?? 0, ...tone.tint1, winter ? WINTER_TREE(m.kind) : 0, ...tone.bright, 0, 0], o + 20);
       for (let l = 0; l < 4; l++) {
         if (l < 3 && l > last) { vu[o + 12 + l] = vu[o + 12 + last]; vu[o + 16 + l] = vu[o + 16 + last]; for (let k = 0; k < vu[o + 16 + last]; k++) this.buckets[vu[o + 12 + last] + k].lods.push(l); continue; }
         const parts = l < 3 ? m.lods[l].parts : tree ? [{ mat: 'impostor' as Mat, zlo: 0, zhi: m.height, first: 0, count: 6 }] : m.lods[3]?.parts ?? []; vu[o + 12 + l] = this.buckets.length; vu[o + 16 + l] = parts.length;
@@ -121,7 +127,7 @@ export class Scatter {
 
   private pipe(kind: 'leaf' | 'solid' | 'impostor', o: ViewOptions): GPURenderPipeline {
     const key = `${kind} ${o.formats} ${o.frontFace} ${o.depthOnly}`; let p = this.pipes.get(key); if (p) return p; const d = this.gpu.device;
-    this.module ??= shader(d, this.shared + vegCode + shadeCode, 'scatter'); const targets = o.formats.map(format => ({ format }));
+    this.module ??= shader(d, this.shared + vegCode + plantCode(GROUND, shadeCode), 'scatter'); const targets = o.formats.map(format => ({ format }));
     const buffers: GPUVertexBufferLayout[] = [{ arrayStride: 20, attributes: [{ shaderLocation: 0, offset: 0, format: 'unorm16x4' }, { shaderLocation: 1, offset: 8, format: 'snorm8x2' }, { shaderLocation: 2, offset: 10, format: 'unorm8x2' }, { shaderLocation: 3, offset: 12, format: 'unorm8x4' }, { shaderLocation: 4, offset: 16, format: 'float16x2' }] }];
     const vs = kind === 'impostor' ? 'imp_vertex' : kind === 'leaf' ? 'leaf_vertex' : 'solid_vertex', fs = o.depthOnly ? (kind === 'impostor' ? 'imp_depth' : '') : kind === 'impostor' ? 'imp_fragment' : kind === 'leaf' ? 'leaf_fragment' : 'solid_fragment';
     p = d.createRenderPipeline({ label: key, layout: d.createPipelineLayout({ bindGroupLayouts: [this.frameLayout, this.drawLayout, this.matLayout] }), vertex: { module: this.module, entryPoint: vs, buffers: kind === 'impostor' ? [] : buffers }, ...(fs ? { fragment: { module: this.module, entryPoint: fs, targets: o.depthOnly ? [] : targets } } : {}), primitive: { topology: 'triangle-list', cullMode: kind === 'solid' ? 'back' : 'none', frontFace: o.frontFace ?? 'ccw' }, depthStencil: depthState() });

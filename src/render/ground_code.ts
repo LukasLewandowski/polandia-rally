@@ -1,0 +1,34 @@
+/** Shader text of the three grounds (src/world/grounds.ts): takes parts out of the text for tarmac and puts others in their place. For tarmac every text comes back as it went in, letter for letter. A text that has changed so that a part is not found is an error, in Node too (test/grounds.test.ts). */
+import type { GroundKind } from '../world/grounds.ts';
+
+/** Replaces the first `from` by `to`. */
+export function swap(text: string, ...pairs: [from: string, to: string][]): string { for (const [a, b] of pairs) { if (!text.includes(a)) throw new Error('a shader has changed, not found: ' + a.slice(0, 80)); text = text.replace(a, () => b); } return text; }
+/** Takes a whole function out: from its head to the closing bracket at the beginning of a line, or to the end of the line when it has only one. */
+export function without(text: string, ...names: string[]): string {
+  for (const n of names) { const a = text.search(new RegExp(`^fn ${n}\\(`, 'm')); if (a < 0) throw new Error(`a shader has changed, no function ${n}`); const line = text.indexOf('\n', a), one = text.slice(a, line).trimEnd().endsWith('}'), end = one ? line + 1 : text.indexOf('\n}\n', a) + 3; text = text.slice(0, a) + text.slice(end); } return text;
+}
+
+/** The light on the ground was baked together with the grass, the moss and their small shadows. Snow has buried them: at least what arrives just over them reaches it. */
+const OPEN: [string, string][] = [['let cube = ambient_fetch(sd, .05); let base = ground_light(sd, lod) * beside_sky(rel);', 'let cube = ambient_fetch(sd, 1.1); let base = max(ground_light(sd, lod), cube.zp * .93) * beside_sky(rel);']];
+export interface GroundTexts { common: string; road: string; land: string; snow: string; roadSnow: string; landSnow: string; roadGravel: string }
+/** Helpers, road and land. */
+export function groundCode(kind: GroundKind, t: GroundTexts): string[] {
+  if (kind === 'tarmac') return [t.common, t.road, t.land]; const road = without(t.road, 'road_ground', 'road_simple'); if (kind === 'gravel') return [t.common, road, t.roadGravel, t.land];
+  // the light on the land was baked with the grass and its small shadows; under snow only the large ones are left
+  return [swap(t.common, ...OPEN), swap(road, ['sd, i.pix.xy, 0)', 'sd, i.pix.xy, 1.6)']), t.snow, t.roadSnow, swap(without(t.land, 'land_ground', 'land_color'), ['i.k.zw, i.pix.xy, 0)', 'i.k.zw, i.pix.xy, 1.6)']), t.landSnow];
+}
+
+/** Snow on what looks up: c = colour, n = normal, at = place (metres), k = how much of it there is. */
+const LIES = `
+fn snow_lies(c: vec3f, n: vec3f, at: vec3f, k: f32) -> vec3f { let p = at.xy + at.zz * vec2f(.37, .61); let q = sin(p.x * 7.1 + 1.3 * sin(p.y * 4.3)) * sin(p.y * 6.3 + 1.7 * sin(p.x * 5.1)); return mix(c, vec3f(.80, .83, .88), k * smoothstep(.38, .68, n.z + q * .10)); }
+`;
+/** Stones, bark and trees that are only a picture (scatter_shade.wgsl); leaves are white in their vertices (snow.ts). T.pad = rime on a tree without summer leaves. */
+export function plantCode(kind: GroundKind, shade: string): string {
+  if (kind !== 'snow') return shade; return LIES + swap(shade,
+    ['n = normalize(n + (T * k.x + B * k.y) * q);', 'n = normalize(n + (T * k.x + B * k.y) * q); { let smooth_ = normalize(i.normal); let was = c; c = snow_lies(c, normalize(n + smooth_), i.rel + V.cam, 1); let w = sat((c.b - was.b) * 1.6); n = normalize(mix(n, smooth_, w * .8)); rough = mix(rough, .85, w); ao = mix(ao, 1, w); }'],
+    ['o.tone = vary(id, T) * shot_tone(select(.5, 1, T.height < 1.3));', 'o.tone = vary(id, T);'], ['o.misc = vec4f(half, right, 0);', 'o.misc = vec4f(half, right, T.pad);'],
+    ['let q = textureSampleGrad(impLight', 'var q = textureSampleGrad(impLight'],
+    ['let c = b.rgb * i.tone;', 'let rime = i.misc.w; q.g *= mix(.5, .12, step(.01, rime)); let grey = dot(b.rgb, vec3f(.3, .6, .1)); var c = mix(mix(b.rgb, vec3f(grey) * vec3f(.62, .80, .74), .62), vec3f(.105, .085, .070) + .5 * vec3f(.80, .83, .88), step(.01, rime)) * i.tone; let fresh = noise4(floor(i.uv * vec2f(37, 61)) + floor(i.rect.xy), 0u).x; c = mix(c, vec3f(.80, .83, .88), mix(.97, .55, step(.01, rime)) * (.22 + .78 * smoothstep(-.30, .22, n.z + (fresh - .5) * .6)));']);
+}
+/** Posts, signs, fences (props.wgsl). */
+export function propsCode(kind: GroundKind, code: string): string { return kind !== 'snow' ? code : LIES + swap(code, ['s.rough = max(r.g, .12); s.metal = r.b; return s;', 's.rough = max(r.g, .12); s.metal = r.b; s.albedo = snow_lies(s.albedo, normalize(s.normal + N), i.rel + V.cam, 1); s.metal *= 1 - smoothstep(.38, .68, N.z); return s;']); }
