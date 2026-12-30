@@ -9,6 +9,8 @@ import { tr } from '../content/lang';
 export const MAP_W = 1440, MAP_H = 560; const EDGE = 30, PTS = 320;
 /** For a race the road has two lanes. Units from the middle of the road to the middle of a lane, and from there to the disc with the start number. */
 export const LANE = 7; const DISC = 28;
+/** Places for the word of a corner, the best first: how many times the usual distance from the road (minus = the other side), units along the road. */
+const TRIES = [[1, 0], [1.3, 0], [1, 14], [1, -14], [1.3, 24], [1.3, -24], [1.7, 0], [1.7, 34], [1.7, -34], [-1, 0], [-1.3, 0], [2.2, 0], [-1.7, 0]];
 const rem = (px: number) => (px / 100).toFixed(4) + 'rem';
 const part = (name: string, cls: string) => { const e = document.createElementNS('http://www.w3.org/2000/svg', name); if (cls) e.setAttribute('class', cls); return e; };
 
@@ -60,7 +62,14 @@ export class BigMap {
     if (this.map && this.curve >= 1) atOnce = true; this.map = m; this.end = Math.round(m.finish / m.length * (PTS - 1)); const scale = this.scale = (MAP_W - 2 * EDGE) / m.w, oy = this.oy = (MAP_H - m.h * scale) / 2, wide = this.his ? 1.4 : 1, n = (v: number) => v.toFixed(1); let t = '', names = '';
     /** page coordinates beside the road */
     const at = (s: number, off: number, on = 0) => { const p = m.at(s, this.pos); return [EDGE + p.x * scale - Math.sin(p.a) * off + Math.cos(p.a) * on, oy + p.y * scale + Math.cos(p.a) * off + Math.sin(p.a) * on]; };
-    const label = (s: number, off: number, text: string) => { const [x, y] = at(s, off * wide), side = Math.sin(this.pos.a) * -Math.sign(off); names += `<text x="${n(x)}" y="${n(y)}" class="${side > .45 ? 'start' : side < -.45 ? 'end' : ''}">${text}</text>`; };
+    // a word goes to the nearest place beside its corner where it lies neither on the road nor on another word: further out, a little along the road, then the other side
+    const road = Array.from({ length: PTS }, (_, i) => at(i / (PTS - 1) * m.length, 0)), taken: number[][] = [], gap = (this.his ? 16 : 9) + 2;
+    const hits = (b: number[]) => taken.reduce((k, o) => k + (b[0] < o[2] + 4 && o[0] < b[2] + 4 && b[1] < o[3] && o[1] < b[3] ? 40 : 0), 0) + road.reduce((k, [x, y]) => k + (x > b[0] - gap && x < b[2] + gap && y > b[1] - gap && y < b[3] + gap ? 1 : 0), 0);
+    const label = (s: number, off: number, text: string) => {
+      let best: number[] = [], cls = '', low = 1e9; const w = text.length > 1 ? text.length * 13 : 14;
+      for (const [far, on] of TRIES) { const [x, y] = at(s, off * wide * far, on), side = Math.sin(this.pos.a) * -Math.sign(off * far), l = side > .45 ? x : side < -.45 ? x - w : x - w / 2, box = [l, y - 8, l + w, y + 8, x, y], k = hits(box) + (l < 0 || l + w > MAP_W ? 40 : 0); if (k < low) { low = k; best = box; cls = side > .45 ? 'start' : side < -.45 ? 'end' : ''; } if (!k) break; }
+      taken.push(best); names += `<text x="${n(best[4])}" y="${n(best[5])}" class="${cls}">${text}</text>`;
+    };
     for (const c of m.corners) if (c.s0 < m.finish - 40) label(c.apex, -c.side * 30, c.grade === 1 ? tr('hairpin', 'nawrót') : String(c.grade)); if (m.jump) label(m.jump, 30, tr('jump', 'hopa'));
     for (const s of [...m.splits, m.finish]) { const a = at(s, -14 * wide), b = at(s, 14 * wide); t += `<path class="split" d="M${n(a[0])} ${n(a[1])}L${n(b[0])} ${n(b[1])}"/>`; }
     const b = (s: number, off: number, on: number, d: string) => { const [x, y] = at(s, off, on); t += `<g class="post" transform="translate(${n(x)} ${n(y)})">${d}</g>`; }; b(0, 0, -46 * wide, START_BOARD); b(m.finish, 44 * wide, 0, FINISH_BOARD);

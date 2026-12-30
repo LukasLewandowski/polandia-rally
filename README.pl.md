@@ -97,7 +97,7 @@ npm run preview          # potem otwórz http://localhost:5198
 ```sh
 npm run lint && npm run typecheck
 npm test                 # wszystkie testy jednostkowe, około minuty; potrzebny ffmpeg
-npm run stages           # robi trzy nowe odcinki od nowa (dev, test i build robią to same, gdy trzeba)
+npm run stages           # robi sześć nowych odcinków od nowa (dev, test i build robią to same, gdy trzeba)
 ```
 
 ### Gdy coś nie działa

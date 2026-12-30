@@ -26,7 +26,7 @@ A computer with a stronger graphics card can take the pictures too: see the head
 * The numbers of the car: `src/physics/params.ts`. Drive, then run the tests.
 * Look of the picture: `src/render/post/looks.ts`.
 * A page for one part: every part has one in `test/`, so that nobody has to load the whole game to look at a puddle.
-* Phones: the page sends them away, because there are no buttons on the screen and 220 MB are a lot of a data plan. Both can be changed.
+* Phones: the page sends them away, because there are no buttons on the screen and 250 MB are a lot of a data plan. Both can be changed.
 
 ## House style
 
