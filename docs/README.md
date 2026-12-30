@@ -8,6 +8,7 @@
 | [ASSETS.md](ASSETS.md) | Every file in `public/assets`, byte by byte |
 | [app.md](app.md) | Start, loop, control of the picture size, all parameters of the address, tools |
 | [race.md](race.md) | The online race for two: common clock, the opponent's car, contact, connection, the server's part |
+| [race_plan.md](race_plan.md) | The race with a friend is switched off for now: what was found out, and the plan |
 | [voice.md](voice.md) | Voice chat of the two: what is private, microphone, gate, keys |
 | [physics.md](physics.md), [handling.md](handling.md) | The car, the clock, the computer driver, the replay; how it feels and how that is measured |
 | [stage.md](stage.md), [road.md](road.md) | Where everything stands along the road; tarmac, water and land |
