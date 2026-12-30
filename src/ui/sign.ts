@@ -9,6 +9,6 @@ export function sign(w: number, hgt: number, tip = hgt * .42): SVGSVGElement {
 /** A sign that is as long as its words: they are measured, and once more when the typeface has arrived. */
 export function signFor(text: string): HTMLElement {
   const e = h('div', 'titlesign', h('span', 'place', text)), pen = document.createElement('canvas').getContext('2d')!; let plate: Element | null = null;
-  const draw = () => { pen.font = '700 74px Trollvei'; const w = Math.max(330, Math.ceil(pen.measureText(text).width) + 98); plate?.remove(); e.prepend(plate = sign(w, 108, 42)); e.style.width = w / 100 + 'rem'; };
-  draw(); void document.fonts.load('700 74px Trollvei', text).then(draw, () => { /* the first drawing stays */ }); return e;
+  const draw = () => { pen.font = '700 74px Rally'; const w = Math.max(330, Math.ceil(pen.measureText(text).width) + 98); plate?.remove(); e.prepend(plate = sign(w, 108, 42)); e.style.width = w / 100 + 'rem'; };
+  draw(); void document.fonts.load('700 74px Rally', text).then(draw, () => { /* the first drawing stays */ }); return e;
 }

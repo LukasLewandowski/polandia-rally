@@ -23,7 +23,7 @@ Crashes and backfires sound from recordings by people on [Freesound](https://fre
 
 ## Letters
 
-* Menu, instruments and signs use **Trollvei**, a typeface that a program drew for this game (`src/ui/build/`). Licence as the other assets.
+* Menu, instruments and signs use two typefaces from Poland, cut down to the letters of the game (`src/ui/build/letters.py`): [Tektur](https://github.com/hyvyys/Tektur) by Adam Jagosz and [Lato](https://www.latofonts.com) by Łukasz Dziedzic, both under the [SIL Open Font License 1.1](https://openfontlicense.org), text in `public/licences.txt`. The original writes with Trollvei, a typeface that a program drew for it; the scripts are still in `src/ui/build/`.
 * The display on the steering wheel is a text of the Blender scene. Its 54 characters (`src/ui/dashfont.ts`) have the outlines of the font that Blender gives to every new text object; it is part of Blender and carries no licence text of its own.
 * Lettering on car, suit and cabin came into the textures as pictures, set with typefaces of macOS. No typeface file is included.
 * The X logo beside the links to the author belongs to X Corp. and is not part of our licence.

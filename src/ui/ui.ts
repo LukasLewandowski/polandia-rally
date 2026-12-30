@@ -25,6 +25,7 @@ import { clock, distance } from './format';
 import { Hud } from './hud';
 import { StageMap } from './map';
 import { card, controlsPage, creditsPage, fatalPage, loadPage, privacyPage, slowGpuNote, type LoadPage } from './pages';
+import { polishFlag } from './flag';
 import { supportLink } from './support';
 import { languageButton } from './language';
 import { PickPage } from './pickpage';
@@ -179,7 +180,7 @@ export class UI {
       { label: tr('Start stage', 'Start'), note: this.way, run: () => this.start() }, this.other(() => this.start(), `${STAGE.texts.name}, ${MODEL.texts.name}`), ...(this.rooms ? [this.toRace] : []), this.cupItem(),
       { label: tr('Best times', 'Najlepsze czasy'), note: s.best ? clock(s.best, 2, true) : '', run: () => this.open(this.timesPage()) }, { label: tr('Driver', 'Kierowca'), note: ' ', run: () => this.open(this.entryPage(!this.test && !this.driver.entered)) },
       { label: tr('Settings', 'Ustawienia'), run: () => this.open(this.settingsPage()) }, { label: tr('Controls', 'Sterowanie'), run: () => this.open(this.controls()) }], 640), credits = h('button', 'tocredits', tr('Credits', 'Twórcy')), data = h('button', 'toprivacy', tr('Your data', 'Twoje dane')), coffee = supportLink(), other = languageButton(), k = list.items.findIndex(q => q.label === at); if (k > 0) list.select(k, false); credits.type = 'button'; credits.addEventListener('mousedown', e => e.preventDefault()); credits.addEventListener('click', () => this.open(this.plain('credits plate', creditsPage()))); data.type = 'button'; data.addEventListener('mousedown', e => e.preventDefault()); data.addEventListener('click', () => this.open(this.plain('privacy credits plate', privacyPage(this.scored))));
-    const page = this.side('menu', h('header', '', h('h1', '', NAME), h('p', '', ABOUT), h('p', 'touch', tr('Driving needs a keyboard or a gamepad.', 'Do jazdy potrzebna jest klawiatura albo pad.')), people.el), list, () => {}, [this.gpu ? slowGpuNote(this.gpu) : null], [credits, data, coffee, other, ...this.full()]), open = page.open; page.el.querySelector('.hints')!.append(credits, data, coffee, other);
+    const page = this.side('menu', h('header', '', h('div', 'where', h('h1', '', NAME), polishFlag()), h('p', '', ABOUT), h('p', 'touch', tr('Driving needs a keyboard or a gamepad.', 'Do jazdy potrzebna jest klawiatura albo pad.')), people.el), list, () => {}, [this.gpu ? slowGpuNote(this.gpu) : null], [credits, data, other, coffee, ...this.full()]), open = page.open; page.el.querySelector('.hints')!.append(credits, data, other);
     page.open = () => { list.note(list.items.findIndex(q => q.label === tr('Driver', 'Kierowca')), this.driver.entered ? this.driver.name : ''); open(); }; page.live = () => { people.live(); if (this.rooms) list.note(list.items.indexOf(this.toRace), this.racers); }; page.live(s); return page;
   }
   // ---- somebody to race against: who shall it be, the search, the question when somebody was found in the middle of something else
