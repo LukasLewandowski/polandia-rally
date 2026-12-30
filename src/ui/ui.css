@@ -302,6 +302,12 @@
 .full::before { content: ''; position: absolute; z-index: -1; right: -.62rem; top: -.44rem; width: 4.6rem; height: 1.9rem; pointer-events: none; background: radial-gradient(100% 100% at 100% 0, rgba(6, 9, 8, .62), rgba(6, 9, 8, .44) 40%, rgba(6, 9, 8, .14) 75%, rgba(6, 9, 8, 0)); }
 .full svg { width: .4rem; height: .4rem; fill: none; stroke: currentColor; stroke-width: 3.2; filter: drop-shadow(0 .01rem .05rem rgba(0, 0, 0, .65)); }
 .full:is(:hover, :focus) svg { color: var(--sign); }
+/* the words only where there is room for them: in the main menu, not in the room of a race */
+.ui .full .word { display: none; }
+.ui .menu:not(.room) .full { color: var(--bone); }
+.ui:not(.whole) .menu:not(.room) .full .word.wide, .ui.whole .menu:not(.room) .full .word.small { display: inline; font-size: .24rem; line-height: .3rem; white-space: nowrap; }
+.menu:not(.room) .full::before { width: 6.4rem; }
+.ui .menu .full:is(:hover, :focus) .word { color: var(--sign); }
 .full .small, .whole .full .wide { display: none; }
 .whole .full .small { display: inline; }
 .ui[data-input=pad] .full .keys { display: none; }
@@ -824,6 +830,7 @@
 /* above, it would lie on the headline of a page */
 .narrow .talkcorner { top: auto; right: .5rem; bottom: 1.15rem; }
 .narrow .room .full { display: none; }
+.ui.narrow .menu .full .word.word { display: none; }
 .narrow .page.plate, .narrow .besttimes { left: .2rem; right: .2rem; top: .2rem; width: auto; max-height: calc(100% - 1.45rem); }
 .narrow .page.plate { padding: .36rem .3rem .3rem; }
 .narrow .plate > .hints { padding-top: .4rem; }
