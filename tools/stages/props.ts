@@ -86,7 +86,7 @@ export async function writeProps(file: string, road: Road, old: Source, first: n
     const list = rows.get(key)!, start = n, P: number[] = [], draws: any[] = [];
     for (const kind of KINDS) for (const lod of [0, 1]) {
       const begin = ib.length; for (const q of list) for (const M0 of kind === 'tape' || kind === 'wire' ? q.next ? q.part.wires : [] : q.part.meshes) {
-        if (M0.kind !== kind || M0.lod !== lod) continue; const wire = kind === 'tape' || kind === 'wire', M = q.part.face.startsWith('board_') ? nameless(M0, meta.islands[q.part.face], meta.atlas) : M0, turn = q.at.side * q.at.way < 0, base = n, no = id.get(q) ?? 0, B = after.get(q);
+        if (M0.kind !== kind || M0.lod !== lod) continue; const wire = kind === 'tape' || kind === 'wire', M = M0, turn = q.at.side * q.at.way < 0, base = n, no = id.get(q) ?? 0, B = after.get(q);
         for (let i = 0; i < M.n; i++, n++) {
           const o = i * V, w = wire ? M.v[o + 15] / 63 : 0; move(M.v, o, q.part, q.at, old, road, out); if (w && B) { const N = parts[parts.indexOf(q.part) + 1]; move(M.v, o, N, B.at, old, road, two); for (let k = 0; k < 9; k++) out[k] += (two[k] - out[k]) * w; }
           P.push(out[0], out[1], out[2]); const N = octEncode(out[3], out[4], out[5]), T = octEncode(out[6], out[7], out[8]), c = n * 20; v.setUint16(c + 6, no << 6 | M.v[o + 15], true); v.setInt16(c + 8, s16(N[0]), true); v.setInt16(c + 10, s16(N[1]), true); v.setInt8(c + 12, s8(T[0])); v.setInt8(c + 13, s8(T[1])); v.setInt8(c + 14, turn ? -M.v[o + 9] : M.v[o + 9]); v.setInt8(c + 15, M.v[o + 10]); v.setUint16(c + 16, M.v[o + 11], true); v.setUint16(c + 18, M.v[o + 12], true);
@@ -101,15 +101,4 @@ export async function writeProps(file: string, road: Road, old: Source, first: n
   }
   if (pieces.length / 12 > 1022) throw new Error('too many things beside the road'); const tri = [0, 1].map(l => nodes.reduce((a, q) => a + q.draws.reduce((b: number, d: any) => b + (d.lod === l ? d.count / 3 : 0), 0), 0)), names = items.reduce((a, q) => { const k = q.part.face || q.part.name; a[k] = (a[k] ?? 0) + 1; return a; }, {} as any); note(`beside the road: ${Object.entries(names).map(([k, c]) => `${c} ${k}`).join(', ')}`);
   return { solids, bytes: writePack(file, { ...meta, nodes, triangles: tri }, { vb: { data: vb.subarray(0, n * 20), shape: [n, 20], hint: 'vertex' }, wh: { data: wh.subarray(0, n * 4), shape: [n, 4], hint: 'vertex' }, ib: { data: Uint32Array.from(ib), shape: [ib.length], hint: 'index' }, pieces: { data: Float32Array.from(pieces), shape: [pieces.length / 12, 12] } }) };
-}
-
-/** The arrow boards of Trollvei bear its name. Everything of the front below the arrow gets the picture of the bare strip above it. */
-function nameless(M: Mesh, r: number[], atlas: number): Mesh {
-  const k = atlas / 65535, line = r[1] + 348, rows: number[] = [...M.v], ib: number[] = [], add = (a: ArrayLike<number>) => { rows.push(...Array.from(a)); return rows.length / V - 1; }, row = (i: number) => rows.slice(i * V, i * V + V), u = (i: number) => rows[i * V + 11] * k, w = (i: number) => rows[i * V + 12] * k;
-  const face = (i: number) => u(i) > r[0] - 1 && u(i) < r[0] + r[2] + 1 && w(i) > r[1] - 1 && w(i) < r[1] + r[3] + 1, bare = (i: number) => { const q = row(i); q[12] = (r[1] + 66 - (q[12] * k - line) * 66 / (r[3] - 348)) / k; return add(q); };
-  for (let t = 0; t < M.ib.length; t += 3) {
-    const c = [M.ib[t], M.ib[t + 1], M.ib[t + 2]]; if (!c.every(face) || c.every(i => w(i) <= line)) { ib.push(...c); continue; }
-    for (const below of [false, true]) { const poly: number[] = []; for (let i = 0; i < 3; i++) { const a = c[i], b = c[(i + 1) % 3], A = w(a) > line, B = w(b) > line; if (A === below) poly.push(a); if (A !== B) { const f = (line - w(a)) / (w(b) - w(a)), p = row(a), q = row(b); poly.push(add(p.map((x, j) => x + (q[j] - x) * f))); } } const list = below ? poly.map(bare) : poly; for (let i = 2; i < list.length; i++) ib.push(list[0], list[i - 1], list[i]); }
-  }
-  return { ...M, v: Float64Array.from(rows), n: rows.length / V, ib };
 }
