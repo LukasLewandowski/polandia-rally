@@ -1,6 +1,6 @@
 # Credits
 
-**This is a changed version.** The original is [RallyBench](https://github.com/matthewthedude/rallybench) by Matthew Abides ([@matthewabides](https://x.com/matthewabides)); in this text "this game" and "ours" mean the original. rally-one took it over in December 2026 and changed it: stages and cars are data, times are kept for each stage and car, and the world table of times, the race online and the step "follow the author" are hidden. Matthew Abides has nothing to do with these changes and does not answer for them.
+**This is a changed version.** The original is [RallyBench](https://github.com/matthewthedude/rallybench) by Matthew Abides ([@matthewabides](https://x.com/matthewabides)); in this text "this game" and "ours" mean the original. Polandia Rally (first named rally-one) took it over in December 2026 and changed it: stages and cars are data, the cars have Polish number plates, another crew and another name of the rally on them, the arrow boards say that name, too, times are kept for each stage and car, and the world table of times, the race online and the step "follow the author" are hidden. Matthew Abides has nothing to do with these changes and does not answer for them.
 
 **Trollvei 84** is by [@matthewabides](https://x.com/matthewabides), made with Claude, the AI model of Anthropic: first a film in Blender, then this game from the film. Code, shapes, textures, light, physics, sound and letters are its work, unless they stand below.
 All brands, names, number plates and places are invented; if one of them exists, that is chance.
