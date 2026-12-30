@@ -2,7 +2,7 @@
 
 [Polska wersja](README.pl.md)
 
-A rally in your browser: four stages of 1.5 km each (tarmac, gravel and snow) and four cars. In English and Polish, with nothing to install and no game engine: WebGPU draws everything (TypeScript and WGSL).
+A rally in your browser: seven stages of 1.5 km each (tarmac, gravel, mud and snow) and four cars. In English and Polish, with nothing to install and no game engine: WebGPU draws everything (TypeScript and WGSL).
 
 > **This game uses the work of Matthew Abides.** rally-one is a modified version of the game RallyBench: the code, graphics, physics, sound, the first stage and the VARG R4 car come from it. [Play the original](https://rallybenchbymatthewabides.xyz) · [original repository](https://github.com/matthewthedude/rallybench). What we changed: [Where it comes from](#where-it-comes-from).
 

@@ -56,8 +56,10 @@ This is a table for fun. Whoever gives out prizes should let the best drive in f
 
 ```sh
 node tools/check_runs.mjs https://ADDRESS/ stage=jura car=rev remove=3,17           # places in the table; writes check.sql
-npx wrangler d1 execute trollvei84-board --remote --file check.sql
+npx wrangler d1 execute rally-one-board --remote --file check.sql
 ```
+
+The server keeps an answer for half a minute, so a line that was just written or taken out shows up that much later for everybody else.
 
 ## Limits
 

@@ -5,7 +5,7 @@
  *   node tools/check_runs.mjs https://your-game.pages.dev/ [n=100] [out=check.sql] [stage=jura car=rev [remove=3,17]]
  *
  * It only reads. The changes are written into a file as SQL (right runs are marked as checked, wrong ones and the places after remove= taken out, which needs stage= and car=), the last step is yours:
- *   npx wrangler d1 execute trollvei84-board --remote --file check.sql
+ *   npx wrangler d1 execute rally-one-board --remote --file check.sql
  * On this computer (dev server or preview) the server does all this by itself with every run on the first stage in the first car.
  */
 import fs from 'node:fs';
