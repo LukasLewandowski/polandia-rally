@@ -286,8 +286,17 @@
 .ui .full { position: absolute; right: .62rem; top: .44rem; display: flex; align-items: center; gap: .16rem; padding: .06rem 0 .06rem .3rem; }
 .ui :is(.tocredits, .toprivacy, .tolang, .full):is(:hover, :focus) { color: var(--bone); }
 :is(.tocredits, .toprivacy):is(:hover, :focus), .tolang:is(:hover, :focus) span { text-decoration: underline; text-decoration-color: var(--sign); text-decoration-thickness: .02rem; text-underline-offset: .05rem; }
+/* the lower right corner: who made it, whose game it comes from, the coffee. The shade behind it keeps the words readable on snow. */
+.corner { position: absolute; right: .62rem; bottom: .56rem; display: flex; flex-direction: column; align-items: flex-end; }
+.corner::before { content: ''; position: absolute; z-index: -1; right: -.62rem; bottom: -.56rem; width: 8rem; height: 4.4rem; pointer-events: none; background: radial-gradient(100% 100% at 100% 100%, rgba(6, 9, 8, .78), rgba(6, 9, 8, .58) 40%, rgba(6, 9, 8, .2) 75%, rgba(6, 9, 8, 0)); }
+.corner a { text-decoration: none; white-space: nowrap; }
+.tomaker { display: flex; flex-direction: column; align-items: flex-end; color: var(--bone); text-shadow: var(--shadow); }
+.tomaker .by { font-size: .2rem; line-height: .26rem; }
+.tomaker .who { display: flex; align-items: center; gap: .1rem; font-size: .38rem; font-weight: 700; line-height: .5rem; }
+.toorigin { padding: .04rem 0; margin-bottom: .24rem; font-size: .2rem; line-height: .28rem; color: rgba(239, 234, 221, .86); text-shadow: var(--shadow); }
+.tomaker:is(:hover, :focus) .who, .toorigin:is(:hover, :focus) { color: var(--sign); }
 /* a button of paper; under the mouse or the cursor it takes the yellow of what is chosen */
-.ui .tocoffee { position: absolute; right: .62rem; bottom: .56rem; display: flex; align-items: center; gap: .16rem; height: .72rem; padding: 0 .32rem 0 .26rem; border-radius: .08rem; font-size: .29rem; font-weight: 700; line-height: 1; white-space: nowrap; text-decoration: none; color: var(--ink); background: var(--paper); box-shadow: 0 .03rem .14rem rgba(0, 0, 0, .5); }
+.ui .tocoffee { display: flex; align-items: center; gap: .16rem; height: .72rem; padding: 0 .32rem 0 .26rem; border-radius: .08rem; font-size: .29rem; font-weight: 700; line-height: 1; white-space: nowrap; text-decoration: none; color: var(--ink); background: var(--paper); box-shadow: 0 .03rem .14rem rgba(0, 0, 0, .5); }
 .tocoffee svg { flex: none; width: .4rem; height: .4rem; margin-top: -.04rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .ui .tocoffee:is(:hover, :focus) { background: var(--sign); }
 .full::before { content: ''; position: absolute; z-index: -1; right: -.62rem; top: -.44rem; width: 4.6rem; height: 1.9rem; pointer-events: none; background: radial-gradient(100% 100% at 100% 0, rgba(6, 9, 8, .62), rgba(6, 9, 8, .44) 40%, rgba(6, 9, 8, .14) 75%, rgba(6, 9, 8, 0)); }
@@ -809,6 +818,8 @@
 .narrow .closed.side { justify-content: flex-start; padding-top: 5.6rem; }
 .narrow .side > .hints { left: .76rem; bottom: .36rem; }
 .narrow .side > .hints > .hint { display: none; }
+.narrow .corner { right: .5rem; bottom: 1.1rem; }
+.narrow :is(.tomaker .by, .toorigin) { font-size: .24rem; }
 .narrow :is(.tocredits, .toprivacy, .tolang) { font-size: .26rem; }
 /* above, it would lie on the headline of a page */
 .narrow .talkcorner { top: auto; right: .5rem; bottom: 1.15rem; }
