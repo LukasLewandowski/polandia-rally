@@ -19,6 +19,7 @@ const inside = ([a, b]) => a === 10 || (a === 172 && b > 15 && b < 32) || (a ===
 const known = /^[A-Z]:[\\/]+(program(data)?\b|windows\b|users[\\/]+(public|default|user|you|name)\b)/i; // the same on every computer
 const TLD = 'com|org|net|dev|app|info|edu|gov|xyz|(?!cc|cs|fs|gz|hh|js|md|mm|pl|ps|py|rs|sh|so|ts|vs)[a-z]{2}'; // any country, but no endings of source files
 /** ok(match) = true: harmless. Rules marked with `runs` are safe enough for numbers and compressed data too, `only` = for nothing else.
+ *  team@latofonts.com belongs to the notice that the licence of the typeface Lato wants to be kept.
  *  calm: numbers can look like an address by chance; in binary data the surroundings have to look like a text with at least this share of letters. */
 const RULES = [
   { what: 'home folder', runs: true, re: /(?:\/Users\/|\/home\/|[A-Za-z]:(?:\\{1,2}|\/)Users(?:\\{1,2}|\/))([^\\/\s"'`<>:|?*$%{}(),;\x00]+)/g, ok: m => nobody.test(m[1]) },
@@ -30,7 +31,7 @@ const RULES = [
   { what: 'address of a network card', re: /(?<![\w:-])[0-9a-f]{2}([:-])(?:[0-9a-f]{2}\1){4}[0-9a-f]{2}(?![\w:-])/gi },
   { what: 'name of a computer', runs: true, re: /(?<![\w.])(?:[A-Za-z0-9-]+\.)+(?:home\.arpa|localdomain)(?!\w)|(?:@|\/\/)[A-Za-z0-9-]+\.(?:local|lan)(?!\w)|(?<![\w.])[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+\.(?:local|lan)(?!\w)/g },
   { what: 'login', re: /(?<![\w.@/-])[A-Za-z_][\w.-]*@[A-Za-z0-9][\w.-]*:(?=[~/\w])/g, ok: m => /^git@(github|gitlab)\.com:/.test(m[0]) },
-  { what: 'e-mail address', runs: true, calm: .5, re: new RegExp(`(?<![\\w.+-])[\\w.+-]{2,}@(?:[a-z0-9][a-z0-9-]*\\.)+(?:${TLD})(?![\\w-])`, 'gi'), ok: m => /@(example\.\w+|(.*\.)?noreply\.github\.com|hostname\.com)$|^(git|noreply|no-reply)@/i.test(m[0]) },
+  { what: 'e-mail address', runs: true, calm: .5, re: new RegExp(`(?<![\\w.+-])[\\w.+-]{2,}@(?:[a-z0-9][a-z0-9-]*\\.)+(?:${TLD})(?![\\w-])`, 'gi'), ok: m => /@(example\.\w+|(.*\.)?noreply\.github\.com|hostname\.com)$|^(git|noreply|no-reply)@|^team@latofonts\.com$/i.test(m[0]) },
   { what: 'private key', runs: true, re: /-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----/g },
   { what: 'token', runs: true, hide: true, re: /(?<![A-Za-z0-9_-])(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|glpat-[\w-]{18,}|sk-(?:ant-|proj-)?[A-Za-z0-9_-]{24,}|(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[\w-]{35}|xox[abeoprs]-[\w-]{12,}|hf_[A-Za-z0-9]{30,}|npm_[A-Za-z0-9]{36}|rpa_[A-Za-z0-9]{30,}|vc[pkr]_[A-Za-z0-9]{24,}|dop_v1_[0-9a-f]{60,}|eyJ[\w-]{16,}\.eyJ[\w-]{16,}\.[\w-]{10,})/g },
   { what: 'token', hide: true, re: /(?:api[_-]?key|access[_-]?key|secret|auth[_-]?token|passw(?:or)?d|passphrase)["'`]?\s*[:=]\s*["'`]([^"'`\s]{8,})["'`]/gi, ok: m => /^(\$\{|<|process\.env|x{4,}|\*{4,}|\.{3})/i.test(m[1]) },

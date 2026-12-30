@@ -53,7 +53,7 @@ export class Copy {
 
 let ruler: CanvasRenderingContext2D | null = null;
 /** Written smaller when it is too long for its place: size = usual height of the letters, room = width of the place, both in rem. */
-export function fitted<T extends HTMLElement>(e: T, t: string, size: number, room: number, least = .5): T { ruler ??= document.createElement('canvas').getContext('2d')!; ruler.font = "700 100px Trollvei, 'DIN Alternate', Bahnschrift, sans-serif"; const w = ruler.measureText(t).width / 100 * size; if (w > room) e.style.fontSize = Math.max(room / w, least) * size + 'rem'; return e; }
+export function fitted<T extends HTMLElement>(e: T, t: string, size: number, room: number, least = .5): T { ruler ??= document.createElement('canvas').getContext('2d')!; ruler.font = "700 100px Rally, 'DIN Alternate', Bahnschrift, sans-serif"; const w = ruler.measureText(t).width / 100 * size; if (w > room) e.style.fontSize = Math.max(room / w, least) * size + 'rem'; return e; }
 /** A name in ink. */
 const named = (t: string, n: number, size: number, room: number): HTMLElement => fitted(inked(h('bdi', '', t), n), t, size, room);
 

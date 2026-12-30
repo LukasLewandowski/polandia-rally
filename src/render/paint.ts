@@ -67,9 +67,9 @@ function places() { const o: [number, number][] = []; let x = 0, y = 0, row = 0;
 
 /** The figures of all fields, turned and mirrored as the picture wants them. */
 async function sheet(n: number, name: string | null): Promise<HTMLCanvasElement> {
-  const c = document.createElement('canvas'), P = places(); c.width = SHEET; c.height = P.high; const g = c.getContext('2d')!, two = String(n).padStart(2, '0'); await Promise.all(['700', '500'].map(w => document.fonts.load(`${w} 200px Trollvei`, two + (name ?? '')))).catch(() => {});
+  const c = document.createElement('canvas'), P = places(); c.width = SHEET; c.height = P.high; const g = c.getContext('2d')!, two = String(n).padStart(2, '0'); await Promise.all(['700', '500'].map(w => document.fonts.load(`${w} 200px Rally`, two + (name ?? '')))).catch(() => {});
   FIELDS.forEach((f, k) => {
-    const [ox, oy] = P.at[k], size = f.high / (f.heavy ? .795 : .72), stroke = f.heavy ? size * .075 : 0; g.save(); g.beginPath(); g.rect(ox, oy, f.w, f.h); g.clip(); g.fillStyle = g.strokeStyle = INK; g.lineJoin = 'miter'; g.lineWidth = stroke; g.font = `${f.heavy ? 700 : 500} ${size}px Trollvei, sans-serif`; g.textBaseline = 'alphabetic';
+    const [ox, oy] = P.at[k], size = f.high / (f.heavy ? .795 : .72), stroke = f.heavy ? size * .075 : 0; g.save(); g.beginPath(); g.rect(ox, oy, f.w, f.h); g.clip(); g.fillStyle = g.strokeStyle = INK; g.lineJoin = 'miter'; g.lineWidth = stroke; g.font = `${f.heavy ? 700 : 500} ${size}px Rally, sans-serif`; g.textBaseline = 'alphabetic';
     const text = f.heavy ? String(n) : two, mid = [0, 1].map(k => (f.at[0][k] + f.at[1][k]) / 2);                 // one figure stands in the middle; a number plate keeps its nought
     [...text].forEach((t, j) => {
       const m = g.measureText(t), u = -(m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2, v = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2, [X, Y] = text.length === 1 ? mid : f.at[j], x = ox + X - f.x, y = oy + Y - f.y;
@@ -77,7 +77,7 @@ async function sheet(n: number, name: string | null): Promise<HTMLCanvasElement>
     }); g.restore();
   });
   if (name) NAMES.forEach((f, k) => {
-    const [ox, oy] = P.at[FIELDS.length + k], x = ox + f.w / 2, y = oy + f.h / 2, long = Math.max(f.w, f.h) - 12; g.save(); g.fillStyle = INK; g.font = `700 ${f.high / .795}px Trollvei, sans-serif`; g.textBaseline = 'alphabetic'; const m = g.measureText(name), wide = m.actualBoundingBoxRight - m.actualBoundingBoxLeft, q = Math.min(1, long / wide);
+    const [ox, oy] = P.at[FIELDS.length + k], x = ox + f.w / 2, y = oy + f.h / 2, long = Math.max(f.w, f.h) - 12; g.save(); g.fillStyle = INK; g.font = `700 ${f.high / .795}px Rally, sans-serif`; g.textBaseline = 'alphabetic'; const m = g.measureText(name), wide = m.actualBoundingBoxRight - m.actualBoundingBoxLeft, q = Math.min(1, long / wide);
     if (f.turn === 0) g.setTransform(0, q, q, 0, x, y); else if (f.turn === 1) g.setTransform(0, -q, -q, 0, x, y); else if (f.turn === 2) g.setTransform(q, 0, 0, -q, x, y); else g.setTransform(-q, 0, 0, q, x, y); g.fillText(name, -wide / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); g.restore();
   }); return c;
 }
