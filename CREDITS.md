@@ -42,7 +42,12 @@ The notice of meshoptimizer travels with every build: `public/licences.txt`.
 
 Written for this game, but not invented for it: GGX reflection, ambient cubes, precomputed light transport, temporal anti-aliasing, billboards seen from eight sides, XPBD cloth (in the film), a grip curve over the combined slip, impulse responses. Thanks to everybody who has written about them in the open.
 
-## Licence of what is ours
+## Licence of rally-one
 
-Code (`src`, `pipeline`, `test`, `tools`, `functions`): MIT, see [LICENSE](LICENSE). Scripts that use Blender's Python interface (`bpy`) may also be used under the [GNU GPL](https://www.gnu.org/licenses/gpl-3.0.html), version 3 or later.
+What Lukas Lewandowski changed and added: [PolyForm Noncommercial 1.0.0](LICENSE). You may use, change and share it, but not for commercial purposes.
+What comes from the original keeps the licences below. Copies of its licence texts and the commits they come from: [licences/rallybench](licences/rallybench/ORIGIN.md).
+
+## Licence of the original
+
+Code (`src`, `pipeline`, `test`, `tools`, `functions`): MIT, see [licences/rallybench/LICENSE](licences/rallybench/LICENSE). Scripts that use Blender's Python interface (`bpy`) may also be used under the [GNU GPL](https://www.gnu.org/licenses/gpl-3.0.html), version 3 or later.
 Everything in `public/assets`, the pictures in `docs/` and the film: [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Name "Trollvei 84 by @matthewabides" and link to <https://github.com/matthewthedude/rallybench>. If you pass on this version, say too that it was changed.
