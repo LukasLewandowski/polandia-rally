@@ -14,15 +14,26 @@ const FIELDS: Field[] = [
   { x: 1078, y: 2420, w: 192, h: 302, at: [[1174, 2497], [1174, 2640]], high: 172, turn: 0, heavy: true, clean: 2 },          // left door
   { x: 2866, y: 2478, w: 192, h: 302, at: [[2963, 2702], [2963, 2559]], high: 172, turn: 1, heavy: true, clean: 2 },          // right door
 ];
-/** The number plates, at the back and at the front: Polish ones, white with a blue strip. In the picture the back one is Norwegian and at the front only letters stand on the bumper. x, y, w, h as above; from: place in the picture to a place on the upright plate, u to the right and v down, in texels; box: the plate in u and v; high: height of the letters; line: its frame. says: no plate but the name of the rally and its YEAR above the number on each door, where the picture has the first name of the game. crew: names and flags on the panes at the back. These are sheets of their own that show only where the orm picture covers them, so crew() writes that one, too. */
-const PLATE: { x: number; y: number; w: number; h: number; from: (x: number, y: number) => [number, number]; box: [number, number, number, number]; high: number; line: number; says?: string; crew?: true }[] = [
+/** The number plates, at the back and at the front: Polish ones, white with a blue strip. In the picture the back one is Norwegian and at the front only letters stand on the bumper. x, y, w, h as above; from: place in the picture to a place on the upright plate, u to the right and v down, in texels; box: the plate in u and v; high: height of the letters; line: its frame. says: no plate but the name of the rally and its YEAR above the number on each door, where the picture has the first name of the game. crew: names and flags on the panes at the back. These are sheets of their own that show only where the orm picture covers them, so crew() writes that one, too. draw: a sticker with a picture of its own. */
+interface Plate { x: number; y: number; w: number; h: number; from: (x: number, y: number) => [number, number]; box: [number, number, number, number]; high: number; line: number; says?: string; crew?: true; draw?: (q: CanvasRenderingContext2D, text: string) => void }
+const PLATE: Plate[] = [
   { x: 3922, y: 216, w: 96, h: 474, from: (x, y) => [706 - y, 4030 - x + (706 - y) * .0112], box: [18, 16, 469, 89], high: 62, line: 0 },             // it hangs a little askew and has a frame already
   // the picture of the bumper is bent: fitted to the mesh, so that the plate is straight on the car (error below 1 mm)
   { x: 1916, y: 3086, w: 128, h: 35, from: (x, y) => { const a = (x - 1980) / 60, b = (y - 3104.5) / 15; return [x - 1900 - 1.24 * a * b, 3140 - y - 2.29 * a * a]; }, box: [19, 21, 122, 29], high: 17, line: 1.4 },
   { x: 1016, y: 2404, w: 32, h: 312, from: (x, y) => [y - 2390, x - 994], box: [14, 22, 312, 32], high: 23, line: 0, says: 'POLANDIA RALLY' }, { x: 3089, y: 2480, w: 32, h: 312, from: (x, y) => [2806 - y, 3140 - x], box: [14, 19, 312, 32], high: 23, line: 0, says: 'POLANDIA RALLY' },
   { x: 1060, y: 3688, w: 682, h: 174, from: (x, y) => [x - 1060, 3862 - y], box: [0, 0, 682, 174], high: 46, line: 0, crew: true }, { x: 3368, y: 3588, w: 682, h: 174, from: (x, y) => [4050 - x, y - 3588], box: [0, 0, 682, 174], high: 46, line: 0, crew: true },
+  { x: 2822, y: 1522, w: 94, h: 94, from: (x, y) => [y - 1522, x - 2822], box: [0, 0, 94, 94], high: 0, line: 0, draw: passed }, { x: 608, y: 1874, w: 94, h: 94, from: (x, y) => [y - 1874, x - 608], box: [0, 0, 94, 94], high: 0, line: 0, draw: passed },
 ];
 const YEAR = '1990';
+/** The round stickers of the scrutineers on the panes, inside their golden rim. Middle: 46.3 down the picture, 46.5 across it. */
+function passed(q: CanvasRenderingContext2D) {
+  q.beginPath(); q.ellipse(46.3, 46.5, 42.2, 44.2, 0, 0, 7); q.clip(); q.fillStyle = '#eae9e3'; q.fillRect(0, 0, 94, 94); q.fillStyle = '#1d522b'; q.fillRect(0, 33, 94, 27);
+  q.fillStyle = '#eae9e3'; q.font = '700 20px Rally, sans-serif'; q.fillText('KONTROLA', 46.3, 53.6, 74); q.fillStyle = INK; q.font = '700 14px Rally, sans-serif'; q.fillText('POLANDIA', 46.3, 27.5, 52); q.font = '700 20px Rally, sans-serif'; q.fillText(YEAR, 46.3, 79, 46);
+}
+/** The paper label on the dashboard, inside its frame. */
+const LABEL: Plate = { x: 196, y: 3744, w: 42, h: 34, from: (x, y) => [238 - x, y - 3744], box: [0, 0, 42, 34], high: 0, line: 0, draw: (q, text) => {
+  q.fillStyle = '#c5c4bd'; q.fillRect(0, 0, 42, 34); q.fillStyle = '#4a4a45'; q.font = '700 7.2px Rally, sans-serif'; q.fillText('POLANDIA RALLY', 21, 8, 39); q.font = '700 5.6px Rally, sans-serif'; q.fillText('KONTROLA', 21, 14.4, 28); q.fillText('AUTO', 9.5, 30.5, 13); q.fillStyle = '#2c2c29'; q.font = '700 17px Rally, sans-serif'; q.fillText(text, 28.5, 30.5, 22);
+} };
 /** Driver and co-driver, blood group */
 const CREW = [['JANUSZ NOSACZ', 'A+'], ['TATA MARCINA', '0+']];
 const ALL: { x: number; y: number; w: number; h: number; clean: 1 | 2 | 3 | 4 | 5 }[] = [...FIELDS, ...PLATE.map(p => ({ ...p, clean: p.crew ? 5 as const : p.says ? 4 as const : 3 as const }))];
@@ -79,9 +90,9 @@ const linear = (hex: string) => [1, 3, 5].map(k => { const v = parseInt(hex.slic
 function places() { const o: [number, number][] = []; let x = 0, y = 0, row = 0; for (const f of [...ALL, ...NAMES]) { if (x + f.w > SHEET) { x = 0; y += row; row = 0; } o.push([x, y]); x += f.w; row = Math.max(row, f.h); } return { at: o, high: y + row }; }
 
 /** One of them as it has to lie in the picture. text: what stands on a number plate. */
-function laid(f: typeof PLATE[number], text: string): ImageData {
+function laid(f: Plate, text: string): ImageData {
     const [u, v, w, h] = f.box, Z = f.crew ? 2 : 6, N = f.crew ? 2 : 4, blue = h * .37, r = h * .125, mid = blue / 2, b = document.createElement('canvas'); b.width = w * Z; b.height = h * Z; const q = b.getContext('2d', { willReadFrequently: true })!; q.scale(Z, Z); q.textAlign = 'center';
-    if (f.crew) CREW.forEach(([who, blood], i) => {
+    if (f.draw) f.draw(q, text); else if (f.crew) CREW.forEach(([who, blood], i) => {
       const y = 45 + i * 83; q.fillStyle = '#ecebe6'; q.font = `700 ${f.high / .795}px Rally, sans-serif`; q.save(); q.translate(252, y + f.high / 2); q.scale(Math.min(1, 476 / q.measureText(who).width), 1); q.fillText(who, 0, 0); q.restore();
       q.fillRect(517, y - 26, 72, 26); q.fillStyle = '#d4213d'; q.fillRect(517, y, 72, 26); q.fillStyle = '#ecebe6'; q.font = '500 34px Rally, sans-serif'; q.fillText(blood, 635, y + 12);
     }); else if (f.says) { const size = f.high / .795; q.fillStyle = '#ecebe6'; q.font = `700 ${size}px Rally, sans-serif`; q.save(); q.translate(131, h / 2 + f.high / 2); q.scale(Math.min(1, 238 / q.measureText(f.says).width), 1); q.fillText(f.says, 0, 0); q.restore(); q.fillStyle = q.strokeStyle = '#ecebe6'; q.lineWidth = .8; q.font = '500 22px Rally, sans-serif'; q.fillText(YEAR, 286, h / 2 + 8); q.strokeText(YEAR, 286, h / 2 + 8); } else {
@@ -100,17 +111,21 @@ function laid(f: typeof PLATE[number], text: string): ImageData {
 const letters = (text: string) => Promise.all(['700', '500'].map(w => document.fonts.load(`${w} 200px Rally`, text))).catch(() => {});
 /** The names of the crew in the orm picture of the outside: how much of the pane they cover. For TextureOptions.change. */
 export async function crew(d: GPUDevice) {
-  await letters(CREW.join('')); const parts = PLATE.filter(f => f.crew).map(f => ({ f, o: laid(f, '').data }));
+  await letters(CREW.join('')); return written(d, PLATE.filter(f => f.crew).map(f => { const o = laid(f, '').data; for (let i = 0; i < o.length; i += 4) { o[i] = o[i + 3]; o[i + 1] = 115; o[i + 2] = 0; o[i + 3] = 255; } return { f, o }; }));
+}
+/** The label on the dashboard in the picture of the cabin, with the start number of the car. For TextureOptions.change. */
+export async function label(d: GPUDevice, number: number) { await letters('POLANDIA RALLY KONTROLA AUTO 0123456789'); return written(d, [{ f: LABEL, o: laid(LABEL, String(number)).data }]); }
+function written(d: GPUDevice, parts: { f: Plate; o: Uint8ClampedArray }[]) {
   return (enc: GPUCommandEncoder, picture: GPUTexture) => { if (picture.width !== 4096) return; for (const { f, o } of parts) {
     const row = Math.ceil(f.w / 64) * 256, b = d.createBuffer({ size: row * f.h, usage: GPUBufferUsage.COPY_SRC, mappedAtCreation: true }), t = new Uint8Array(b.getMappedRange());
-    for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { const i = y * row + x * 4; t[i] = o[(y * f.w + x) * 4 + 3]; t[i + 1] = 115; t[i + 3] = 255; }
+    for (let y = 0; y < f.h; y++) t.set(o.subarray(y * f.w * 4, (y + 1) * f.w * 4), y * row);
     b.unmap(); enc.copyBufferToTexture({ buffer: b, bytesPerRow: row }, { texture: picture, origin: [f.x, f.y] }, [f.w, f.h]); d.queue.onSubmittedWorkDone().then(() => b.destroy());
   } };
 }
 
 /** The figures of all fields, turned and mirrored as the picture wants them. */
 async function sheet(n: number, name: string | null, plate: string): Promise<HTMLCanvasElement> {
-  const c = document.createElement('canvas'), P = places(); c.width = SHEET; c.height = P.high; const g = c.getContext('2d')!, two = String(n).padStart(2, '0'); await letters(two + 'PL' + YEAR + PLATE.map(p => p.says ?? '').join('') + plate + CREW.join('') + (name ?? ''));
+  const c = document.createElement('canvas'), P = places(); c.width = SHEET; c.height = P.high; const g = c.getContext('2d')!, two = String(n).padStart(2, '0'); await letters(two + 'PL' + YEAR + PLATE.map(p => p.says ?? '').join('') + plate + CREW.join('') + 'KONTROLA' + (name ?? ''));
   FIELDS.forEach((f, k) => {
     const [ox, oy] = P.at[k], size = f.high / (f.heavy ? .795 : .72), stroke = f.heavy ? size * .075 : 0; g.save(); g.beginPath(); g.rect(ox, oy, f.w, f.h); g.clip(); g.fillStyle = g.strokeStyle = INK; g.lineJoin = 'miter'; g.lineWidth = stroke; g.font = `${f.heavy ? 700 : 500} ${size}px Rally, sans-serif`; g.textBaseline = 'alphabetic';
     const text = f.heavy ? String(n) : two, mid = [0, 1].map(k => (f.at[0][k] + f.at[1][k]) / 2);                 // one figure stands in the middle; a number plate keeps its nought

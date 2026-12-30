@@ -42,7 +42,7 @@ A new stage needs such a file, its name in `ALL` of `tools/stages/run.ts` and an
 | `plants.ts` | Plants stand on the new ground. The outside of a bend is longer than its inside: there some are doubled, here some go. Trunks and stones that stop a car move with their plant. |
 | `light.ts` | The six sides of the light volume lie along the axes of the world. For the new direction of the road the old light is asked what it gives to a plate that looks there. The map of the open sky lies in the world and is made anew. |
 | `sun.ts` | Shadows of the low sun: the silhouette of every tree is drawn along the light through all layers of height, softer with every metre |
-| `props.ts` | Posts and poles keep their rhythm. Arrow boards, warnings and tape go to the bends that need them. Fences, culverts and timber come with their block; every point of a wire moves with both of its posts. The arrow boards bear the name of the rally (`tools/boards.mjs`). |
+| `props.ts` | Posts and poles keep their rhythm. Arrow boards, warnings and tape go to the bends that need them. Fences, culverts and timber come with their block; every point of a wire moves with both of its posts. The arrow boards bear the name of the rally (`tools/names.ts`). |
 
 Behind both ends the world is its own mirror image (`src/world/ends.ts`), so the first and the last 30 m have to be straight and level. The generator refuses a road that is not.
 

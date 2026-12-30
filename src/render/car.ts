@@ -1,7 +1,7 @@
 /** The car: cabin, driver, steering wheel, outside. Baked materials, light from 24 directions measured in the live surroundings, sun with shadows. */
 import { WIDE } from '../world/wide';
 import { CARS, MODEL, type Livery } from '../content/cars';
-import { crew, repaint } from './paint';
+import { crew, label, repaint } from './paint';
 import type { Gpu } from '../core/gpu';
 import { bufferOf, shader, target } from '../core/gpu';
 import type { Loader } from '../core/loader';
@@ -66,7 +66,7 @@ export class Car {
         // Both liveries use the original bitmap. Wait for the mask before entering the limited texture queue.
         const bytes = await loader.bytes(f(x)), mask = coat && await coat;
         const also = mask ? async (picture: ImageBitmap) => { const wear = async ({ number, paint }: Livery) => { try { return paint || name === 'exterior' ? await repaint(d, textures, picture, mask, { number, paint, plate: MODEL.plate, name: NAME }, name === 'under') : undefined; } catch (e) { console.warn(`no livery for number ${number}:`, String(e)); return undefined; } }; own = await wear(MODEL.livery); if (WIDE) second = await wear(MODEL.rival); } : undefined;
-        return await textures.image(bytes, { kind, label: `${name} ${x}`, also, change: x === 'nrm' ? fresh : x === 'orm' && name === 'exterior' ? await crew(d) : undefined });
+        return await textures.image(bytes, { kind, label: `${name} ${x}`, also, change: x === 'nrm' ? fresh : x === 'orm' && name === 'exterior' ? await crew(d) : x === 'base' && name === 'cabin' ? await label(d, MODEL.livery.number) : undefined });
       } catch (e) { console.warn(`${name}: no ${x}`); return fallback(); }
     };
     const many = async (x: string, fallback: () => GPUTexture) => { try { return await textures.array(await Promise.all([0, 1, 2, 3, 4, 5, 6, 7].map(k => loader.bytes(f(x + k)))), { kind: 'data', label: `${name} ${x}`, change: fresh }); } catch (e) { console.warn(`${name}: no ${x}`); return fallback(); } };

@@ -30,6 +30,8 @@ One *set* = one `.pack` + its atlas pictures. Sets: `cabin`, `driver`, `wheel`, 
 * Bones of the driver: place 2.3 = 70 % bone 2 and 30 % bone 3 of the chain. Chains of 8 bones: 1 right arm, 2 left arm, 3 right leg, 4 left leg, 5 neck (`meta.bones` says it too). `meta.body` = numbers of the skeleton: joints and lengths, the hand on the rim for every steering angle, on the gear lever and on the handbrake, legs; right arm only, the left one is its mirror image at the opposite steering angle. What the bones do comes from `src/render/body.ts`.
 * `occ_vb` f32 `[n, 3]`, `occ_ib` u16/u32: (cabin only) occluder hull: at most 6000 triangles, everywhere *inside* the silhouettes of the opaque parts by at least 5 mm, windows open.
 
+`driver_base.avif` is not the original one: `node tools/names.ts helmet` writes J. NOSACZ on the back of the helmet instead of E. SOLBAKK. The name lies there in four pieces of the picture, so the tool asks the mesh where each texel is.
+
 **Atlas pictures of a set** (`A` = `cabin`, `driver`, …)
 
 | File | Content |
@@ -96,7 +98,7 @@ A = depth 0…1 over the diameter (1 = nearest). `imp_ao` R = sky visibility, G 
 `sd` i16 `[n, 2]`: round(s · 20), round(d · 200) of every instance. Sorted by class, inside a class by `s`. `meta.variants = [names]`, `meta.classes = [{name, first, count, cell: [start index of every 10 m of s, one more at the end]}]`, `meta.big` = names of tree classes (they reach out to 125 m).
 The first cell begins at −300 m (`meta.firstCell` = −30, 221 cells of `meta.cellSize` = 10 m): behind both ends of the stage stand mirror images, their `sd` is that of the original.
 
-**`stage/props.pack`** + `props_base.avif` …: posts, tape, boards, signs, fences, culverts, timber: vertex format and atlas like a car set (world space, chunks of 50 m as nodes). On the yellow arrow boards the original says TROLLVEI 84; `tools/boards.mjs` writes POLANDIA RALLY instead.
+**`stage/props.pack`** + `props_base.avif` …: posts, tape, boards, signs, fences, culverts, timber: vertex format and atlas like a car set (world space, chunks of 50 m as nodes). On the yellow arrow boards the original says TROLLVEI 84; `node tools/names.ts boards` writes POLANDIA RALLY instead.
 
 **`stage/light.pack`**: `amb` u32 `[S, D, H, 6]` RGB9E5 ambient cube (+X −X +Y −Y +Z −Z = light arriving *from* that side, irradiance / π in units where the open overcast sky of the film gives its true value), grid `meta.amb = {ds, d:[…], h:[…]}` (d and h may be uneven; h above ground).
 **`stage/ground_light.avif`** (+ `meta.ground` in `light.pack`): sky light on road and ground divided by that of an open horizontal surface, `sqrt` encoded, strips of the (s, d) plane stacked into one picture.
