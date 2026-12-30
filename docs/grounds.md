@@ -4,7 +4,7 @@ One word per stage, `ground` in `src/content/stages.ts`, says what the road is m
 
 | `ground` | Stage | Road | From the sky |
 |---|---|---|---|
-| `tarmac` | Walim, Sto Zakrętów | wet, with cracks and repairs, as it was measured | rain |
+| `tarmac` | Trollvei 84, Sto Zakrętów | wet, with cracks and repairs, as it was measured | rain |
 | `dry` | Salmopol | the same road without its water: pale, dull, a little more grip | nothing |
 | `gravel` | Stańczyki; dry, with dust: Jura | packed earth, two worn tracks, loose stones on the ridge and in the berms, water only in the hollows | rain; dust where it is dry |
 | `mud` | Biebrza | gravel that has gone soft: deep wide tracks with water in them, hardly a stone | rain; brown water and lumps from the wheels |

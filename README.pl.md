@@ -28,7 +28,7 @@ W menu, zaraz pod *Start*, jest wiersz *Odcinek i auto*. Otwiera stronę z karta
 
 | Odcinek | Nawierzchnia |
 | --- | --- |
-| Walim | mokry asfalt |
+| Trollvei 84 | mokry asfalt |
 | Stańczyki | szuter |
 | Jakuszyce | ubity śnieg |
 | Sto Zakrętów | mokry asfalt |
@@ -51,7 +51,7 @@ Nazwy pochodzą z Polski, same trasy są zmyślone. W adresach i w kodzie odcink
 
 ## Skąd to jest
 
-To zmieniona wersja gry RallyBench, którą zrobił Matthew Abides razem z Claude. W oryginał zagrasz na [rallybenchbymatthewabides.xyz](https://rallybenchbymatthewabides.xyz), a jego kod jest w repozytorium [matthewthedude/rallybench](https://github.com/matthewthedude/rallybench). Odcinek Walim (u niego Trollvei 84), samochód VARG R4, grafika, fizyka i dźwięk pochodzą od niego.
+To zmieniona wersja gry RallyBench, którą zrobił Matthew Abides razem z Claude. W oryginał zagrasz na [rallybenchbymatthewabides.xyz](https://rallybenchbymatthewabides.xyz), a jego kod jest w repozytorium [matthewthedude/rallybench](https://github.com/matthewthedude/rallybench). Odcinek Trollvei 84, samochód VARG R4, grafika, fizyka i dźwięk pochodzą od niego.
 
 Co zmieniliśmy:
 

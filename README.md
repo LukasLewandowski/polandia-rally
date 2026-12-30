@@ -28,7 +28,7 @@ The *Stage and car* row is right under *Start stage* in the menu. It opens a pag
 
 | Stage | Surface |
 | --- | --- |
-| Walim | wet tarmac |
+| Trollvei 84 | wet tarmac |
 | Stańczyki | gravel |
 | Jakuszyce | packed snow |
 | Sto Zakrętów ("a hundred bends") | wet tarmac |
@@ -51,7 +51,7 @@ The names come from Poland, the roads themselves are invented. In addresses and 
 
 ## Where it comes from
 
-This is a modified version of RallyBench, which Matthew Abides made together with Claude. You can play the original at [rallybenchbymatthewabides.xyz](https://rallybenchbymatthewabides.xyz), and its code is in the [matthewthedude/rallybench](https://github.com/matthewthedude/rallybench) repository. The Walim stage (Trollvei 84 there), the VARG R4 car, the graphics, physics and sound come from the original.
+This is a modified version of RallyBench, which Matthew Abides made together with Claude. You can play the original at [rallybenchbymatthewabides.xyz](https://rallybenchbymatthewabides.xyz), and its code is in the [matthewthedude/rallybench](https://github.com/matthewthedude/rallybench) repository. The Trollvei 84 stage, the VARG R4 car, the graphics, physics and sound come from the original.
 
 What we changed:
 

@@ -109,7 +109,7 @@ export const FILM_EVENING: Evening = {
 /** The stage of the film: 1.5 km of wet forest road. */
 const TROLLVEI: Stage = {
   id: 'trollvei', ground: 'tarmac',
-  texts: { name: 'Walim', title: tr('Special stage', 'Odcinek specjalny'), surface: tr('Wet tarmac', 'Mokry asfalt') },
+  texts: { name: 'Trollvei 84', title: tr('Special stage', 'Odcinek specjalny'), surface: tr('Wet tarmac', 'Mokry asfalt') },
   length: 1604,
   planes: [{ x: 0, y: 0, tx: 0, ty: -1 }, { x: -777.021627, y: 907.321729, tx: -.9495666026, ty: -.3135654114 }],
   start: 10, finish: 1500, splits: [.25, .5, .75], runOut: 74, usualTime: 74,
