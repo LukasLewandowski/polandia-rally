@@ -11,13 +11,14 @@ let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 214748364
 /** what the place costs, 1 = the start line: up to 1.3 where the low sun shines; from outside the car the cabin is missing */
 const place = (t: number) => 1 + .15 * (1 + Math.sin(t / 9)) * (.5 + .5 * Math.sin(t / 2.3)), OUTSIDE = .71;
 
-/** busy(t) = how much longer a picture takes because of other programs. learned = busy during the measurement. menu = seconds before the start. */
-function run(real: Cost, busy: (t: number) => number, seconds: number, { learned = 1, skew = 0, preset = 'high', menu = 3, choose = true, timer = true } = {}) {
+/** busy(t) = how much longer a picture takes because of other programs. learned = busy during the measurement. menu = seconds before the start.
+ *  lazy = a card that saves power: with time to spare it lowers its clock until its work fills most of the time between two pictures, at most to 1 / lazy of its speed. So a picture seems to cost far more than it has to. Measured on an M4 Pro: one that takes 7 ms flat out takes 13 at 60 and 14 to 18 at 30 pictures a second. */
+function run(real: Cost, busy: (t: number) => number, seconds: number, { learned = 1, skew = 0, preset = 'high', menu = 3, choose = true, timer = true, lazy = 1 } = {}) {
   const P = new Pace(); seed = 7; let q = preset; const ORDER = ['low', 'medium', 'high', 'ultra'] as const, fits = { low: () => true, medium: () => P.fits(PRESETS.medium, .5, .85), high: () => P.fits(PRESETS.high, .55), ultra: () => P.fits(PRESETS.ultra, .9, 1.6) };
-  P.use(PRESETS[q]); P.learn({ fixed: real.fixed * learned + skew, output: Math.max(.05, real.output * learned - skew * 2), world: real.world * learned + skew }); if (choose) { for (const k of [...ORDER].reverse()) if (fits[k]()) { q = k; break; } P.use(PRESETS[q]); }
-  let now = 1000, gpu = 0, shown = now, late = 0, n = 0, sum = 0, sizes = 0, z = P.size, tail = 0, tailN = 0; const sharp: number[] = [];
+  P.use(PRESETS[q]); P.learn({ fixed: real.fixed * learned + skew, output: Math.max(.05, real.output * learned - skew * 2), world: real.world * learned + skew, lazy: lazy > 1 }); if (choose) { for (const k of [...ORDER].reverse()) if (fits[k]()) { q = k; break; } P.use(PRESETS[q]); }
+  let now = 1000, gpu = 0, slow = 1, shown = now, late = 0, n = 0, sum = 0, sizes = 0, z = P.size, tail = 0, tailN = 0; const sharp: number[] = [];
   for (let t = 0; t < seconds; t += HZ / 1000) {
-    now += HZ; if (!P.refresh(now, 0)) continue; const outside = t < menu, c = price(real, P.size, P.scale) * (outside ? OUTSIDE : place(t)) * busy(t) * (.97 + .06 * rnd()); gpu += (c - gpu) * (gpu ? .08 : 1);
+    now += HZ; if (!P.refresh(now, 0)) continue; const outside = t < menu; let c = price(real, P.size, P.scale) * (outside ? OUTSIDE : place(t)) * busy(t) * (.97 + .06 * rnd()); const idle = Math.min(lazy, Math.max(1, .85 * P.period * P.every / c)); slow += (idle - slow) * (idle < slow ? .25 : .05); c *= slow; gpu += (c - gpu) * (gpu ? .08 : 1);
     const T = P.period * P.every, took = Math.max(1, Math.ceil(c / HZ - .02)) * HZ, ms = Math.max(took, T); if (took > T + 1) { late++; now += took - T; } P.step(timer ? gpu : 0, ms, now, outside || t < menu + 3, outside ? 'outside' : 'seat');
     if (P.relearn() && choose) for (let k = 3; k > ORDER.indexOf(q as any); k--) if (fits[ORDER[k]]()) { q = ORDER[k]; P.use(PRESETS[q], true); break; }
     if (Math.abs(P.size - z) > 1e-3) { sizes++; z = P.size; } n++; if (!outside) { sum += P.size * P.scale; if (t > seconds - 20) { tail += P.size * P.scale; tailN++; } } if (Math.floor(t) > sharp.length - 1) sharp.push(P.size * P.scale); shown = now;
@@ -38,5 +39,10 @@ const calm = run(MAC, free, 100); check(calm.q === 'high' && calm.sizes === 0 &&
 { const r = run(MAC, t => 1 + Math.min(.45, t / 400), 240); check(r.sizes <= 4 && r.late < .06, 'a laptop that gets hot', say(r)); }
 { const blind = { timer: false }, s = run(MAC, free, 240, blind); check(s.late < .02 && s.world > calm.world * .85, 'a browser without a timer, free', say(s)); const r = run(MAC, t => t < 15 ? 1.9 : 1, 240, { learned: 1.9, ...blind }); check(r.world > calm.world * .7 && r.P.every === 1 && r.late < .04, 'the same browser, busy while loading', say(r));
   const w = run(SLOW, free, 240, blind); check(w.late < .04 && w.world > .4, 'the same browser on a slow machine: nothing becomes coarse for the sake of the rate', say(w)); }
+// a card that lowers its clock when it has time to spare: slow pictures that come in time are no reason for a coarser one
+{ const r = run(MAC, free, 120, { lazy: 2.2 }); check(r.q === calm.q && r.world > calm.world * .95 && r.sizes <= 3 && r.late < .03, 'a card that saves power: as sharp as one that does not', say(r)); }
+{ const r = run(MAC, t => t > 20 && t < 32 ? 2.2 : 1, 120, { lazy: 2.2 }); check(r.world > calm.world * .9 && r.sizes <= 7, 'the same card, another program for 12 s: sharp again afterwards', say(r)); }
+{ const r = run(MAC, free, 120, { lazy: 2.2, learned: 1.9 }); check(r.world > calm.world * .85 && r.late < .04, 'the same card, busy while loading', say(r)); }
+{ const r = run(MAC, t => t < 25 ? 3.4 : 1, 120, { lazy: 2.2 }); check(r.P.every === 1 && r.world > calm.world * .85 && r.late < .08, 'the same card, hardly anything left of it for 25 s: 60 sharp pictures a second again', say(r)); }
 for (const [a, b, c] of [[13.45, 11.6, 5.48], [26, 24, 23], [22, 25, 9], [30, 14, 13.5], [12, 12, 12]]) { const s = shares(a, b, c, .75, .2625, .6), sum = price(s, .75, 1); check(s.fixed > 0 && s.output > 0 && s.world > 0 && s.world / s.output < 1.3 && s.world / s.output > .15 && Math.abs(price(s, .75, .6) - b) < .01 && s.fixed < b * .8, `shares of ${a}, ${b}, ${c}`, `fixed ${s.fixed.toFixed(2)}, output ${s.output.toFixed(2)}, world ${s.world.toFixed(2)}, together ${sum.toFixed(1)}`); }
 console.log(bad ? `${bad} WRONG` : 'all fine'); process.exit(bad ? 1 : 0);

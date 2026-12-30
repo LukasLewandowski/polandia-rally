@@ -87,6 +87,8 @@ export class Scene {
 
   // ---------------------------------------------------------------- picture
   private lod = 1;
+  /** The distances of the plants are made for a picture 1920 pixels wide (docs/vegetation.md). In a smaller one the simpler shapes may come nearer: what gets lost is smaller than a pixel. Halfway between the inner size and that of the finished picture, because the anti-aliasing brings a part of the detail back. The presets low and medium are coarse already. */
+  private get coarse(): number { const k = Math.min(2, Math.max(1, 1920 / Math.sqrt(this.R.rw * this.R.opt.width))); return Math.max(this.lod, k * Math.min(1, this.lod)); }
   /** How fine everything is that does not belong to the size of the picture. */
   quality(q: Preset) {
     this.lod = q.lod; const p = this.parts.get('probes')?.options, b = this.parts.get('sun')?.beams; if (p) { p.mirrorScale = q.mirror; p.lod = q.mirrorLod; } if (b) b.steps = q.beams; this.R.car.options.shadowLod = q.shadowLod;
@@ -103,7 +105,7 @@ export class Scene {
   /** One picture. */
   draw(g: Moment, hud: HudState, st: Settings, time: number, dt: number, calm = false): FrameInput {
     if (this.dash.draw(g.car, hud) || this.stale) { this.R.car.setScreen(this.dash.canvas); this.stale = false; }
-    const i = this.frame.build(g, st, time, dt, this.aspect, this.lod, calm); this.R.render(i, this.context.getCurrentTexture().createView()); return i;
+    const i = this.frame.build(g, st, time, dt, this.aspect, this.coarse, calm); this.R.render(i, this.context.getCurrentTexture().createView()); return i;
   }
   /** A new run or a jump of the car: the glass is as wet as it has to be there, the air behind the car is clear. */
   restart(g: Moment) { this.parts.get('rain')?.restart?.(g.weather.rain, g.car.speed); this.parts.get('fx')?.reset?.(); }
