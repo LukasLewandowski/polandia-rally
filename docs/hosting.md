@@ -59,7 +59,7 @@ npx wrangler pages deploy dist --project-name rally-one --branch main
 
 The address of the game is <https://rally-one.devqa.space>. Whoever puts a copy somewhere else changes it in `index.html`.
 
-Then in the dashboard, project `rally-one`: *Settings > Runtime > Fail open / closed*: **open**. *Custom domains*: add `rally-one.devqa.space`; the DNS record is a proxied `CNAME` from `rally-one` to `rally-one.pages.dev` (the dashboard offers to make it), and a record for this one name goes before a wildcard. If the domain is managed at Cloudflare too, *Security > Rate limiting rules*: host `rally-one.devqa.space` and path `/api/`, more than 20 calls in 10 seconds from one address = block (the free plan has one such rule; not tried with a Pages project yet).
+Then in the dashboard, project `rally-one`: *Settings > Runtime > Fail open / closed*: **open**. *Custom domains*: add `rally-one.devqa.space`; the DNS record is a proxied `CNAME` from `rally-one` to `rally-one.pages.dev` (the dashboard offers to make it), and a record for this one name goes before a wildcard. If the domain is managed at Cloudflare too, *Security > Rate limiting rules*: path starts with `/api/scores`, more than 20 calls in 10 seconds from one address = block for 10 seconds. The free plan has one such rule for the whole domain and knows no host name in it. It works in front of a Pages project: of 32 quick calls 10 got 429, the page itself stayed open.
 Without the board the folder can also be dropped into the dashboard by hand (at most 1,000 files); functions need the command.
 
 ## A server of your own

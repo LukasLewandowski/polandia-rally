@@ -36,6 +36,13 @@ type Desk = Awaited<ReturnType<typeof desk>>;
 /** the usual screens, laptops with the bars of the browser, halves of a screen, upright ones */
 const SHAPES = [[1920, 1080], [2560, 1080], [1440, 700], [1366, 625], [1280, 600], [900, 506], [960, 950], [800, 900], [768, 730], [720, 800], [683, 625], [560, 800], [390, 844]];
 const BG = '&bg=shots/ui/bg/hero_0300.jpg', MENU = 'screen=menu' + BG, PARTS: Record<string, [string, (d: Desk) => Promise<void>]> = {
+  corners: [MENU + '&lang=pl', async ({ p, right }) => {   // the words on the big map, every stage, alone and as a race; Polish has the longer ones
+    const r = await p.evaluate(async () => { const load = (f: string) => import(/* @vite-ignore */ '/src/' + f), { BigMap } = await load('ui/roadmap.ts'), { StageMap } = await load('ui/map.ts'), { STAGES } = await load('content/stages.ts'), roads = await (await fetch('/assets/ui/roads.json')).json(), out: { what: string; bad: string; some: boolean }[] = [];
+      for (const two of [false, true]) for (const s of STAGES) { const q = roads[s.id], n = q.length >> 1, pick = (o: number) => Float64Array.from({ length: n }, (_, i) => q[i * 2 + o] / 10), b = new BigMap(two), load = document.createElement('div'); load.className = two ? 'load two' : 'load'; load.append(b.el); document.querySelector('.ui')!.append(load); b.setMap(new StageMap(pick(0), pick(1), new Float64Array(n), s.length, s), true); b.tick(.1);
+        const t = [...b.el.querySelectorAll('.names text')].map((e: any) => ({ w: e.textContent, r: e.getBoundingClientRect() })), road = b.el.querySelector('.case'), to = road.getScreenCTM(), long = road.getTotalLength(), way = Array.from({ length: 500 }, (_, i) => road.getPointAtLength(i / 499 * long).matrixTransform(to)), bad: string[] = [];
+        for (const [i, { w, r }] of t.entries()) { for (const o of t.slice(0, i)) if (r.left < o.r.right && o.r.left < r.right && r.top + 5 < o.r.bottom - 5 && o.r.top + 5 < r.bottom - 5) bad.push(`${o.w} on ${w}`); if (way.some(q => q.x > r.left && q.x < r.right && q.y > r.top + 5 && q.y < r.bottom - 5)) bad.push(w + ' on the road'); } out.push({ what: s.id + (two ? ', race' : ''), bad: bad.join(), some: t.length > 5 }); load.remove(); } return out; });
+    for (const { what, ...s } of r) right('words of the corners, ' + what, s, { bad: '', some: true });
+  }],
   menu: [MENU, async ({ p, press, check, go, out }) => {
     await check('menu opens on the first entry', { page: 'menu', modal: true, item: 'Start stage', focus: /item sel/ });
     await press('ArrowUp'); await check('up from the first entry is the button for full screen', { focus: 'full', keys: '' }); await press('Enter'); await check('Enter asks for it', { focus: 'full', log: 'fullscreen' });
