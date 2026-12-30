@@ -43,4 +43,4 @@ A computer with a stronger graphics card can take the pictures too: see the head
 3. `node tools/check_release.mjs`: looks for names, addresses of computers, keys, paths and hidden data in pictures. Your own words can go into `.release-private` (one per line, stays with you).
 4. New data in `public/assets` need the script in `pipeline/` that made them, and a line in [docs/ASSETS.md](docs/ASSETS.md). Data of others need a free licence and a line in [CREDITS.md](CREDITS.md). Files stay below 100 MB, better below 20.
 
-What you send in is published under the licences of this project: MIT for code, CC BY 4.0 for everything else.
+What you send in is published under the licence of this project, [PolyForm Noncommercial 1.0.0](LICENSE). Changes meant for everybody, also commercially, belong in [the original](https://github.com/matthewthedude/rallybench).

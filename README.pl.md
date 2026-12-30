@@ -132,7 +132,7 @@ Zmiany z oryginału pobiera `git fetch rallybench`.
 
 ## Wesprzyj projekt
 
-rally-one jest darmowy i ma otwarty kod. Jeśli dobrze Ci się jeździ, możesz postawić mi kawę.
+rally-one jest darmowy, a jego kod można czytać, zmieniać i udostępniać w celach niekomercyjnych. Jeśli dobrze Ci się jeździ, możesz postawić mi kawę.
 
 [![Postaw mi kawę](docs/pictures/coffee.pl.svg)](https://buymeacoffee.com/lukaszl)
 
@@ -140,4 +140,6 @@ Kawa wspiera tę wersję, czyli rally-one. Oryginał zrobił Matthew Abides: [je
 
 ## Licencja
 
-Kod: [MIT](LICENSE). Modele, tekstury, dźwięk i obrazy: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), autor: Matthew Abides. Pełna lista źródeł: [CREDITS.md](CREDITS.md).
+To, co rally-one dodaje i zmienia: [PolyForm Noncommercial 1.0.0](LICENSE). Możesz grać, zmieniać i udostępniać, ale nie sprzedawać ani używać komercyjnie.
+
+To, co pochodzi z oryginału Matthew Abidesa, zostaje na jego licencjach: kod [MIT](licences/rallybench/LICENSE), modele, tekstury, dźwięk i obrazy [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Dowód tych licencji](licences/rallybench/ORIGIN.md). Pełna lista źródeł: [CREDITS.md](CREDITS.md).

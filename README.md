@@ -132,7 +132,7 @@ In [docs/](docs/README.md). Start with [content.md](docs/content.md) (new stages
 
 ## Support the project
 
-rally-one is free and open source. If you enjoy the drive, you can buy me a coffee.
+rally-one is free and its source is open to read, change and share for noncommercial purposes. If you enjoy the drive, you can buy me a coffee.
 
 [![Buy me a coffee](docs/pictures/coffee.svg)](https://buymeacoffee.com/lukaszl)
 
@@ -140,4 +140,6 @@ The coffee supports this version, rally-one. Matthew Abides made the original: [
 
 ## Licence
 
-Code: [MIT](LICENSE). Models, textures, sound and pictures: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) by Matthew Abides. Full list of sources: [CREDITS.md](CREDITS.md).
+What rally-one adds and changes: [PolyForm Noncommercial 1.0.0](LICENSE). You may play, change and share it, but not sell it or use it commercially.
+
+What comes from the original by Matthew Abides keeps his licences: code [MIT](licences/rallybench/LICENSE), models, textures, sound and pictures [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Proof of those licences](licences/rallybench/ORIGIN.md). Full list of sources: [CREDITS.md](CREDITS.md).
