@@ -41,7 +41,7 @@ const RULES = [
 /** Names of this computer and the words of the local list. */
 const WORDS = []; const word = (w, what) => { w = w.trim(); if (w) WORDS.push({ w, what, low: w.toLowerCase() }); };
 /** The address of the public repository stands in the licence and in the game. Its owner may be called like the user of this computer; only this whole address is fine, the name alone is not. */
-const HOME = 'github.com/lukaslewandowski/rally-one'; const atHome = (low, i, n) => { const a = low.lastIndexOf(HOME, i); return a >= 0 && i + n <= a + HOME.length && !/[\w-]/.test(low[a + HOME.length] ?? ''); };
+const HOME = 'github.com/lukaslewandowski/polandia-rally'; const atHome = (low, i, n) => { const a = low.lastIndexOf(HOME, i); return a >= 0 && i + n <= a + HOME.length && !/[\w-]/.test(low[a + HOME.length] ?? ''); };
 const list = opt.words ? path.resolve(opt.words) : [path.join(root, '.release-private'), path.join(home, '.release-private')].find(f => fs.existsSync(f)) ?? '';
 if (opt.words && !fs.existsSync(list)) { console.error('no such file:', list); process.exit(2); }
 { const me = os.userInfo().username, pc = os.hostname().replace(/\.(local|lan|home)$/, ''); if (me.length > 3 && !nobody.test(me)) word(me, 'name of the user'); if (pc.length > 5 && /[-\d]/.test(pc)) word(pc, 'name of this computer'); }

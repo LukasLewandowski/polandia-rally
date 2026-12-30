@@ -7,7 +7,7 @@
 * `ONLINE` in `src/content/features.ts` is `false`: no entry in the menu, no search for an opponent, nobody is counted.
 * The site at Cloudflare has no rooms. `/api/race` does not exist there, only `/api/scores` does.
 * On your own computer it can be tried: `npm run dev`, then `/?race=ABC234` in two windows side by side. `tools/rooms.ts` is the server for that.
-* A first version for Cloudflare lies in the draft [pull request 19](https://github.com/LukasLewandowski/rally-one/pull/19). It is not finished and not on the web.
+* A first version for Cloudflare lies in the draft [pull request 19](https://github.com/LukasLewandowski/polandia-rally/pull/19). It is not finished and not on the web.
 
 ## What was found out
 
