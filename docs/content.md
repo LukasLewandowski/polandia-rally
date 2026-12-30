@@ -169,7 +169,7 @@ These numbers become constants in front of `ends.wgsl` and `ambient.wgsl` (`src/
 | Field | Meaning |
 |---|---|
 | `assets.stage`, `.sun`, `.sky` | folders in `public/assets`. Two stages may share one |
-| `still` | picture behind the loading bar and on the card of the stage, path in `public/assets` |
+| `still` | picture behind the loading bar and on the card of the stage, path in `public/assets`: [how to take it](#the-picture-of-a-stage) |
 | `sound` | how open the wood is and where the road was repaired, for the ears. `'track'` = read from `track.pack`: **the right one for every new stage**. `'pack'` = baked into `audio/audio.pack`, which only fits Trollvei |
 | `film` | `false` for every new stage. `true` = `run.pack` with the drive of the film is there, for `?film=` and `?shot=` |
 
@@ -364,6 +364,17 @@ The engine is made of its cylinders while you drive; there is no recording to re
 | `tyreR` | the same as `physics.tyreR` |
 
 `audio.pack` holds five exhaust runners; more cylinders share them.
+
+## The picture of a stage
+
+The VARG R4 from behind, 1600 x 900, 100 to 200 kB. With the dev server running:
+
+```
+node tools/stages/look.mjs shots/ID stage=ID at=750 cams=chase w=1600 h=900 "more=car=varg-r4"
+ffmpeg -y -i shots/ID/0750_chase.jpg -q:v 4 public/assets/ui/still_ID.jpg
+```
+
+Places of the present ones: `nordskog` 750, `vinterhei` 900, `skyggedal` 150, `jura` 600; `salmopol` 470 and `biebrza` 890 show a standing car (`node tools/shot.mjs "/?s=470&ui=0&w=1600&h=900&stage=salmopol&cam=chase&car=varg-r4"`). The number plate can be read on them: when plates or paint change, take them again, like the pictures of the cars.
 
 ## The picture of a car
 
