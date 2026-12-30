@@ -75,7 +75,7 @@ The names in the last column are those in the pack (`src/audio/crash.ts`).
 
 ## Backfires
 
-The bangs of `public/assets/audio/bang.pack` were cut out of five recordings from the same place and layered (`pipeline/audio/bangs.py`); the low push of the gas was synthesised, and so was the way through the cabin. All five are marked as public domain ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)) too. Thank you!
+The bangs of `public/assets/audio/bang.pack` were cut out of five recordings from the same place and layered (`pipeline/audio/bangs.py`); the shock wave at the front, the breath of noise behind it and the low push of the gas were synthesised, and so was the way into the cabin. All five are marked as public domain ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)) too. Thank you!
 
 | Recording | By | Used in |
 | --- | --- | --- |

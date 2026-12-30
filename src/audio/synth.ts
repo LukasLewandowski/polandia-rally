@@ -130,12 +130,12 @@ export class Synth {
       if (hurt) { const { left, right } = K.inside; for (let i = 0; i < FRAME; i++) { const c = c0 + dc * i; cl[i] += left[i] * c; cr[i] += right[i] * c; } }
       // through a hole the engine is heard as it is, not only through the sheet metal
       if (x[C.holeL] + x[C.holeR] > 0) for (const c of [0, 1]) { const y = c ? cr : cl, g = .5 * (x[C.holeL] + x[C.holeR]) * G.engineOut; this.bare[c].run(c ? er : el, t, FRAME); for (let i = 0; i < FRAME; i++) y[i] += t[i] * (e0 + de * i) * g; }
-      // the pipe ends on the right behind
-      if (bang) { const z = Z.inside; for (let i = 0; i < FRAME; i++) { const y = z[i] * (b0 + dz * i); cl[i] += .86 * y; cr[i] += y; } }
       if (this.meter) this.meter('cabin', cl, cr);
       // the recorder in the car: one small microphone close to its limit, so the parts lean on each other
       this.boxComp.run(cl, cr, FRAME); const q = this.boxEq; for (let c = 0; c < 2; c++) { const y = c ? cr : cl; q[c].run(y, y, FRAME); q[2 + c].run(y, y, FRAME); for (let i = 0; i < FRAME; i++) y[i] = tanh(y[i] + .05) - .0499584; q[4 + c].run(y, y, FRAME); }
       const g0 = Math.sin(Math.PI / 2 * in0) * G.masterIn * K.lift0, dg = (Math.sin(Math.PI / 2 * in1) * G.masterIn * K.lift1 - g0) / FRAME; for (let i = 0; i < FRAME; i++) { const g = g0 + dg * i; L[i] += cl[i] * g; R[i] += cr[i] * g; } if (hurt) { const y = K.inside.deep; for (let i = 0; i < FRAME; i++) { const z = DEEP * y[i] * (c0 + dc * i) * (g0 + dg * i); L[i] += z; R[i] += z; } }
+      // a bang goes past the recorder, which would press it flat; the pipe ends on the right behind
+      if (bang) { const z = Z.inside; for (let i = 0; i < FRAME; i++) { const y = z[i] * (b0 + dz * i) * (g0 + dg * i); L[i] += .86 * y; R[i] += y; } }
     }
     if (outside) {
       const { ol, or, t } = this, S = this.space.src; ol.fill(0); or.fill(0); this.tail.feed(0, E.wall); this.tail.collect(0, t); for (let i = 0; i < FRAME; i++) t[i] *= G.oTailIn; this.tailComp.run(t, null, FRAME); const sF = S[SRC.front], sR = S[SRC.rear], sB = S[SRC.body], sT = S[SRC.tail], sY = S[SRC.bay], sG = S[SRC.gear], c = B[BUS.clatter];
@@ -151,5 +151,5 @@ export class Synth {
     this.tones.add(L, R, vol[0], this.paused); this.finish(L, R);
   }
   private shot = -1; private exhaust = 0; /** where a crash gets into the cabin */ private enter: [bus: number, y: Float32Array][]; private bare = [new Biquad(design.hp1(900)), new Biquad(design.hp1(900))];
-  private finish(L: Float32Array, R: Float32Array) { this.limiter.run(L, R); this.limiter.run(L, R, BLOCK); }
+  private finish(L: Float32Array, R: Float32Array) { this.limiter.between = this.bangs.tip ? .5 : .62; this.limiter.run(L, R); this.limiter.run(L, R, BLOCK); }
 }

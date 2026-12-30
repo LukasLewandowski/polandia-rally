@@ -18,7 +18,7 @@ The sound of the film, made live: a turbocharged five-cylinder engine heard from
 | `src/audio/space.ts` | the car heard from outside: travel time, distance, direction, echo of the wood |
 | `src/audio/dsp.ts`, `simd.ts`, `kit.ts` | filters, convolution, noise loops, limiter; fast inner loop in WebAssembly; reading of the data |
 | `public/assets/audio/crash.pack` | 2.0 MB: the recordings of the crashes, one Opus file, made by `pipeline/audio/clips.py` |
-| `public/assets/audio/bang.pack` | .13 MB: the recordings of the backfires, made by `pipeline/audio/bangs.py` and `clips.py` |
+| `public/assets/audio/bang.pack` | .12 MB: the recordings of the backfires, made by `pipeline/audio/bangs.py` and `clips.py` |
 | `public/assets/audio/audio.pack` | 1.7 MB: impulse responses, short sounds, spectra of the noises, balance of the film's mix |
 
 ## Use
@@ -61,9 +61,11 @@ Loudest .4 s of a blow while the car stands with its engine idling (which alone 
 
 *Backfires.* When something goes off in the exhaust and how hard is up to the [physics](physics.md#backfires) alone, so bang, flame and the light on the road are one thing. A volley is quicker than the pictures, therefore every event brings its age along and waits for its place between two of them. `bangs.ts` plays real ones ([sources](sounds.md)): three strengths, six versions of each, as they are close behind the car and as they are in its bare cabin.
 
-- A real bang is one blow: up within a millisecond, 10 dB down after 5 to 15 ms, then the answer of the ground. It stands 20 to 30 dB above the engine. The compressors that hold the engine together would press it flat, so it goes past them, and the engine steps back for a twentieth of a second.
-- From a certain strength on a bang gets longer, not louder. One needle above everything else would make the limiter at the end push down the rest of the sound, and the rest of the bang with it.
-- Against the engine at full throttle the .1 s of a middle or hard one are 6 to 6.5 dB louder for the camera behind the car and 4 to 5 dB from the seat, a soft one 1.5 and 3.5.
+- A bang is heard as a shot when it is one blow: up within a tenth of a millisecond, nearly over after 5 ms, with everything up to 16 kHz in it, and then a gap in which the engine is 6 to 8 dB quieter for a twentieth of a second. Pressed flat it rings on at the same height for 15 ms and becomes a grunt. So it goes past the compressors of the engine and in the cabin past the recorder, too.
+- In the cabin the crack stays nearly whole (-.5 dB above 4 kHz). What makes it the cabin are short answers of roof, floor and rear wall and a trace of sheet metal, not a low pass.
+- `Limiter.between`: the limiter guesses what lies between two samples and is careful, which keeps slow waves 2 dB lower than the ceiling allows. For the 30 ms of a blow (`Bangs.tip`) it takes them as they are.
+- A gear change at full throttle has a strength of .55 to .75 and is nearly as loud as the hardest one; what crackles at the start line and behind the first bang stays small.
+- Against the engine just before it, the loudest .01 s of a gear change are 6 to 7 dB louder, the loudest .05 s 0 to 3 dB, from the seat as from behind.
 - Until the recordings are there, `Engine.backfire` makes the bangs out of the short sounds of the synthesiser.
 
 *What hangs loose* accompanies the drive for minutes and stays behind the engine. A bonnet that is only held by its catch flutters and bangs in the wind, a bumper or a skirt drags over the road in gusts, never regularly: each adds 1 dB to the drive at most. Without a side window wind and engine come in, 1.5 dB more at 100 km/h. The radiator hisses for some seconds and then whispers. While nothing is broken all this is skipped, and the sound is the same to the last bit as without `crash.ts`.
@@ -121,7 +123,7 @@ On snow no rain falls on roof and glass, and a blow against the bank is earth an
 
 - `test/audio.html`: sliders for car, road and weather, all events, crashes and what they leave behind, the drive of the film, the demonstration drive, a running spectrogram. `?check=offline` and `?check=live` test the audio thread and leave the result in `window.__result`; `?check=offline&crash=1` with four crashes a second.
 - `node test/crash.test.ts` (20 s): louder with every step, never twice the same, a whole car the same to the last bit, everything at once within its time (a quarter of a core; on CI, where `CI` is set, the number is only printed, because the runners of GitHub share their machine).
-- `node test/bangs.test.ts` (6 s): every recording begins at once whatever the decoder does; from the seat and from outside louder with every step of the strength, no two alike, the engine steps back and returns, no overload; twenty a second within their time.
+- `node test/bangs.test.ts` (6 s): every recording begins at once whatever the decoder does; most of it is over after 12 ms, and the cabin does not take the crack away; from the seat and from outside louder with every step of the strength, no two alike, the engine steps back and returns, no overload; twenty a second within their time.
 - `node test/audio_crash.ts folder only=ladder,drag cam=in`: single crashes as WAV without a game, and their loudness.
 - `node test/audio_game.ts out.wav from=line seconds=30 auto=1`: the real game drives without a picture, the sound goes into a file. Keys can be pressed (`keys=ArrowUp:5-12,KeyC:8`), a replay can follow (`replay=20`), the car can be struck (`blow=8@front:12`) or put in front of a tree (`crash=1@tree15`); with `shots=0` nothing explodes in the exhaust, so whatever still crackles is a mistake.
 - `node test/audio_race.ts out=folder`: both cars in one sound, how loud he is against the own car, and what it costs.
