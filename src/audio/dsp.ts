@@ -284,13 +284,13 @@ export class Compressor {
 
 /** Peak limiter with look-ahead (one block): the gain is down before the peak arrives, and comes back slowly. Two release times, so that a single bang does not pump the engine. */
 export class Limiter {
-  private l = new Float32Array(BLOCK); private r = new Float32Array(BLOCK); private need = 1; private g = 1; private slow = 1; private pl = 0; private pr = 0; private ceil: number;
+  private l = new Float32Array(BLOCK); private r = new Float32Array(BLOCK); private need = 1; private g = 1; private slow = 1; private pl = 0; private pr = 0; private ceil: number; /** what lies between two samples, as a share of their sum. .62 is careful and keeps slow waves 2 dB lower than they have to be, .5 takes them as they are */ between = .62;
   constructor(ceil: number) { this.ceil = ceil; }
   reset() { this.l.fill(0); this.r.fill(0); this.need = this.g = this.slow = 1; this.pl = this.pr = 0; }
   /** One block of l and r, from sample `at` on. */
   run(l: Float32Array, r: Float32Array, at = 0) {
     // peak of the incoming block, with an estimate of the peaks between the samples
-    let p = 0, a0 = this.pl, b0 = this.pr; for (let i = at; i < at + BLOCK; i++) { const a = l[i], b = r[i], m = Math.max(Math.abs(a), Math.abs(b), Math.abs(a + a0) * .62, Math.abs(b + b0) * .62); if (m > p) p = m; a0 = a; b0 = b; } this.pl = a0; this.pr = b0;
+    const q = this.between; let p = 0, a0 = this.pl, b0 = this.pr; for (let i = at; i < at + BLOCK; i++) { const a = l[i], b = r[i], m = Math.max(Math.abs(a), Math.abs(b), Math.abs(a + a0) * q, Math.abs(b + b0) * q); if (m > p) p = m; a0 = a; b0 = b; } this.pl = a0; this.pr = b0;
     const need = p > this.ceil ? this.ceil / p : 1; this.slow = Math.min(1, this.slow + (1 - this.slow) * .012); this.slow = Math.min(this.slow, Math.sqrt(need) * .5 + .5 * this.slow); const up = this.g + (this.slow - this.g) * .10, end = Math.min(this.need, need, up), g0 = this.g, d = (end - g0) / BLOCK; this.need = need;
     // while the peak is still on its way the gain slides down; the block that carries it is played with the final value
     for (let i = 0; i < BLOCK; i++) { const g = g0 + d * (i + 1), a = this.l[i], b = this.r[i]; this.l[i] = l[at + i]; this.r[i] = r[at + i]; l[at + i] = a * g; r[at + i] = b * g; } this.g = end;

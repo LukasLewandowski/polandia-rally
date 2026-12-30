@@ -3,10 +3,12 @@
     python pipeline/audio/bangs.py RECORDINGS OUT        numpy and scipy, some seconds
     python pipeline/audio/clips.py OUT public/assets/audio/bang.pack rate=128
 
-RECORDINGS holds <number on Freesound>.wav (or .ogg, then ffmpeg is needed). A real bang is one blow: up within a millisecond, 10 dB down after 5 to 15 ms, then the answer of the ground. Its parts here, all from recordings but the push:
+RECORDINGS holds <number on Freesound>.wav (or .ogg, then ffmpeg is needed). A bang that is heard as a shot is one blow: up within a tenth of a millisecond, over after three, the whole spectrum up to 16 kHz in it, and then nearly nothing. What rings on at the same height for 15 ms is no shot any more but a dull grunt, so nothing here is pressed against a ceiling. Its parts:
+    blow   the shock out of the pipe: one and a half waves with steep flanks (made here)
+    hiss   the gas behind it: a breath of noise (made here)
     edge   the crack: high part of a bang that was recorded close by
-    body   the blow itself: an anti-lag bang from the roadside, a little slower, or the bang of a car that revs
-    tail   the same close bang as it is, with what ground and air do to it
+    body   an anti-lag bang from the roadside, a little slower, or the bang of a car that revs
+    tail   the same close bang as it is, with what ground and air do to it, far below the blow
     push   the gas that comes out: one low wave that gets lower
     after  in a third of them a second, weaker bang some hundredths of a second later"""
 import os, subprocess, sys, wave
@@ -66,31 +68,38 @@ BANK = {
             ((R, 7110.48, 45), .80, (D, 4535.44, 6.8, 1), (L, 6764.0, 60), 124, None), ((V, 11347.42, 26), 1.05, (P, 6822.08, 16), (L, 6864.93, 70), 106, ((R, 5495.9, 15), 16.8, -12)), ((R, 6910.55, 40), .85, (P, 6921.56, 14), (L, 6964.65, 80), 99, None)],
     "soft": [((R, 2947.13, 30), 1.06, (L, 6763.0, 13), (L, 6764.0, 45), 137, None), ((R, 1224.9, 32), .94, (P, 6788.49, 11), (L, 6864.93, 45), 113, None), ((R, 2623.76, 28), 1.0, (D, 3683.76, 5.3, 1), (L, 6764.0, 45), 143, ((L, 6799.02, 10), 26.8, -12)),
              ((R, 4870.29, 28), .92, (P, 6985.91, 11), (L, 6864.93, 45), 132, None), ((R, 7294.68, 30), 1.02, (P, 7050.18, 10), (L, 6764.0, 45), 125, None), ((R, 1419.96, 30), .90, (D, 4357.10, 5.8, 1), (L, 6864.93, 45), 146, None)]}
-# per strength: length ms, fall of the body ms, edge dB, tail dB, push dB, how full the pipe is, level of the first 30 ms dB, highest frequency of the edge
-KIND = {"hard": (230, 22, 3.0, -2.0, -6.5, 1.9, -13.0, 14500), "mid": (160, 14, 1.0, -3.0, -11.0, 1.3, -18.0, 12000), "soft": (110, 9, -2.5, -5.0, -17.0, .8, -23.5, 8500)}
+# per strength: length ms, wave of the blow Hz and its fall ms, fall of the body ms, then against the blow in dB: hiss, edge, body, tail, push; height of the peak dB, highest frequency
+KIND = {"hard": (280, 520, 2.3, 7.0, -12.0, -8.0, -4.5, -7.0, -5.5, -.5, 15000), "mid": (200, 600, 1.8, 5.0, -12.0, -8.0, -5.0, -8.0, -7.0, -5.5, 14000), "soft": (130, 750, 1.3, 3.5, -12.0, -8.0, -6.0, -11.0, -11.0, -11.0, 12000)}
+
+
+def blow(f, tau, n, r):
+    """A shock wave: the flanks are steep, the pipe swings back once or twice, a little different every time."""
+    t = np.arange(n) / SR; w = f * r.uniform(.9, 1.12); x = np.tanh(3.2 * np.sin(2 * np.pi * w * (t + .00035 * (1 - np.exp(-t / .0008))))) * np.exp(-t * 1000 / (tau * r.uniform(.85, 1.2))); return x * (1 + .35 * band(r.standard_normal(n), 1500, 9000))
 
 
 def bang(kind, k):
-    (b, speed, e, tl, f, after), (long, tau, eg, tg, pg, full, _, top) = BANK[kind][k], KIND[kind]; y = np.zeros(ms(long)); body = slower(cut(*b), speed); body = unit(fall(band(body, 150, 2200), 6, tau, .4)); edge = cut(*e, fine=True); drag = e[0] == D
-    if (kind, k) in (("hard", 2), ("mid", 0)): body = -body                                            # so that its first push and that of the edge go the same way
-    put(y, body, .15); put(y, unit(fall(band(edge, 1000, 7500 if drag else top, 3), 2.5, 7, .6)), 0, db(eg)); put(y, unit(fall(band(cut(*tl, keep=1.4), 170, 6000), 12, 1.9 * tau, .5)), .05, db(tg)); put(y, unit(push(f, 9.5 if kind == "hard" else 6, len(y))), .5, db(pg)); y += db(-11) * np.r_[np.zeros(ms(.9)), band(y, None, 2600)][:len(y)]                       # the wet road, a hand below the pipe
-    if after: a, at, g = after; q = cut(*a, fine=True); put(y, unit(fall(band(q, 280, 7000), 3, 6, .6)) * np.sqrt((y[:ms(20)] ** 2).sum()), at, db(g))
-    return band(y, 45)
+    (b, speed, e, tl, f, after), (long, wave_, fall_, tau, hg, eg, bg, tg, pg, _, top) = BANK[kind][k], KIND[kind]; n = ms(long); r = np.random.default_rng(100 * len(kind) + k); y = np.zeros(n); edge = cut(*e, fine=True)
+    put(y, unit(blow(wave_, fall_, n, r)), 0); put(y, unit(band(r.standard_normal(n), 2500, top) * np.exp(-np.arange(n) / SR * 1000 / (1.3 * fall_))), .05, db(hg)); put(y, unit(fall(band(edge, 1200, top, 3), 1.5, 2.5, .6)), 0, db(eg))
+    put(y, unit(fall(band(slower(cut(*b), speed), 160, 3000), 2, tau, .4)), .3, db(bg)); put(y, unit(fall(band(cut(*tl, keep=1.4), 200, 7000), 6, 5 * tau, .5)), .5, db(tg)); put(y, unit(push(f, 7 if kind == "hard" else 5, n)), .6, db(pg))
+    if after: a, at, g = after; q = cut(*a, fine=True); put(y, unit(fall(band(q, 400, 12000), 1.5, 3, .6)) * np.sqrt((y[:ms(8)] ** 2).sum()), at, db(g - 7))
+    return band(y + .4 * band(y, 1500, 7000, 1), 40)                                                    # where the ear is keenest: loud without being tall
 
 
 def shell(x):
-    """The same bang in the cabin: a direct way through sheet metal and gaps, the floor and the rear wall that answer with their own tones, a trace of steel."""
+    """The same bang as the driver hears it: the crack comes through the gaps and the bare rear of the car nearly whole, floor, roof and rear wall throw it back within some milliseconds, the sheet metal rings a little. No low pass over all of it: that took the shot out of the bang."""
     def ring(f, tau): a, z = signal.iirpeak(f, np.pi * f * tau / 1000, fs=SR); return signal.lfilter(a, z, x)
-    later = lambda q, t: np.r_[np.zeros(ms(t)), q][:len(q)]; y = later(.62 * band(x, None, 1700) + .21 * band(x, None, 5200), .3) + 1.05 * ring(107, 12) + 1.05 * ring(174, 10) + .95 * ring(303, 7.5) + later(.34 * ring(416, 6) + .34 * ring(741, 5.6), .6) + later(.17 * band(x, None, 2050), 1.6) - later(.12 * band(x, None, 1200), 3.05) + later(.1 * band(x, None, 1820), 5)
-    steel = ring(937, 13) + .9 * ring(1484, 9.5) + .65 * ring(2215, 7.7); return band(y + later(unit(steel) * np.sqrt((y ** 2).sum()) * db(-20), .9), 50)
+    later = lambda q, t: np.r_[np.zeros(ms(t)), q][:len(q)]; high = band(x, 5000, None, 1); y = x - .35 * high; size = np.sqrt((y ** 2).sum())
+    for t, g, hi in ((1.9, -.20, 6500), (3.4, .17, 5200), (5.3, -.13, 4200), (7.9, .10, 3400), (11.4, -.07, 2600)): y = y + later(g * band(x, 180, hi, 1), t)
+    steel = ring(174, 9) + ring(303, 8) + .8 * ring(741, 7) + .8 * ring(1484, 8) + .6 * ring(2215, 7); return band(y + later(unit(steel) * size * db(-13), .5), 45)
 
 
-def write(name, x, full, level):
-    x = np.tanh(full * x / np.abs(x).max()); x *= db(level) / np.sqrt((x[:ms(30)] ** 2).mean()); top = np.abs(x).max(); x = x * min(1, .97 / top); k = ms(12); x[-k:] *= np.cos(np.linspace(0, np.pi / 2, k)) ** 2
+def write(name, x, top):
+    """The tips are rounded a little, so that a single needle does not decide how loud the blow is."""
+    x = np.tanh(2.8 * x / np.abs(x).max()) / np.tanh(2.8) * db(top); k = ms(12); x[-k:] *= np.cos(np.linspace(0, np.pi / 2, k)) ** 2
     with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype("<i2").tobytes())
 
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for kind, (*_, full, level, _) in KIND.items():
-        for k in range(6): x = bang(kind, k); write(f"bang_{kind}_{k}", x, full, level); write(f"bang_in_{kind}_{k}", shell(x), full, level)
+    for kind, (*_, level, _) in KIND.items():
+        for k in range(6): x = bang(kind, k); write(f"bang_{kind}_{k}", x, level); write(f"bang_in_{kind}_{k}", shell(x), level)
