@@ -20,10 +20,10 @@ This game is a changed [RallyBench](https://github.com/matthewthedude/rallybench
 
 1. An ID in the address counts, and the browser remembers it (`trollvei84.last`).
 2. Without one, the last choice counts.
-3. Else the first entry of the list.
+3. Else `FIRST` in `src/content/choice.ts`: Salmopol and the JERV.
 
 * An unknown ID gives a warning in the console, then rules 2 and 3 count.
-* **Pages for tests ignore the memory**: everything in `/test/`, and addresses with `film`, `shot`, `s`, `auto`, `keys`, `step`, `test` or `race`. Say `stage=` and `car=` there, or you get the first ones.
+* **Pages for tests ignore the memory**: everything in `/test/`, and addresses with `film`, `shot`, `s`, `auto`, `keys`, `step`, `test` or `race`. Say `stage=` and `car=` there, or you get the first entries of the lists.
 * In Node: `RALLY_STAGE=ID RALLY_CAR=ID node test/physics.test.ts`. An unknown ID is an error there.
 * Links to another choice come from `addressOf('', stage, car)` in `address.ts`. It leaves out the first entry of a list only when the memory of the browser would not say something else.
 
