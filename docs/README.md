@@ -7,6 +7,7 @@
 | [grounds.md](grounds.md) | Tarmac, gravel, snow: how a ground works and which numbers to turn |
 | [ASSETS.md](ASSETS.md) | Every file in `public/assets`, byte by byte |
 | [app.md](app.md) | Start, loop, control of the picture size, all parameters of the address, tools |
+| [performance.md](performance.md) | Why the resolution goes down, what was measured, what is still open |
 | [race.md](race.md) | The online race for two: common clock, the opponent's car, contact, connection, the server's part |
 | [race_plan.md](race_plan.md) | The race with a friend is switched off for now: what was found out, and the plan |
 | [voice.md](voice.md) | Voice chat of the two: what is private, microphone, gate, keys |

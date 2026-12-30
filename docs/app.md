@@ -21,7 +21,7 @@
 1. WebGPU first, then the download. Without WebGPU, without a graphics card, with a missing file or a lost driver a page of the interface says so in plain words.
 2. All files come side by side (8 at a time, first what is needed first). Every part of the picture is loaded and draws two small test pictures inside of error scopes. A broken part is taken out again with everything that it has hooked in, one line in the console names it (`<name> is broken and stays out`), the game goes on without it.
 3. Seven places of the stage are drawn behind the loading screen, so that no shader and no texture arrives while somebody drives. Until the measurement is over the picture has at most 1920 x 1080 pixels: the targets of a full Retina window would come on top of the peak of memory while loading.
-4. `App.calibrate()` measures three sizes of the picture and `Pace` learns the cost of this machine. As long as nobody has chosen graphics or sharpness, the preset follows from that too, anew at every visit.
+4. `App.calibrate()` measures three sizes of the picture, two pictures under way at a time as while driving, and `Pace` learns the cost of this machine and whether its card saves power. As long as nobody has chosen graphics or sharpness, the preset follows from that too, anew at every visit.
 
 ## The loop
 
@@ -37,6 +37,11 @@ Time of a picture = `fixed + output · size² + world · (size · scale)²`. `si
 * The start measurement stands at the start line. The heaviest places (low sun) cost up to 1.3 times as much, so `size` is chosen for them with the smallest scale; the scale then uses what is left in the lighter places.
 * Too slow for .1–.35 s: the scale goes down to what fits. Enough room for 1.5–8 s: it goes up, large steps sooner than small ones. When the smallest scale is still too slow, `size` goes down, and only when the smallest size is too slow as well, every second refresh is used. 12 % of the time stay free.
 * The machine may have been busy with something else while it was measured. So the three times are kept to shares that a graphics card can have (`shares`). When pictures out of the seat cost less than .8 of the expected time for two seconds, the costs are corrected (`relearn`) and a finer preset may follow, never a coarser one. With room for .1 more, `size` grows during a drive, by .25 at most at once; when a growth has to be taken back, the next one waits longer.
+* **Cards that save power** (`cost.lazy`: all of Apple, others when the small picture takes 1.35 times as long with pauses as without). With time to spare such a card lowers its clock, and the same picture takes up to twice as long although nothing is late. If that counted as overload, the picture would get coarser, the card would have even more time, lower its clock further and never come back. So for them:
+  * the scale goes down only when pictures really come too late as well: at once and by up to .2 after two within half a second (or one every .8 s for a while), by .05 when there is one every few seconds;
+  * when no picture has been late for 4 s, the next finer step is simply tried, first the scale, then the size. A try that has to be taken back within 8 s doubles the wait for the next one, up to 80 s; one that holds halves it;
+  * what was too fine is not tried again for 20 s, and for 90 s the steps are half as large and the size waits longer, so the picture does not get sharp and coarse in turns;
+  * 15 % more of the time stay free when the size is chosen. Trying never goes beyond the size of the start, or `size` · largest scale = .7 when that was smaller.
 * Seat, outside and replay have a `load` each: from outside the cabin is missing and everything is cheaper, which says nothing about the next drive.
 * Displays above 60 Hz: more than 60 pictures a second only when that costs hardly any sharpness.
 * Presets: `PRESETS` holds the limits of scale and size, coarseness of the plants, size of the mirror picture in the road, steps through the sun beams, shape of the car in its shadow.

@@ -6,6 +6,7 @@
  *  - `size`, how fine everything else is (cabin, rain on the glass, lens, grain). A change builds all pictures anew, so it is chosen behind the loading screen and later changes only when nothing else helps, or when it is much too coarse for what the machine can do.
  *
  * Behind the loading screen App.calibrate() measures what the picture costs on this machine: time = fixed + output · size² + world · (size · scale)². The best pair for the time that one picture may take follows from that.
+ * A slow picture is not a late one. Some cards lower their clock when they have time to spare: the picture that takes 7 ms flat out takes 14 on an M4 Pro when nobody needs it sooner. App.calibrate() finds that out (`lazy`). Then the time of the card alone never makes the picture coarser, only together with pictures that really came too late; and when all of them come in time, the next finer step is simply tried.
  * While driving, the measured time / the expected time tells how heavy the place is and how busy the machine is with other things. It may have been busy during the measurement too: when pictures out of the seat cost much less than they did there, the costs are corrected (relearn).
  */
 import type { Quality } from '../types';
@@ -27,8 +28,10 @@ export const PRESETS: Record<Quality, Preset> = {
   ultra: { scale: [.75, 1], size: .65, lod: .75, mirror: .7, mirrorLod: 1, beams: 18, shadowLod: 0 },
 };
 
-/** What a picture costs, milliseconds. */
-export interface Cost { fixed: number; output: number; world: number }
+/** What a picture costs, milliseconds, when the card works flat out. lazy = the card lowers its clock when it has time to spare, see LAZY. */
+export interface Cost { fixed: number; output: number; world: number; lazy?: boolean }
+/** A picture that takes so many times longer when the next one can wait: the card saves power. */
+export const LAZY = 1.35;
 export const price = (c: Cost, size: number, scale: number) => c.fixed + (c.output + c.world * scale * scale) * size * size;
 /** Three measured times → what they are made of. a = size Z and scale 1, b = size Z and scale lo, c = the small size and scale lo. Other programs disturb the three in different ways, so the shares are kept to what a graphics card can have: an eighth of the pixels is always much cheaper, and the world costs neither nothing nor far more than the rest. */
 export function shares(a: number, b: number, c: number, Z: number, small: number, lo: number): Cost {
@@ -48,6 +51,20 @@ const LAG = .08;
 const LIGHT = .8;
 /** The size grows during a drive by no more than this at once, so that every step is measured before the next one; smaller gains than GAIN wait for a quiet moment. */
 const GROW = .25, GAIN = .1;
+/** Late pictures are forgotten with this time, ms; so many of them that are not forgotten yet mean that the card cannot do more: two within half a second, or one every .8 s for a while. A single one is an accident. */
+const FORGET = 700, BEHIND = 1.2;
+/** The same over a longer time: one late picture every few seconds means that there is no reserve left. Then one step down is enough. */
+const FORGET_RARE = 9e3, OFTEN = 2.4;
+/** Such a card gets this share of its time planned at the start, on top of SPARE: its measured cost is that of the full clock, which it does not always have. */
+const RESERVE = .85;
+/** Trying is there to get back what was lost, not to go beyond the size that was chosen at the start. Only when the world was drawn smaller than this (size · largest scale), because the machine was busy then, it may grow so far. */
+const MODEST = .7;
+/** Without a late picture for so long, ms, the next finer step may be tried, and the next one after the same time. When it has to be taken back within SOON, the next one waits twice as long, up to PATIENT; when it holds, half as long. */
+const PROVEN = 4e3, SOON = 8e3, PATIENT = 80e3;
+/** A finer size is tried so rarely, ms: every change of it builds all pictures anew. The second number holds for WARNED ms after something was too much; the steps of the scale are half as large then. */
+const RARE = 12e3, RARER = 30e3, WARNED = 90e3;
+/** What was too fine a moment ago is not tried again for so long, ms: else the picture gets sharp and coarse in turns. */
+const REMEMBER = 20e3;
 /** Where the picture is taken from. The costs are measured in the seat; from outside the cabin is missing and everything is cheaper, which says nothing about the drive that comes next. In the replay it counts. */
 export type Place = 'seat' | 'outside' | 'replay';
 
@@ -78,14 +95,14 @@ export class Pace {
   learn(c: Cost) { this.cost = c; this.load = this.slowLoad = 1; for (const p in this.loads) this.loads[p as Place] = [1, 1]; if (this.fixed === null) { this.every = this.rate(1.04); this.plan(1.04); } this.fresh(); }
   /** The machine was busy with something else when it was measured: for some seconds pictures out of the seat have cost much less than expected. The costs follow. True: they have changed, a finer preset may fit now. */
   relearn(): boolean {
-    const c = this.cost, k = Math.min(this.slowLoad, this.load * 1.05); if (!c || this.light < 2000) return false; this.cost = { fixed: c.fixed * k, output: c.output * k, world: c.world * k }; this.expect *= k; this.load /= k; this.slowLoad = 1; for (const p in this.loads) for (const n of [0, 1]) this.loads[p as Place][n] /= k; this.light = 0; return true;
+    const c = this.cost, k = Math.min(this.slowLoad, this.load * 1.05); if (!c || this.light < 2000) return false; this.cost = { ...c, fixed: c.fixed * k, output: c.output * k, world: c.world * k }; this.expect *= k; this.load /= k; this.slowLoad = 1; for (const p in this.loads) for (const n of [0, 1]) this.loads[p as Place][n] /= k; this.light = 0; return true;
   }
   /** Would this preset reach 60 pictures a second here with at least this size? spare = how much more than measured it may cost, grow = longer side of the picture / that of the measurement. */
   fits(p: Preset, size: number, spare = 1, grow = 1): boolean {
     const r = this.range, l = this.least, c = this.cost; if (!c) return true; this.range = p.scale; this.least = Math.max(p.size, size); this.cost = { fixed: c.fixed, output: c.output * grow * grow, world: c.world * grow * grow }; const T = this.live ? Math.max(this.period, Math.floor(1000 / 58 / this.period) * this.period) : 1000 / 60, ok = this.best(T * (1 - SPARE) * .94, spare); this.range = r; this.least = l; this.cost = c; return ok;
   }
   /** After a pause, a change of the window, a jump: forget what was measured. */
-  fresh() { this.since = 0; this.calm = 0; this.late = 0; this.over = this.under = this.roomy = this.light = 0; this.last = 0; this.debt = 0; this.expect = 0; }
+  fresh() { this.since = 0; this.calm = 0; this.late = 0; this.over = this.under = this.roomy = this.light = 0; this.last = 0; this.debt = 0; this.expect = 0; this.tardy = this.punctual = 0; }
 
   /** false: the browser runs as fast as it can */
   get live() { return this.period >= NO_DISPLAY; }
@@ -102,7 +119,16 @@ export class Pace {
     this.quality = top; return top > -1e8;
   }
   private quality = 0;
-  private plan(load: number) { const ok = this.best(this.room * .94, load); this.size = this.planSize; this.scale = this.planScale; return ok; }
+  /** milliseconds since the last picture that came too late; how many there were lately, see FORGET */ private punctual = 0; private tardy = 0; private often = 0;
+  /** when a finer step was tried without knowing that it fits, did it hold, and how long the next one waits */ private triedAt = -1e9; private held = true; private tryWait = PROVEN;
+  /** inner size (size · scale) that was too much lately, and when */ private lid = 9; private lidAt = -1e9; /** size chosen at the start */ private chosen = 0;
+  /** All pictures come in time, so the card can do more than its slow clock says: one step finer, first the world, then everything. */
+  private dare(now: number, lo: number, hi: number): boolean {
+    if (now - this.triedAt < this.tryWait) return false; if (this.held && now - this.triedAt > SOON) this.tryWait = Math.max(PROVEN, this.tryWait / 2); this.held = true; const warned = now - this.lidAt < WARNED, below = now - this.lidAt < REMEMBER ? down(this.lid / this.size - STEP + 1e-6) : 9;
+    if (this.scale < hi - 1e-3) { if (this.scale >= below - 1e-3) return false; this.triedAt = now; return this.change(this.size, Math.min(hi, below, this.scale + (warned ? 1 : 2) * STEP), 'all in time'); }
+    const most = Math.max(this.chosen, Math.min(1, down(MODEST / hi))); if (this.size < most - 1e-3 && now - this.sizeAt > Math.max(this.sizeWait, warned ? RARER : RARE)) { this.triedAt = this.sizeAt = this.grownAt = now; const z = Math.min(most, this.size + GAIN); return this.change(z, Math.max(lo, down(this.scale * this.size / z)), 'all in time'); } return false;
+  }
+  private plan(load: number) { const ok = this.best(this.room * (this.cost?.lazy ? RESERVE : 1) * .94, load); this.size = this.chosen = this.planSize; this.scale = this.planScale; return ok; }
   /** Refreshes per picture: 60 pictures a second as fine as possible, more of them when that costs hardly any sharpness, fewer when nothing else helps. */
   private rate(load: number): number {
     if (!this.live) return 1; const p = this.period, slow = Math.max(1, Math.floor(1000 / 58 / p)), can = (e: number, heavy: number) => this.best(p * e * (1 - SPARE) * .92, load, heavy); if (!can(slow, MOST)) { let e = slow + 1; while (p * e < 40 && !can(e, MOST)) e++; return e; }
@@ -134,7 +160,7 @@ export class Pace {
    */
   step(gpu: number, ms: number, now: number, quiet = false, at: Place = 'seat'): boolean {
     this.mean += (Math.min(ms, 200) - this.mean) * .05; if (this.fixed !== null) { const other = this.scale !== this.fixed; this.scale = this.fixed; return other; }
-    const T = this.target, live = this.live, [lo, hi] = this.range, c = this.cost, known = gpu > .2 && c !== null; this.since++; if (live && ms > T * 1.45) { this.late++; this.calm = 0; } else this.calm += Math.min(ms, 50);
+    const T = this.target, live = this.live, [lo, hi] = this.range, c = this.cost, lazy = live && !!c?.lazy, known = gpu > .2 && c !== null; this.since++; this.tardy *= Math.exp(-ms / FORGET); this.often *= Math.exp(-ms / FORGET_RARE); if (live && ms > T * 1.45) { this.late++; this.tardy++; this.often++; this.calm = this.punctual = 0; } else { this.calm += Math.min(ms, 50); this.punctual += Math.min(ms, 50); }
     if (!known) return this.blind();
     // from outside a picture costs something else: every place has its own load
     if (at !== this.at) { this.loads[this.at] = [this.load, this.slowLoad]; [this.load, this.slowLoad] = this.loads[at]; this.at = at; this.since = 0; this.over = this.under = this.roomy = this.light = 0; }
@@ -143,27 +169,27 @@ export class Pace {
     // ---- the scale that fits here
     const left = room * .95 / this.load - c.fixed - c.output * this.size ** 2, fits = Math.min(hi, down(Math.sqrt(Math.max(left, 0) / (Math.max(c.world, .01) * this.size ** 2)) + .012));
     if (need > room) {
-      this.under = this.roomy = 0; this.over += ms; if (this.over < (need > room * 1.2 ? 120 : 350)) return false;
-      if (this.scale > lo + 1e-3) return this.change(this.size, clamp(fits, Math.max(lo, this.scale - .2), this.scale - STEP), `${need.toFixed(1)} ms > ${room.toFixed(1)}`);
+      this.under = this.roomy = 0; const behind = this.tardy >= BEHIND; if (lazy && !behind && this.often < OFTEN) { this.over = 0; return false; } this.over += ms; if (this.over < (lazy ? 0 : need > room * 1.2 ? 120 : 350)) return false; this.lid = this.size * this.scale; this.lidAt = now; this.often = 0; if (lazy && now - this.grownAt < WARNED) { this.sizeWait = Math.min(Math.max(120e3, this.sizeWait * 2), 300e3); this.grownAt = -1e9; } if (this.held && now - this.triedAt < SOON) { this.tryWait = Math.min(this.tryWait * 2, PATIENT); this.triedAt = now; this.held = false; }
+      if (this.scale > lo + 1e-3) return this.change(this.size, clamp(fits, Math.max(lo, this.scale - (lazy && !behind ? STEP : .2)), this.scale - STEP), `${need.toFixed(1)} ms > ${room.toFixed(1)}`);
       // smallest scale and still too slow: a smaller picture, and only when the smallest one does not hold either, fewer ones, but even ones
       if (this.over < 1000) return false; this.best(room * .92, this.load);
-      if (this.size > this.least + 1e-3) { if (now - this.grownAt < 30e3) this.sizeWait = Math.min(Math.max(20e3, this.sizeWait * 3), 300e3); this.sizeAt = now; return this.change(Math.min(this.planSize, this.size - STEP), this.planScale, `size ${this.planSize.toFixed(2)}`); }
+      if (this.size > this.least + 1e-3) { if (now - this.grownAt < (lazy ? 90e3 : 30e3)) this.sizeWait = Math.min(Math.max(lazy ? 60e3 : 20e3, this.sizeWait * 3), 300e3); this.sizeAt = now; return this.change(Math.min(this.planSize, this.size - STEP), this.planScale, `size ${this.planSize.toFixed(2)}`); }
       if (live && T < 40 && need > room * 1.12 && this.over > 2500) { this.every++; if (now - this.rateAt < 12e3) this.rateWait = Math.min(this.rateWait * 2, 300e3); this.rateAt = now; this.best(this.room * .92, this.load); return this.change(this.planSize, this.planScale, `every ${this.every}`); } return false;
     }
     this.over = 0;
     // ---- enough time: more pictures first
     if (live && this.every > 1 && this.calm > 2500 && now - this.rateAt > this.rateWait) {
-      this.rateAt = now - this.rateWait + 3000; const e = this.rate(Math.max(this.load, this.slowLoad, 1) * 1.04); if (e < this.every) { this.every = e; this.rateAt = now; this.best(this.room * .92, Math.max(this.load, this.slowLoad)); return this.change(this.planSize, this.planScale, `every ${this.every}`); }
+      this.rateAt = now - this.rateWait + 3000; const most = lazy ? MOST : 1e9, e = this.rate(Math.min(Math.max(this.load, this.slowLoad, 1), most) * 1.04); if (e < this.every) { this.every = e; this.rateAt = now; this.tryWait = PROVEN; this.best(this.room * .92, Math.min(Math.max(this.load, this.slowLoad), most)); return this.change(this.planSize, this.planScale, `every ${this.every}`); }
     }
     // ---- a finer one: the whole picture at once when it is much too coarse, the world soon, small gains of the whole picture only when nobody looks
     const slow = at === 'outside' ? Math.max(this.slowLoad, 1) : this.slowLoad, load = Math.max(this.load, slow);
     if (!quiet && this.size < 1 - GAIN + 1e-3 && now - this.sizeAt > this.sizeWait && (!live || this.every <= Math.max(1, Math.floor(1000 / 58 / this.period)))) {
-      if (this.best(room * .9, load, HEAVY, slow) && this.planSize > this.size + GAIN - 1e-3) {
+      if (this.best(room * (lazy ? RESERVE : 1) * .9, load, HEAVY, slow) && this.planSize > this.size + GAIN - 1e-3) {
         this.roomy += ms; if (this.roomy > 1500) { const z = Math.min(this.planSize, this.size + GROW), zz = z * z, s = z === this.planSize ? this.planScale : clamp(down(Math.sqrt(Math.max(room * .9 / load - c.fixed - c.output * zz, 0) / (Math.max(c.world, .01) * zz))), lo, hi); this.sizeAt = this.grownAt = now; return this.change(z, s, `size ${z.toFixed(2)}, much room`); }
       } else this.roomy = 0;
     }
-    if (fits > this.scale + 1e-3) { this.under += ms; if (this.under > (fits > this.scale + .16 ? 1500 : fits > this.scale + .06 ? 3500 : 8000)) return this.change(this.size, Math.min(fits, this.scale + .1), `${need.toFixed(1)} ms < ${room.toFixed(1)}`); return false; } this.under = 0;
-    if (quiet && this.size < 1 - 1e-3 && now - this.sizeAt > 20e3 && this.best(room * .9, load, HEAVY, slow) && this.planSize > this.size + .06) { this.sizeAt = now; return this.change(this.planSize, this.planScale, `size ${this.planSize.toFixed(2)}`); }
+    if (fits > this.scale + 1e-3) { this.under += ms; if (this.under > (fits > this.scale + .16 ? 1500 : fits > this.scale + .06 ? 3500 : 8000)) return this.change(this.size, Math.min(fits, this.scale + .1), `${need.toFixed(1)} ms < ${room.toFixed(1)}`); return false; } this.under = 0; if (lazy && this.punctual > PROVEN && this.dare(now, lo, hi)) return true;
+    if (quiet && this.size < 1 - 1e-3 && now - this.sizeAt > 20e3 && this.best(room * (lazy ? RESERVE : 1) * .9, load, HEAVY, slow) && this.planSize > this.size + .06) { this.sizeAt = now; return this.change(this.planSize, this.planScale, `size ${this.planSize.toFixed(2)}`); }
     return false;
   }
   /** Without a timer in the graphics card only pictures that come too late can be counted. So something finer or quicker is tried after some calm seconds, soon until it fails for the first time, and taken back when it brings late pictures. */

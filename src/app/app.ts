@@ -36,7 +36,7 @@ import { FilmMoment } from './film';
 import type { Moment, Opponent } from './frame';
 import { Loading, nextFrame } from './loading';
 import { builtIn, onWindows } from './machine';
-import { Pace, PRESETS, shares } from './pace';
+import { LAZY, Pace, PRESETS, shares } from './pace';
 import type { TexturePool } from './gate';
 import { readParams, type Params } from './params';
 import { Robot } from './robot';
@@ -244,30 +244,33 @@ export class App {
   /** Everything that will be drawn is drawn once behind the loading screen: shaders are compiled, textures arrive, buffers get their size. */
   private async warmUp(tell: (done: number) => void) {
     const G = this.game!, S = this.scene, st = this.settings; await this.settleSize(); const places: Stage['warmUp'] = this.p.test ? [[Math.max(this.p.s ?? STAGE.start + 10, STAGE.start + 1), 'cockpit']] : STAGE.warmUp;
-    let n = 0; const steps = places.length + 4; for (const [s, cam] of places) { tell(n++ / steps); G.demo(s); G.camera = cam; for (let k = 0; k < 3; k++) { G.update(1 / 60); this.time += 1 / 60; if (WIDE) this.pretend(G.car, k ? 1 : .5); S.fit(st.maxPixels, this.first, this.pace.scale, performance.now()); S.draw(this.moment(G), G.hud, st, this.time, 1 / 60); } await S.done(); await nextFrame(); if (this.dead) return; }
+    let n = 0; const steps = places.length + 5; for (const [s, cam] of places) { tell(n++ / steps); G.demo(s); G.camera = cam; for (let k = 0; k < 3; k++) { G.update(1 / 60); this.time += 1 / 60; if (WIDE) this.pretend(G.car, k ? 1 : .5); S.fit(st.maxPixels, this.first, this.pace.scale, performance.now()); S.draw(this.moment(G), G.hud, st, this.time, 1 / 60); } await S.done(); await nextFrame(); if (this.dead) return; }
     this.other = null; await this.calibrate(() => tell(n++ / steps)); if (this.dead) return; this.choose(); this.preset(); G.camera = this.p.cam ?? 'cockpit'; G.toMenu(); S.restart(G);
     // the pictures in the size that was chosen
     for (let k = 0; k < 3; k++) { G.update(1 / 60); this.time += 1 / 60; S.fit(st.maxPixels, this.pace.size, this.pace.scale, performance.now()); S.draw(G, G.hud, this.settings, this.time, 1 / 60); await S.done(); }
   }
   private async settleSize() {
-    this.pace.fixed = this.p.scale; this.pace.hz = this.p.hz; this.preset(); await nextFrame(); const S = this.scene, c = S.canvas, k = devicePixelRatio || 1, side = Math.max(c.clientWidth, c.clientHeight) * k, seen = Math.min(1, this.settings.maxPixels / side); this.first = this.film || this.p.w || this.pace.fixed !== null ? 1 : Math.min(1, Math.sqrt(MODERATE / Math.max(1, c.clientWidth * c.clientHeight * k * k * seen * seen))); S.fit(this.settings.maxPixels, this.first, this.pace.scale, performance.now());
+    this.pace.fixed = this.p.scale; this.pace.hz = this.p.hz; if (this.p.hz) this.pace.period = 1000 / this.p.hz; this.preset(); await nextFrame(); const S = this.scene, c = S.canvas, k = devicePixelRatio || 1, side = Math.max(c.clientWidth, c.clientHeight) * k, seen = Math.min(1, this.settings.maxPixels / side); this.first = this.film || this.p.w || this.pace.fixed !== null ? 1 : Math.min(1, Math.sqrt(MODERATE / Math.max(1, c.clientWidth * c.clientHeight * k * k * seen * seen))); S.fit(this.settings.maxPixels, this.first, this.pace.scale, performance.now());
   }
   /** size of the output while loading: the full size of a large window would need a gigabyte only for the measurement */
   private first = 1;
   /** ?w= &h= ask for exactly this size */
   private preset(gently = false) { const q = PRESETS[this.settings.quality]; this.pace.use(this.p.w ? { ...q, size: 1 } : q, gently); this.scene.quality(q); }
 
-  /** What does the picture cost on this machine? Three sizes, a third of a second each. The car stands at the start line and the camera sits in it: what the player sees first. */
+  /** What does the picture cost on this machine? Three sizes, a third of a second each. The car stands at the start line and the camera sits in it: what the player sees first.
+   *  Two pictures are under way at a time, as while driving. With a pause after each of them a card that saves power lowers its clock, and everything seems to cost up to twice as much. Whether it is such a card tells the small size once more, with pauses. Those of Apple all are, so they are not asked: another program could keep the clock up at this moment. */
   private async calibrate(tell: () => void) {
     const P = this.pace, G = this.game!, S = this.scene, T = S.R.timer, st = this.settings, lo = .6; if (P.fixed !== null) return; G.restart(); G.camera = 'cockpit'; S.restart(G);
-    // the quarter of the quickest pictures: other programs can only make them slower
-    const time = async (size: number, scale: number) => {
+    // the quarter of the quickest pictures: other programs can only make them slower. pause = time from one picture to the next, 0 = as quick as it goes
+    const time = async (size: number, scale: number, pause = 0) => {
       tell();
-      const one = () => { G.update(1 / 60); this.time += 1 / 60; S.fit(st.maxPixels, size, scale, performance.now()); S.draw(G, G.hud, st, this.time, 1 / 60); return S.done(); }, list: number[] = [], t0 = performance.now(); for (let k = 0; k < 4; k++) await one();
-      for (let n = 0; n < 20 && (n < 6 || performance.now() - t0 < 350); n++) { delete T.ms['(gpu)']; const t1 = performance.now(); await one(); const wall = performance.now() - t1; if (T.ms['(gpu)'] === undefined) await new Promise(r => setTimeout(r)); list.push(T.ms['(gpu)'] ?? wall); } await nextFrame(); return list.sort((x, y) => x - y)[list.length >> 2];
+      const one = () => { G.update(1 / 60); this.time += 1 / 60; S.fit(st.maxPixels, size, scale, performance.now()); S.draw(G, G.hud, st, this.time, 1 / 60); return S.done(); }, list: number[] = [], t0 = performance.now(); let ahead = pause ? null : one(); const next = async () => { if (pause) { await one(); return; } const was = ahead; ahead = one(); await was; };
+      for (let k = 0; k < 5; k++) await next(); for (let n = 0; n < 20 && (n < 6 || performance.now() - t0 < (pause ? 700 : 350)); n++) { delete T.ms['(gpu)']; const t1 = performance.now(); await next(); const wall = performance.now() - t1; if (T.ms['(gpu)'] === undefined) await new Promise(r => setTimeout(r)); list.push(T.ms['(gpu)'] ?? wall); if (pause) await new Promise(r => setTimeout(r, Math.max(0, pause - wall))); } await ahead; await nextFrame();
+      // with pauses the first ones do not count, the clock is still going down
+      if (pause) list.splice(0, list.length >> 1); return list.sort((x, y) => x - y)[list.length >> (pause ? 1 : 2)];
     };
     // the small size tells what does not depend on the number of pixels
-    const Z = this.first, small = Z * .35, a = await time(Z, 1), b = await time(Z, lo), c = this.p.w ? b * .3 : await time(small, lo); if (this.dead) return; P.learn(shares(a, b, c, Z, this.p.w ? 0 : small, lo));
+    const Z = this.first, small = Z * .35, a = await time(Z, 1), b = await time(Z, lo), c = this.p.w ? b * .3 : await time(small, lo); if (this.dead) return; const apple = S.R.gpu.adapter.info?.vendor === 'apple', idle = apple || this.p.w || !S.R.gpu.timestamps ? 0 : await time(small, lo, 33); if (this.dead) return; P.learn({ ...shares(a, b, c, Z, this.p.w ? 0 : small, lo), lazy: apple || idle > c * LAZY });
   }
   /** As long as nobody has chosen the graphics: the finest preset that reaches 60 pictures a second with something to spare, all pixels of a large display when that costs little. */
   private choose() {
