@@ -1,12 +1,12 @@
-# rally-one
+# Polandia Rally
 
 [English version](README.md)
 
-**Zagraj: <https://rally-one.devqa.space>** (na komputerze z klawiaturą albo padem; pierwsze wejście pobiera około 250 MB)
+**Zagraj: <https://polandia-rally.devqa.space>** (na komputerze z klawiaturą albo padem; pierwsze wejście pobiera około 250 MB)
 
 Rajd w przeglądarce: siedem odcinków po 1,5 km (asfalt, szuter, błoto i śnieg) i cztery samochody. Po angielsku i po polsku, bez instalacji i bez silnika gier, wszystko rysuje WebGPU (TypeScript i WGSL).
 
-> **Ta gra używa tego, co zrobił Matthew Abides.** rally-one to zmieniona wersja jego gry RallyBench: kod, grafika, fizyka, dźwięk, pierwszy odcinek i samochód VARG R4 pochodzą od niego. [Zagraj w oryginał](https://rallybenchbymatthewabides.xyz) · [repozytorium oryginału](https://github.com/matthewthedude/rallybench). Co zmieniliśmy: [Skąd to jest](#skąd-to-jest).
+> **Ta gra używa tego, co zrobił Matthew Abides.** Polandia Rally to zmieniona wersja jego gry RallyBench: kod, grafika, fizyka, dźwięk, pierwszy odcinek i samochód VARG R4 pochodzą od niego. [Zagraj w oryginał](https://rallybenchbymatthewabides.xyz) · [repozytorium oryginału](https://github.com/matthewthedude/rallybench). Co zmieniliśmy: [Skąd to jest](#skąd-to-jest).
 
 ![Widok z kabiny: kierowca w kasku, ręce na kierownicy, kałuże na leśnej drodze](docs/pictures/cockpit.jpg)
 
@@ -75,8 +75,8 @@ Potrzebne są:
 ### Granie i praca nad kodem
 
 ```sh
-git clone ADRES rally-one      # ADRES: zielony przycisk "Code" na stronie tego repozytorium na GitHubie
-cd rally-one
+git clone ADRES polandia-rally      # ADRES: zielony przycisk "Code" na stronie tego repozytorium na GitHubie
+cd polandia-rally
 npm ci                   # instaluje dokładnie to, co jest w package-lock.json
 npm run dev              # potem otwórz http://localhost:5199
 ```
@@ -137,14 +137,14 @@ Zmiany z oryginału pobiera `git fetch rallybench`.
 
 ## Wesprzyj projekt
 
-rally-one jest darmowy, a jego kod można czytać, zmieniać i udostępniać w celach niekomercyjnych. Jeśli dobrze Ci się jeździ, możesz postawić mi kawę.
+Polandia Rally jest darmowa, a jej kod można czytać, zmieniać i udostępniać w celach niekomercyjnych. Jeśli dobrze Ci się jeździ, możesz postawić mi kawę.
 
 [![Postaw mi kawę](docs/pictures/coffee.pl.svg)](https://buymeacoffee.com/lukaszl)
 
-Kawa wspiera tę wersję, czyli rally-one. Oryginał zrobił Matthew Abides: [jego gra](https://rallybenchbymatthewabides.xyz), [jego repozytorium](https://github.com/matthewthedude/rallybench).
+Kawa wspiera tę wersję, czyli Polandia Rally. Oryginał zrobił Matthew Abides: [jego gra](https://rallybenchbymatthewabides.xyz), [jego repozytorium](https://github.com/matthewthedude/rallybench).
 
 ## Licencja
 
-To, co rally-one dodaje i zmienia: [PolyForm Noncommercial 1.0.0](LICENSE). Możesz grać, zmieniać i udostępniać, ale nie sprzedawać ani używać komercyjnie.
+To, co Polandia Rally dodaje i zmienia: [PolyForm Noncommercial 1.0.0](LICENSE). Możesz grać, zmieniać i udostępniać, ale nie sprzedawać ani używać komercyjnie.
 
 To, co pochodzi z oryginału Matthew Abidesa, zostaje na jego licencjach: kod [MIT](licences/rallybench/LICENSE), modele, tekstury, dźwięk i obrazy [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Dowód tych licencji](licences/rallybench/ORIGIN.md). Pełna lista źródeł: [CREDITS.md](CREDITS.md).

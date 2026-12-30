@@ -1,12 +1,12 @@
-# rally-one
+# Polandia Rally
 
 [Polska wersja](README.pl.md)
 
-**Play: <https://rally-one.devqa.space>** (a computer with a keyboard or a gamepad; the first visit loads about 250 MB)
+**Play: <https://polandia-rally.devqa.space>** (a computer with a keyboard or a gamepad; the first visit loads about 250 MB)
 
 A rally in your browser: seven stages of 1.5 km each (tarmac, gravel, mud and snow) and four cars. In English and Polish, with nothing to install and no game engine: WebGPU draws everything (TypeScript and WGSL).
 
-> **This game uses the work of Matthew Abides.** rally-one is a modified version of the game RallyBench: the code, graphics, physics, sound, the first stage and the VARG R4 car come from it. [Play the original](https://rallybenchbymatthewabides.xyz) · [original repository](https://github.com/matthewthedude/rallybench). What we changed: [Where it comes from](#where-it-comes-from).
+> **This game uses the work of Matthew Abides.** Polandia Rally is a modified version of the game RallyBench: the code, graphics, physics, sound, the first stage and the VARG R4 car come from it. [Play the original](https://rallybenchbymatthewabides.xyz) · [original repository](https://github.com/matthewthedude/rallybench). What we changed: [Where it comes from](#where-it-comes-from).
 
 ![View from the cabin: the driver in a helmet, hands on the wheel, puddles on a forest road](docs/pictures/cockpit.jpg)
 
@@ -75,8 +75,8 @@ You need:
 ### Play and develop
 
 ```sh
-git clone ADDRESS rally-one    # ADDRESS: the green "Code" button on the GitHub page of this repository
-cd rally-one
+git clone ADDRESS polandia-rally    # ADDRESS: the green "Code" button on the GitHub page of this repository
+cd polandia-rally
 npm ci                   # installs exactly what package-lock.json says
 npm run dev              # then open http://localhost:5199
 ```
@@ -137,14 +137,14 @@ In [docs/](docs/README.md). Start with [content.md](docs/content.md) (new stages
 
 ## Support the project
 
-rally-one is free and its source is open to read, change and share for noncommercial purposes. If you enjoy the drive, you can buy me a coffee.
+Polandia Rally is free and its source is open to read, change and share for noncommercial purposes. If you enjoy the drive, you can buy me a coffee.
 
 [![Buy me a coffee](docs/pictures/coffee.svg)](https://buymeacoffee.com/lukaszl)
 
-The coffee supports this version, rally-one. Matthew Abides made the original: [the original game](https://rallybenchbymatthewabides.xyz), [its repository](https://github.com/matthewthedude/rallybench).
+The coffee supports this version, Polandia Rally. Matthew Abides made the original: [the original game](https://rallybenchbymatthewabides.xyz), [its repository](https://github.com/matthewthedude/rallybench).
 
 ## Licence
 
-What rally-one adds and changes: [PolyForm Noncommercial 1.0.0](LICENSE). You may play, change and share it, but not sell it or use it commercially.
+What Polandia Rally adds and changes: [PolyForm Noncommercial 1.0.0](LICENSE). You may play, change and share it, but not sell it or use it commercially.
 
 What comes from the original by Matthew Abides keeps his licences: code [MIT](licences/rallybench/LICENSE), models, textures, sound and pictures [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Proof of those licences](licences/rallybench/ORIGIN.md). Full list of sources: [CREDITS.md](CREDITS.md).

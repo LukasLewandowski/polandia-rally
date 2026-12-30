@@ -46,7 +46,7 @@ npx wrangler d1 execute rally-one-board --local --file=schema.sql
 npx wrangler pages dev                                     # http://localhost:8788: drive to the finish, look at "Best times"
 ```
 
-On the web, with an account at Cloudflare. The number of the database belongs to your account, so `wrangler.jsonc` stays on your computer. Secret is only `SALT`: without it nobody can trace the numbers of the spam brake back to addresses.
+On the web, with an account at Cloudflare. The number of the database belongs to your account, so `wrangler.jsonc` stays on your computer. The game was named rally-one first: project and database keep that name, because Cloudflare cannot rename a project. Secret is only `SALT`: without it nobody can trace the numbers of the spam brake back to addresses.
 
 ```sh
 npx wrangler login                                         # opens the browser
@@ -57,9 +57,9 @@ openssl rand -hex 32 | npx wrangler pages secret put SALT --project-name rally-o
 npx wrangler pages deploy dist --project-name rally-one --branch main
 ```
 
-The address of the game is <https://rally-one.devqa.space>. Whoever puts a copy somewhere else changes it in `index.html`.
+The address of the game is <https://polandia-rally.devqa.space>. Whoever puts a copy somewhere else changes it in `index.html`.
 
-Then in the dashboard, project `rally-one`: *Settings > Runtime > Fail open / closed*: **open**. *Custom domains*: add `rally-one.devqa.space`; the DNS record is a proxied `CNAME` from `rally-one` to `rally-one.pages.dev` (the dashboard offers to make it), and a record for this one name goes before a wildcard. If the domain is managed at Cloudflare too, *Security > Rate limiting rules*: path starts with `/api/scores`, more than 20 calls in 10 seconds from one address = block for 10 seconds. The free plan has one such rule for the whole domain and knows no host name in it. It works in front of a Pages project: of 32 quick calls 10 got 429, the page itself stayed open.
+Then in the dashboard, project `rally-one`: *Settings > Runtime > Fail open / closed*: **open**. *Custom domains*: add `polandia-rally.devqa.space`; the DNS record is a proxied `CNAME` from `polandia-rally` to `rally-one.pages.dev` (the dashboard offers to make it), and a record for this one name goes before a wildcard. If the domain is managed at Cloudflare too, *Security > Rate limiting rules*: path starts with `/api/scores`, more than 20 calls in 10 seconds from one address = block for 10 seconds. The free plan has one such rule for the whole domain and knows no host name in it. It works in front of a Pages project: of 32 quick calls 10 got 429, the page itself stayed open.
 Without the board the folder can also be dropped into the dashboard by hand (at most 1,000 files); functions need the command.
 
 ## A server of your own

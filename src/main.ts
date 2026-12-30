@@ -3,5 +3,5 @@ import { App } from './app/app';
 import { readParams } from './app/params';
 import { NAME } from './ui/names';
 
-document.title = `Rally One: ${NAME}`;
+document.title = `Polandia Rally: ${NAME}`;
 new App(document.getElementById('view') as HTMLCanvasElement, readParams()).start();

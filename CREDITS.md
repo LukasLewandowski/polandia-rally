@@ -42,7 +42,7 @@ The notice of meshoptimizer travels with every build: `public/licences.txt`.
 
 Written for this game, but not invented for it: GGX reflection, ambient cubes, precomputed light transport, temporal anti-aliasing, billboards seen from eight sides, XPBD cloth (in the film), a grip curve over the combined slip, impulse responses. Thanks to everybody who has written about them in the open.
 
-## Licence of rally-one
+## Licence of Polandia Rally
 
 What Lukas Lewandowski changed and added: [PolyForm Noncommercial 1.0.0](LICENSE). You may use, change and share it, but not for commercial purposes.
 What comes from the original keeps the licences below. Copies of its licence texts and the commits they come from: [licences/rallybench](licences/rallybench/ORIGIN.md).
