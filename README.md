@@ -2,6 +2,8 @@
 
 [Polska wersja](README.pl.md)
 
+**Play: <https://rally-one.devqa.space>** (a computer with a keyboard or a gamepad; the first visit loads about 250 MB)
+
 A rally in your browser: seven stages of 1.5 km each (tarmac, gravel, mud and snow) and four cars. In English and Polish, with nothing to install and no game engine: WebGPU draws everything (TypeScript and WGSL).
 
 > **This game uses the work of Matthew Abides.** rally-one is a modified version of the game RallyBench: the code, graphics, physics, sound, the first stage and the VARG R4 car come from it. [Play the original](https://rallybenchbymatthewabides.xyz) · [original repository](https://github.com/matthewthedude/rallybench). What we changed: [Where it comes from](#where-it-comes-from).
@@ -21,7 +23,7 @@ The game starts in English. The *Polski* button at the bottom of the menu switch
 The *Stage and car* row is right under *Start stage* in the menu. It opens a page of cards: stages at the top, cars below. The same row appears after the finish, and above it *Next stage*, which loads the next one in the list with the same car.
 
 * `↑` `↓` moves between stages and cars, `←` `→` chooses, `Enter` drives, `Esc` goes back and changes nothing. A gamepad (D-pad or stick, A, B) and the mouse work the same way.
-* Another stage or car loads the page again and then starts by itself. The browser remembers the last choice.
+* Another stage or car loads the page again and then starts by itself. The browser remembers the last choice; the first time it is Salmopol in the JERV.
 * The card of a stage shows the best time with the car that is chosen right now.
 
 | Stage | Surface |
@@ -123,7 +125,7 @@ Useful addresses:
 | Camera, look back | `C`, `V` | X, B |
 | Pause, restart | `Esc`, `Enter` | Menu, View |
 
-The cameras are: behind the driver's shoulder, his own eyes, the bonnet, and two behind the car. The browser remembers the camera, so the next stage starts with the same one.
+The cameras are: behind the driver's shoulder, his own eyes, the bonnet, and two behind the car. The first time the game starts with his own eyes. The browser remembers the camera, so the next stage starts with the same one.
 
 A steering wheel is set up in the menu: **Controls → Set up steering wheel**.
 

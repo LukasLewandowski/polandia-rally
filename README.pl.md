@@ -2,6 +2,8 @@
 
 [English version](README.md)
 
+**Zagraj: <https://rally-one.devqa.space>** (na komputerze z klawiaturą albo padem; pierwsze wejście pobiera około 250 MB)
+
 Rajd w przeglądarce: siedem odcinków po 1,5 km (asfalt, szuter, błoto i śnieg) i cztery samochody. Po angielsku i po polsku, bez instalacji i bez silnika gier, wszystko rysuje WebGPU (TypeScript i WGSL).
 
 > **Ta gra używa tego, co zrobił Matthew Abides.** rally-one to zmieniona wersja jego gry RallyBench: kod, grafika, fizyka, dźwięk, pierwszy odcinek i samochód VARG R4 pochodzą od niego. [Zagraj w oryginał](https://rallybenchbymatthewabides.xyz) · [repozytorium oryginału](https://github.com/matthewthedude/rallybench). Co zmieniliśmy: [Skąd to jest](#skąd-to-jest).
@@ -21,7 +23,7 @@ Gra startuje po angielsku. Na polski przełącza ją przycisk *Polski* na dole m
 W menu, zaraz pod *Start*, jest wiersz *Odcinek i auto*. Otwiera stronę z kartami: u góry odcinki, pod nimi samochody. Ten sam wiersz jest po mecie, a nad nim *Następny odcinek*, który od razu wczytuje kolejny odcinek z listy z tym samym samochodem.
 
 * `↑` `↓` przechodzi między odcinkami a samochodami, `←` `→` wybiera, `Enter` jedzie, `Esc` wraca i niczego nie zmienia. Tak samo działa pad (krzyżak lub gałka, A, B) i mysz.
-* Inny odcinek lub samochód wczytuje stronę od nowa i start następuje sam. Przeglądarka pamięta ostatni wybór.
+* Inny odcinek lub samochód wczytuje stronę od nowa i start następuje sam. Przeglądarka pamięta ostatni wybór, a za pierwszym razem jest to Salmopol i JERV.
 * Na karcie odcinka jest najlepszy czas samochodem, który jest właśnie wybrany.
 
 | Odcinek | Nawierzchnia |
@@ -123,7 +125,7 @@ Przydatne adresy:
 | Kamera, spojrzenie w tył | `C`, `V` | X, B |
 | Pauza, restart | `Esc`, `Enter` | Menu, View |
 
-Kamery to kolejno: zza ramienia kierowcy, z jego oczu, z maski i dwie zza auta. Przeglądarka pamięta kamerę, więc następny odcinek zaczyna się z tą samą.
+Kamery to kolejno: zza ramienia kierowcy, z jego oczu, z maski i dwie zza auta. Za pierwszym razem gra zaczyna z jego oczu. Przeglądarka pamięta kamerę, więc następny odcinek zaczyna się z tą samą.
 
 Kierownicę ustawia się w menu: **Sterowanie → Ustaw kierownicę**.
 
