@@ -122,6 +122,8 @@ Przydatne adresy:
 | Kamera, spojrzenie w tył | `C`, `V` | X, B |
 | Pauza, restart | `Esc`, `Enter` | Menu, View |
 
+Przeglądarka pamięta kamerę, więc następny odcinek zaczyna się z tą samą.
+
 Kierownicę ustawia się w menu: **Sterowanie → Ustaw kierownicę**.
 
 ## Dokumentacja
