@@ -62,7 +62,7 @@ Metres, seconds, m/s, N, kg, radians in the physics; degrees where a field says 
 No other file needs to know the new stage. To try a new weather on the old road, share its folders:
 
 ```ts
-const TROLLVEI_DRY: Stage = { ...TROLLVEI, id: 'trollvei-dry', texts: { ...TROLLVEI.texts, name: 'Suchy Walim', surface: tr('Dry tarmac', 'Suchy asfalt') }, ground: 'dry',
+const TROLLVEI_DRY: Stage = { ...TROLLVEI, id: 'trollvei-dry', texts: { ...TROLLVEI.texts, name: 'Dry Trollvei', surface: tr('Dry tarmac', 'Suchy asfalt') }, ground: 'dry',
   weather: { ...TROLLVEI.weather, rain: [[0, 0]] } };
 export const STAGES: readonly Stage[] = [TROLLVEI, TROLLVEI_DRY];
 ```
@@ -75,7 +75,7 @@ export const STAGES: readonly Stage[] = [TROLLVEI, TROLLVEI_DRY];
 | Field | Meaning | Limits |
 |---|---|---|
 | `id` | `?stage=ID`, name in the memory | small letters, digits, `-`; never changes |
-| `texts.name` | on the yellow signs and in the title: "Walim". The player sees only this name, never the id | up to 12 letters; the sign is as long as the name |
+| `texts.name` | on the yellow signs and in the title: "Trollvei 84". The player sees only this name, never the id | up to 12 letters; the sign is as long as the name |
 | `texts.title` | "Special stage", in Polish "Odcinek specjalny": `tr('Special stage', 'Odcinek specjalny')`, see [ui.md](ui.md#language) | |
 | `texts.surface` | "Wet tarmac", "Gravel", "Packed snow", in both languages like the title: on its card, below the title and in the line "Road" of the entry form. With `?ground=` the form names that ground instead | short |
 | `ground` | what the road is made of; look, grip, sound and what falls from the sky follow from it, see [grounds.md](grounds.md) | `tarmac`, `dry`, `gravel`, `mud`, `snow` |

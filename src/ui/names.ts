@@ -4,9 +4,9 @@ import { STAGE } from '../content/stages';
 import { tr } from '../content/lang';
 
 const T = STAGE.texts, small = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-/** "Walim" */
+/** "Trollvei 84" */
 export const NAME = T.name;
-/** "Walim, special stage" */
+/** "Trollvei 84, special stage" */
 export const FULL = `${NAME}, ${small(T.title)}`;
 /** "Special stage, wet tarmac"; the same for two cars */
 export const ABOUT = `${T.title}, ${small(T.surface)}`, ABOUT_TWO = `${ABOUT}, ${tr('widened for two cars', 'poszerzony na dwa auta')}`;

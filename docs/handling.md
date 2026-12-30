@@ -23,7 +23,7 @@ Three rounds. The first one made slides possible, the second one gave more grip 
 
 ### Third round: grip on gravel and snow
 
-A player said again: too easy to fly off the road. On Walim that was no longer so, but the second round had left gravel and snow as they were. Measured on the road of each stage itself (`RALLY_STAGE=nordskog node test/feel.ts road=own n=24`), VARG, help .5, 24 people per line:
+A player said again: too easy to fly off the road. On Trollvei 84 that was no longer so, but the second round had left gravel and snow as they were. Measured on the road of each stage itself (`RALLY_STAGE=nordskog node test/feel.ts road=own n=24`), VARG, help .5, 24 people per line:
 
 | stage | people | middle time | resets | beside the road |
 |---|---|---|---|---|
