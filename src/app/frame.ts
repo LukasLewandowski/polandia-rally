@@ -39,6 +39,8 @@ const [HERO, OUTSIDE] = GROUND === 'snow' ? [wintry(HERO_, -.25), wintry(OUTSIDE
 const LOW_SUN: Readonly<FilmLook> = { ...FINAL, ev: OUTSIDE.ev, key: OUTSIDE.key, auto: OUTSIDE.auto, close: OUTSIDE.close }, RANGE = 4;
 /** In the car the same: driving into the second sun the exposure has to follow for more than 1.5 stops. The shots of the film stay as they are. */
 const INSIDE = { ...HERO, exposureRange: RANGE };
+/** The look knows where the windows are in the picture of the film; from the eyes of the driver they are somewhere else. */
+const EYES = { ...INSIDE, window: 0 };
 
 /** Smooth noise over the time, −1 … 1. */
 function drift(t: number, seed: number) { const i = Math.floor(t), f = t - i, u = f * f * f * (f * (f * 6 - 15) + 10), h = (k: number) => { let x = Math.imul(k ^ Math.imul(seed, 0x9E3779B1), 0x85EBCA6B); x = Math.imul(x ^ (x >>> 13), 0xC2B2AE35); return ((x ^ (x >>> 16)) >>> 0) / 2147483647.5 - 1; }; return h(i) * (1 - u) + h(i + 1) * u; }
@@ -59,7 +61,7 @@ export class RoadPlane {
 }
 
 /** What a picture needs from the game; `view` is that of src/game/cameras.ts. */
-export interface Moment { car: CarState; events: readonly CarEvent[]; weather: Weather; view: { mode: CameraMode; matrix: ArrayLike<number>; fov: number; inCar: ArrayLike<number> | null; car: ArrayLike<number>; cut: boolean; shot?: string }; damage?: DamageNow | null; /** the drive so far */ tape?: Past | null; /** car of the best run, and how clearly it may be seen */ ghost?: CarState | null; ghostShow?: number; rival?: Opponent | null }
+export interface Moment { car: CarState; events: readonly CarEvent[]; weather: Weather; view: { mode: CameraMode; matrix: ArrayLike<number>; fov: number; inCar: ArrayLike<number> | null; car: ArrayLike<number>; cut: boolean; shot?: string; eyes?: boolean }; damage?: DamageNow | null; /** the drive so far */ tape?: Past | null; /** car of the best run, and how clearly it may be seen */ ghost?: CarState | null; ghostShow?: number; rival?: Opponent | null }
 /** The car of the opponent in an online race; `cuts` counts how often it has been put somewhere else; quiet = nothing is known about it any more, so it is not heard. */
 export interface Opponent { car: CarState; events: readonly CarEvent[]; damage: DamageNow | null; show: number; cuts: number; quiet?: boolean; /** his drive so far, on the clock of the own one */ tape?: Past | null }
 /** Values that win over those of the stage (tests). */
@@ -85,7 +87,7 @@ export class FrameBuilder {
     // the cameras on the bonnet and at the wheel are fixed to the body too, but they see the car from outside
     const inside = i.cockpit = v.mode === 'cockpit' || (v.mode === 'trackside' && v.shot === 'cabin'); i.shutter = (inside || v.mode === 'bonnet' ? SHUTTER.inside : SHUTTER.outside) * (o.mb ?? st.motionBlur) * this.flow; i.lodScale = o.lod ?? lod * Math.min(1, Math.tan(v.fov * Math.PI / 360) / .649);     // a long lens brings far plants near: finer levels for them
     i.near = v.mode === 'chase' ? .9 : undefined;     // twigs that brush the lens are cut away; car and ground are never that near
-    i.state = c; i.events = g.events; i.damage = g.damage ?? null; i.past = g.tape ?? null; const b = st.ghost && !g.rival ? g.ghost : null, B = this.ghost; if (b) { bodyMatrix(B.car, b.x, b.y, b.z, b.yaw, b.pitch, b.roll); B.state = b; B.show = g.ghostShow ?? 1; } i.ghost = b ? B : null; i.cut = v.cut || inside !== this.inside; this.inside = inside; const r = i.rival = g.rival ? this.other(g.rival) : null; if (!r) this.cuts = -1; i.others = r?.damage && r.show > .3 ? [{ car: r.car, state: r.state, damage: r.damage, past: r.past }] : null; i.grain = o.grain ?? st.grain; i.look = inside ? INSIDE : late && i.sun > 0 ? mixLooks(OUTSIDE, LOW_SUN, i.sun, this.look) : OUTSIDE; return i;
+    i.state = c; i.events = g.events; i.damage = g.damage ?? null; i.past = g.tape ?? null; const b = st.ghost && !g.rival ? g.ghost : null, B = this.ghost; if (b) { bodyMatrix(B.car, b.x, b.y, b.z, b.yaw, b.pitch, b.roll); B.state = b; B.show = g.ghostShow ?? 1; } i.ghost = b ? B : null; i.cut = v.cut || inside !== this.inside; this.inside = inside; const r = i.rival = g.rival ? this.other(g.rival) : null; if (!r) this.cuts = -1; i.others = r?.damage && r.show > .3 ? [{ car: r.car, state: r.state, damage: r.damage, past: r.past }] : null; i.grain = o.grain ?? st.grain; i.eyes = inside && !!v.eyes; i.look = i.eyes ? EYES : inside ? INSIDE : late && i.sun > 0 ? mixLooks(OUTSIDE, LOW_SUN, i.sun, this.look) : OUTSIDE; return i;
   }
   private other(o: Opponent): RivalInput {
     const r = this.rival, c = o.car; bodyMatrix(r.car, c.x, c.y, c.z, c.yaw, c.pitch, c.roll); r.state = c; r.events = o.events; r.damage = o.damage; r.sd[0] = c.s; r.sd[1] = baked(c.d); r.show = o.show; r.past = o.tape ?? null; r.jumped = o.cuts !== this.cuts; this.cuts = o.cuts; return r;

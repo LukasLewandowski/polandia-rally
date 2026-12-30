@@ -122,7 +122,7 @@ Przydatne adresy:
 | Kamera, spojrzenie w tył | `C`, `V` | X, B |
 | Pauza, restart | `Esc`, `Enter` | Menu, View |
 
-Przeglądarka pamięta kamerę, więc następny odcinek zaczyna się z tą samą.
+Kamery to kolejno: zza ramienia kierowcy, z jego oczu, z maski i dwie zza auta. Przeglądarka pamięta kamerę, więc następny odcinek zaczyna się z tą samą.
 
 Kierownicę ustawia się w menu: **Sterowanie → Ustaw kierownicę**.
 

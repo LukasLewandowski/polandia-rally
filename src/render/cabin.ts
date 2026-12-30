@@ -21,6 +21,8 @@ import taaCode from './wgsl/cabin_taa.wgsl?raw';
 /** Rows of the picture (0 = top) in which bonnet, lamps and mirrors can be seen from the seat. */
 const BONNET = [0, .72];
 const SHADOW = 2048, MASK_W = 480, MASK_H = 270, SOLID: DrawKind[] = ['opaque', 'mirror', 'lamp', 'emissive', 'led', 'screen', 'cutout', 'visor'];
+/** What the driver does not see of himself, with the piece of the rim that is not drawn: his head and the cable of his helmet. */
+const OWN: Record<string, string[]> = Object.fromEntries(['hands_rim_free', 'hands_rim_held'].map(r => [r, [r, 'head_', 'lead_']]));
 const sub = (t: GPUTexture, m = 0) => t.createView({ baseMipLevel: m, mipLevelCount: 1 });
 
 export class CarLayer {
@@ -87,7 +89,7 @@ export class CarLayer {
   /** Pose of all moving parts and the uniforms. After R.main has been set for this frame. */
   prepare(i: FrameInput) {
     const R = this.R, q = R.gpu.queue, f = this.pose.data; this.resize(R.opt.width, R.opt.height); this.pose.prepare(i, this.options.screenGain, i.cockpit ? .8 * (.34 + .95 * R.ambient.openAt(i.car[12] + i.car[4] * 6, i.car[13] + i.car[5] * 6)) : 0); this.rival?.prepare();
-    const z = i.camera, w = i.car, to = Math.atan2(-(z[8] * w[0] + z[9] * w[1] + z[10] * w[2]), -(z[8] * w[4] + z[9] * w[5] + z[10] * w[6])); this.yaw = to; this.hullFits = to > CarLayer.AHEAD[0] && to < CarLayer.AHEAD[1]; const F = CarLayer.FILM, up = Math.asin(Math.max(-1, Math.min(1, -(z[8] * w[8] + z[9] * w[9] + z[10] * w[10])))) - F.up; this.around = Math.abs(to - F.yaw) > F.side || up < -F.down || up > F.above || i.tanY > F.open;
+    const z = i.camera, w = i.car, to = Math.atan2(-(z[8] * w[0] + z[9] * w[1] + z[10] * w[2]), -(z[8] * w[4] + z[9] * w[5] + z[10] * w[6])); this.yaw = to; this.hullFits = !i.eyes && to > CarLayer.AHEAD[0] && to < CarLayer.AHEAD[1]; const F = CarLayer.FILM, up = Math.asin(Math.max(-1, Math.min(1, -(z[8] * w[8] + z[9] * w[9] + z[10] * w[10])))) - F.up; this.around = !!i.eyes || Math.abs(to - F.yaw) > F.side || up < -F.down || up > F.above || i.tanY > F.open;
     if (i.cockpit) {
       const n = R.frame % 16 + 1, v = this.view.data, was = this.pose.eyeWas; v.set(i.camera, { tanX: i.tanX, tanY: i.tanY, near: .04 }, this.W, this.H, halton(n, 2) - .5, halton(n, 3) - .5, 0, 1); R.writeView(this.view.slot);
       const pc = this.prevCar, back = mat4.create(), rot = mat4.copy(mat4.create(), pc); rot[12] = rot[13] = rot[14] = 0; mat4.mul(back, rot, mat4.translation(mat4.create(), -was[0], -was[1], -was[2])); f.set(mat4.mul(back, this.prevProj, back), 40); q.writeBuffer(this.taaBuf, 0, new Float32Array([this.fresh || i.cut ? 1 : 0, 0, 0, 0])); this.fresh = false; mat4.copy(this.prevProj, v.still);
@@ -141,7 +143,7 @@ export class CarLayer {
     const y0 = Math.floor(this.H * BONNET[0]), y1 = Math.ceil(this.H * BONNET[1]), out = smooth(1, this.behindView, this.histOut, 'bonnet taa', [0, y0, this.W, y1 - y0]); enc.copyTextureToTexture({ texture: out, origin: [0, y0] }, { texture: this.behind, origin: [0, y0] }, [this.W, y1 - y0]);
     for (const f of R.over) f(enc, i, this.behind, this.depth); if (wet) { p = pass('wiper', this.behindView, 'load'); wet.outside(p); p.end(); }
     for (let m = 1; m < this.behind.mipLevelCount; m++) R.down(enc, this.behind, m); wet?.behind(enc, this.behindView, this.worldView.v, this.W, this.H);
-    p = pass('cabin', this.scene.createView(), 'clear', true); R.blitInto(p, this.behindView, off); this.car.draw(p, R.group, off, this.group, { sets: ['wheel', 'driver'], lod: 0, hero: false, kinds: SOLID, without: this.pose.rim }, fmt); this.car.draw(p, R.group, off, this.group, { sets: ['cabin'], lod: 0, hero: !this.around, kinds: SOLID }, fmt); wet?.glass(p, off, this.group, this.behindView, this.cubeView); this.car.draw(p, R.group, off, this.group, { sets: ['cabin', 'exterior'], lod: 0, hero: true, kinds: ['glass'], without: wet?.rain ? ['body_drops'] : undefined }, fmt); wet?.rain?.sides(p, fmt); p.end();
+    p = pass('cabin', this.scene.createView(), 'clear', true); R.blitInto(p, this.behindView, off); this.car.draw(p, R.group, off, this.group, { sets: ['wheel', 'driver'], lod: 0, hero: false, kinds: SOLID, without: i.eyes ? OWN[this.pose.rim[0]] : this.pose.rim }, fmt); this.car.draw(p, R.group, off, this.group, { sets: ['cabin'], lod: 0, hero: !this.around, kinds: SOLID }, fmt); wet?.glass(p, off, this.group, this.behindView, this.cubeView); this.car.draw(p, R.group, off, this.group, { sets: ['cabin', 'exterior'], lod: 0, hero: true, kinds: ['glass'], without: wet?.rain ? ['body_drops'] : undefined }, fmt); wet?.rain?.sides(p, fmt); p.end();
     const seen = smooth(0, this.scene.createView(), this.hist, 'cabin taa'); return this.blur.encode(enc, seen, this.move, this.depth, this.sharp, MotionBlur.open(i), this.view.slot);
   }
 }

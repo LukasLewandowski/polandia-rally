@@ -66,7 +66,7 @@ When the cars cannot touch, he fades where one would drive into the other, and a
 
 ## The chosen camera
 
-`C` goes from the cockpit to the bonnet, the chase camera and the chase camera from farther away. `game.seat` names the choice, `src/game/seat.ts` keeps it as `rally-one.camera` in `localStorage`, because every stage is a new page. The replay has its own choice, which is not kept. Pages for tests and pages with `cam=` neither read nor write it. `node test/seat.test.ts`.
+`C` goes from the cockpit to the eyes of the driver, the bonnet, the chase camera and the chase camera from farther away. `game.seat` names the choice, `src/game/seat.ts` keeps it as `rally-one.camera` in `localStorage`, because every stage is a new page. The replay has its own choice, which is not kept. Pages for tests and pages with `cam=` neither read nor write it. `node test/seat.test.ts`.
 
 ## Chase camera
 
