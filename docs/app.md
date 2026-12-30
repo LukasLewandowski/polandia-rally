@@ -98,4 +98,4 @@ One browser with WebGPU runs at a time on a computer, whoever comes later waits 
 * Outside, the colours go from the shot in the air to the last shot of the film with the second sun; the exposure follows the metered light on one curve, for up to 4 stops.
 * Runs of the computer and of tests never count: `game.counts = false`, nothing is read from or written to the best times.
 * A new part of the picture: a class with `load(loader)` and hooks into the renderer, one line in `PARTS`.
-* The world table, the race online and the step "follow the author" are hidden by `ONLINE` in `src/content/features.ts`. `test/ui.html` shows them, with `&alone` it hides them too.
+* `src/content/features.ts`: `WORLD` shows the world table, `ONLINE` hides the race online, the number of people and the step "follow the author". `test/ui.html` shows all of it, with `&release` what the game goes out with, with `&alone` nothing that needs a server.

@@ -142,7 +142,7 @@
 
 /* ---------------------------------------------------------------- pages */
 .ui::before { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity .3s; background: linear-gradient(90deg, rgba(8, 11, 10, .88), rgba(8, 11, 10, .62) 26%, rgba(8, 11, 10, 0) 60%); }
-.ui:is([data-page=menu], [data-page=cup], [data-page=pause], [data-page=settings], [data-page=controls], [data-page=besttimes], [data-page=credits], [data-page=finish], [data-page=entry], [data-page=online], [data-page=asked], [data-page=closed])::before { opacity: 1; }
+.ui:is([data-page=menu], [data-page=cup], [data-page=pause], [data-page=settings], [data-page=controls], [data-page=besttimes], [data-page=credits], [data-page=privacy], [data-page=finish], [data-page=entry], [data-page=online], [data-page=asked], [data-page=closed])::before { opacity: 1; }
 .page { position: absolute; pointer-events: auto; animation: page .16s ease-out both; }
 .page.under { display: none; }
 @keyframes page { from { opacity: 0; transform: translateX(-.1rem); } }
@@ -268,13 +268,13 @@
 /* logo of the network, on the entry form */
 .logo { width: .84em; height: .86em; fill: currentColor; flex: none; }
 /* what stands beside the list: the credits as a word behind the keys, full screen in the upper right corner */
-.ui :is(.tocredits, .tocoffee, .tolang, .full) { color: var(--dim); text-shadow: var(--shadow); }
-.ui :is(.tocredits, .tocoffee, .tolang) { padding: .07rem 0; font-size: .18rem; line-height: .2rem; white-space: nowrap; }
+.ui :is(.tocredits, .toprivacy, .tocoffee, .tolang, .full) { color: var(--dim); text-shadow: var(--shadow); }
+.ui :is(.tocredits, .toprivacy, .tocoffee, .tolang) { padding: .07rem 0; font-size: .18rem; line-height: .2rem; white-space: nowrap; }
 .ui :is(.tocoffee, .tolang) { display: inline-flex; align-items: center; gap: .07rem; cursor: pointer; text-decoration: none; }
 :is(.tocoffee, .tolang) svg { flex: none; width: .24rem; height: .24rem; margin-top: -.05rem; fill: none; stroke: var(--sign); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .ui .full { position: absolute; right: .62rem; top: .44rem; display: flex; align-items: center; gap: .16rem; padding: .06rem 0 .06rem .3rem; }
-.ui :is(.tocredits, .tocoffee, .tolang, .full):is(:hover, :focus) { color: var(--bone); }
-.tocredits:is(:hover, :focus), :is(.tocoffee, .tolang):is(:hover, :focus) span { text-decoration: underline; text-decoration-color: var(--sign); text-decoration-thickness: .02rem; text-underline-offset: .05rem; }
+.ui :is(.tocredits, .toprivacy, .tocoffee, .tolang, .full):is(:hover, :focus) { color: var(--bone); }
+:is(.tocredits, .toprivacy):is(:hover, :focus), :is(.tocoffee, .tolang):is(:hover, :focus) span { text-decoration: underline; text-decoration-color: var(--sign); text-decoration-thickness: .02rem; text-underline-offset: .05rem; }
 .full::before { content: ''; position: absolute; z-index: -1; right: -.62rem; top: -.44rem; width: 4.6rem; height: 1.9rem; pointer-events: none; background: radial-gradient(100% 100% at 100% 0, rgba(6, 9, 8, .62), rgba(6, 9, 8, .44) 40%, rgba(6, 9, 8, .14) 75%, rgba(6, 9, 8, 0)); }
 .full svg { width: .4rem; height: .4rem; fill: none; stroke: currentColor; stroke-width: 3.2; filter: drop-shadow(0 .01rem .05rem rgba(0, 0, 0, .65)); }
 .full:is(:hover, :focus) svg { color: var(--sign); }
@@ -317,6 +317,7 @@
 .back .hint:hover { color: var(--bone); }
 /* like the end of a film: who on the left, what on the right */
 .credits dl { display: grid; grid-template-columns: 2.6rem 1fr; column-gap: .4rem; row-gap: .3rem; margin: .16rem 0 .3rem; font-size: .28rem; line-height: 1.36; }
+.privacy dl { row-gap: .18rem; margin-bottom: .1rem; font-size: .24rem; line-height: 1.32; }
 .credits dt { text-align: right; color: var(--dim); }
 .credits dd { text-wrap: pretty; }
 .credits dd a { color: inherit; text-decoration: underline; text-decoration-color: var(--sign); text-decoration-thickness: .02rem; text-underline-offset: .05rem; }
@@ -793,7 +794,7 @@
 .narrow .closed.side { justify-content: flex-start; padding-top: 5.6rem; }
 .narrow .side > .hints { left: .76rem; bottom: .36rem; }
 .narrow .side > .hints > .hint { display: none; }
-.narrow :is(.tocredits, .tocoffee, .tolang) { font-size: .26rem; }
+.narrow :is(.tocredits, .toprivacy, .tocoffee, .tolang) { font-size: .26rem; }
 /* above, it would lie on the headline of a page */
 .narrow .talkcorner { top: auto; right: .5rem; bottom: 1.15rem; }
 .narrow .room .full { display: none; }

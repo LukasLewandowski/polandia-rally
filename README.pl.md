@@ -57,7 +57,8 @@ Co zmieniliśmy:
 * sześć nowych odcinków ułożonych z danych pierwszego: Stańczyki, Jakuszyce, Sto Zakrętów, Salmopol, Biebrza i Jura ([docs/stages.md](docs/stages.md));
 * interfejs jest po angielsku i po polsku, a odcinki mają polskie nazwy;
 * najlepszy czas, duch i rekord są osobne dla każdego odcinka i samochodu;
-* światowa tabela czasów, wyścig online i prośba o obserwowanie autora są ukryte (`src/content/features.ts`), a link do profilu autora zniknął z ekranu: grę i repozytorium oryginału podaje strona *Twórcy*. Czasy zostają na tym komputerze.
+* światowa tabela czasów ma osobną listę dla każdego odcinka i samochodu; *Twoje dane* w menu mówią, co jest zapisywane i jak to usunąć;
+* wyścig online i prośba o obserwowanie autora są ukryte (`src/content/features.ts`), a link do profilu autora zniknął z ekranu: grę i repozytorium oryginału podaje strona *Twórcy*.
 
 Poprzednia wersja gry, zbudowana na three.js, jest pod tagiem `v0-threejs`.
 
