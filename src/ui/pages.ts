@@ -67,6 +67,17 @@ const CREDITS: [string, string | (() => Node)][] = [[tr('The original', 'Orygina
   [tr('Everything else', 'Cała reszta'), tr('Car, driver, road, forest, rain and sound were drawn, modelled or computed for this game.', 'Auto, kierowca, droga, las, deszcz i dźwięk są narysowane, wymodelowane albo policzone dla tej gry.')], [tr('Not real', 'Zmyślone'), tr(`${MODEL.texts.name}, KESTREL, NORDLYS, HALDEN, ISBRE and FJELLRADIO are invented. So is the road of the stage: only the name ${STAGE.texts.name} is real.`, `${MODEL.texts.name}, KESTREL, NORDLYS, HALDEN, ISBRE i FJELLRADIO nie istnieją. Trasa odcinka też: prawdziwa jest tylko nazwa ${STAGE.texts.name}.`)]];
 export function creditsPage(): HTMLElement { const l = h('dl'); for (const [who, what] of CREDITS) l.append(h('dt', '', who), h('dd', '', typeof what === 'string' ? what : what())); return h('div', 'body', h('header', '', h('h2', '', tr('Credits', 'Twórcy'))), l); }
 
+// ------------------------------------------------------------------ what is stored, and how it goes away again
+const ISSUES = 'https://github.com/LukasLewandowski/rally-one/issues';
+/** world: only true with a table of the world */
+const PRIVACY: { who: string; what: string | (() => Node); world?: boolean }[] = [
+  { world: true, who: tr('World table', 'Tabela świata'), what: tr('Your best run goes there: name, day, times and data of the drive, with the keys and pedals you used. Everybody can see it. A random number of this browser goes along, hidden from others, so that you can remove the run.', 'Trafia tam Twój najlepszy przejazd: podpis, dzień, czasy i dane jazdy, razem z zapisem klawiszy i pedałów. Widzą go wszyscy. Ukryty losowy numer tej przeglądarki pozwala Ci go usunąć.') },
+  { world: true, who: tr('Remove it', 'Jak to usunąć'), what: () => h('span', '', tr('Menu, Driver, "Remove my times from the world table". Do it before you clear the data of the browser. Too late? ', 'Menu, Kierowca, „Usuń moje czasy z tabeli świata”. Zrób to przed czyszczeniem danych przeglądarki. Za późno? '), link(tr('Write to us', 'Napisz do nas'), ISSUES), '.') },
+  { who: tr('This browser', 'Ta przeglądarka'), what: tr('Name, settings, times and files of the game stay here until you clear the data of this page.', 'Podpis, ustawienia, czasy i pliki gry zostają tutaj, dopóki nie wyczyścisz danych tej strony.') },
+  { who: tr('Not here', 'Czego tu nie ma'), what: tr('Accounts, e-mail, advertising, tracking. The game sets no cookies.', 'Kont, e-maili, reklam i śledzenia. Gra nie zapisuje ciasteczek.') },
+  { world: true, who: tr('IP address', 'Adres IP'), what: tr('Cloudflare delivers the game and sees it, as every server does. We only keep a scrambled mark of it against spam, worthless after an hour.', 'Grę dostarcza Cloudflare i widzi go jak każdy serwer. My trzymamy tylko jego skrót przeciw spamowi, bezużyteczny po godzinie.') }];
+export function privacyPage(world: boolean): HTMLElement { const l = h('dl'); for (const q of PRIVACY) if (world || !q.world) l.append(h('dt', '', q.who), h('dd', '', typeof q.what === 'string' ? q.what : q.what())); return h('div', 'body', h('header', '', h('h2', '', tr('Your data', 'Twoje dane'))), l); }
+
 // ------------------------------------------------------------------ paper: the time card
 const head = (left: string, line: string | Node, right: Node) => h('header', '', h('div', '', h('h2', '', left), p('', line)), right);
 /** Something that was stamped or written on the form; n = number of the row, so that the ink is worn differently everywhere. */

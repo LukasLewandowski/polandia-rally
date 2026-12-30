@@ -7,6 +7,7 @@
  *   DELETE api/scores  { id }              all runs of this browser
  */
 import { STAGE } from '../../src/content/stages.ts';
+import { BOARDS } from '../../src/net/boards.ts';
 import { MAX_BODY, TOP, checkPost, checkTimes, cut, tagOf, type Board, type Line, type Post } from '../../src/net/rules.ts';
 import { read } from '../../src/game/record.ts';
 import { MAKE } from '../../src/net/table.ts';
@@ -34,7 +35,9 @@ async function load(db: Database, board: number): Promise<Board & { at: number }
   return { board, n: hist.reduce((k, b) => k + b[1], 0), top: r ? JSON.parse(r.top).map((l: any[]): Line => ({ tag: l[0], name: l[1], time: l[2], splits: [l[3], l[4], l[5]], pen: l[6], top: l[7], gear: l[8], help: l[9], day: l[10], ok: !!l[11] })) : [], hist, at: r?.at ?? 0 };
 }
 const show = ({ board, n, top, hist }: Board, more: Record<string, string> = {}) => answer({ board, n, top, hist }, 200, more);
-const number = (s: string | null) => s !== null && /^\d{1,5}$/.test(s) && Number(s) < 65536 ? Number(s) : null;
+/** Only tables of this version of the game (tools/boards.ts): a page that is still open from before a change of the physics is refused, too. */
+const exists = (board: number) => BOARDS.some(b => b[0] === board);
+const number = (s: string | null) => s !== null && /^\d{1,5}$/.test(s) && exists(Number(s)) ? Number(s) : null;
 
 async function get(request: Request, db: Database): Promise<Response> {
   const q = new URL(request.url).searchParams, board = number(q.get('board')), tag = q.get('record'); if (board === null) return refuse('board'); const cache = (globalThis as any).caches?.default, hit = await cache?.match(request); if (hit) return hit;
@@ -46,7 +49,7 @@ async function get(request: Request, db: Database): Promise<Response> {
 async function body(request: Request): Promise<any> { if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY) return null; const t = await request.text(); if (t.length > MAX_BODY) return null; try { return JSON.parse(t); } catch { return null; } }
 
 async function post(request: Request, env: Env): Promise<Response> {
-  const o = await body(request); if (!o) return refuse('body'); const c = checkPost(o); if ('error' in c) return refuse(c.error); let run = c.run; const db = env.DB, r = read(run.record), now = Date.now();
+  const o = await body(request); if (!o) return refuse('body'); const c = checkPost(o); if ('error' in c) return refuse(c.error); if (!exists(c.run.board)) return refuse('board'); let run = c.run; const db = env.DB, r = read(run.record), now = Date.now();
   // the record must belong to the run: same physics, as long as the time says (it ends with the picture in which the car crosses the line, not more than an eighth of a second later), and every key for "back to the road" cost five seconds
   const steps = r ? r.steps - r.countdown : 0, drive = (run.time / 1000 - run.pen) * 480; if (!r || r.physics !== run.board || steps - drive < -2 || steps - drive > 60 || r.changes.filter(x => x.back).length * 5 > run.pen) return refuse('record');
   if (!await allowed(request, env, now)) return refuse('too many', 429); let ok = false; if (env.CHECK === '1') { const again = await drive_(run, request, env); if (!again) return refuse('not driven'); ok = again !== run; run = again; }

@@ -57,7 +57,8 @@ What we changed:
 * six new stages put together from the data of the first one: Stańczyki, Jakuszyce, Sto Zakrętów, Salmopol, Biebrza and Jura ([docs/stages.md](docs/stages.md));
 * the interface is in English and Polish, and the stages have Polish names;
 * best time, ghost and record are separate for every stage and car;
-* the world table of times, the online race and the request to follow the author are hidden (`src/content/features.ts`), and the link to the author's profile is gone from the screen: the *Credits* page names the original game and its repository. Times stay on your computer.
+* the world table of times has a list for every stage with each car; *Your data* in the menu says what is stored and how to remove it;
+* the online race and the request to follow the author are hidden (`src/content/features.ts`), and the link to the author's profile is gone from the screen: the *Credits* page names the original game and its repository.
 
 The previous version of the game, built on three.js, is under the tag `v0-threejs`.
 

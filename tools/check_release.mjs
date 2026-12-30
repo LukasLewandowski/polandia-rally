@@ -39,6 +39,8 @@ const RULES = [
 ];
 /** Names of this computer and the words of the local list. */
 const WORDS = []; const word = (w, what) => { w = w.trim(); if (w) WORDS.push({ w, what, low: w.toLowerCase() }); };
+/** The address of the public repository stands in the licence and in the game. Its owner may be called like the user of this computer; only this whole address is fine, the name alone is not. */
+const HOME = 'github.com/lukaslewandowski/rally-one'; const atHome = (low, i, n) => { const a = low.lastIndexOf(HOME, i); return a >= 0 && i + n <= a + HOME.length && !/[\w-]/.test(low[a + HOME.length] ?? ''); };
 const list = opt.words ? path.resolve(opt.words) : [path.join(root, '.release-private'), path.join(home, '.release-private')].find(f => fs.existsSync(f)) ?? '';
 if (opt.words && !fs.existsSync(list)) { console.error('no such file:', list); process.exit(2); }
 { const me = os.userInfo().username, pc = os.hostname().replace(/\.(local|lan|home)$/, ''); if (me.length > 3 && !nobody.test(me)) word(me, 'name of the user'); if (pc.length > 5 && /[-\d]/.test(pc)) word(pc, 'name of this computer'); }
@@ -60,7 +62,7 @@ function text(s, file, where = '', lines = true) {
   seen.texts++; const starts = []; const line = i => { if (!lines) return where; if (!starts.length) { starts.push(0); for (let k = s.indexOf('\n'); k >= 0; k = s.indexOf('\n', k + 1)) starts.push(k + 1); } let a = 0, b = starts.length; while (b - a > 1) { const m = (a + b) >> 1; if (starts[m] <= i) a = m; else b = m; } return `${where}${where ? ' ' : ''}line ${a + 1}`; };
   const accepted = i => { const a = s.lastIndexOf('\n', i) + 1, b = s.indexOf('\n', i); return b - a < 4000 && s.slice(a, b < 0 ? undefined : b).includes('check_release: ok'); };
   for (const r of RULES) { if (r.only) continue; r.re.lastIndex = 0; for (let m; (m = r.re.exec(s));) { if (!m[0]) { r.re.lastIndex++; continue; } if (r.ok?.(m) || accepted(m.index)) continue; find(r.what, file, line(m.index), around(s, m.index, m[0].length, r.hide)); } }
-  const low = s.toLowerCase(); for (const w of WORDS) for (let i = low.indexOf(w.low); i >= 0; i = low.indexOf(w.low, i + w.low.length)) if (!accepted(i)) find(w.what, file, line(i), around(s, i, w.w.length));
+  const low = s.toLowerCase(); for (const w of WORDS) for (let i = low.indexOf(w.low); i >= 0; i = low.indexOf(w.low, i + w.low.length)) if (!accepted(i) && !atHome(low, i, w.low.length)) find(w.what, file, line(i), around(s, i, w.w.length));
   if (opt.list) for (const m of s.matchAll(/\bhttps?:\/\/([\w.-]+)/g)) (hosts.get(m[1]) ?? hosts.set(m[1], new Set()).get(m[1])).add(file);
 }
 

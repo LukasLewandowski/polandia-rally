@@ -18,13 +18,13 @@ import './ui.css';
 import type { HudState, Phase, Settings } from '../types';
 import { isHandheld } from './device';
 import { Flag, Txt, h } from './dom';
-import { ONLINE } from '../content/features';
+import { ONLINE, WORLD } from '../content/features';
 import { loadDriver, saveDriver, type Driver } from './driver';
 import { EntryForm } from './entry';
 import { clock, distance } from './format';
 import { Hud } from './hud';
 import { StageMap } from './map';
-import { card, controlsPage, creditsPage, fatalPage, loadPage, slowGpuNote, type LoadPage } from './pages';
+import { card, controlsPage, creditsPage, fatalPage, loadPage, privacyPage, slowGpuNote, type LoadPage } from './pages';
 import { supportLink } from './support';
 import { languageButton } from './language';
 import { PickPage } from './pickpage';
@@ -51,7 +51,7 @@ import { LOCALE, tr } from '../content/lang';
 
 export interface UIEvents { start(): void; restart(): void; resume(): void; menu(): void; replay(): void; settings(s: Settings): void; fullscreen(): void; /** another stage or car: another page, which starts by itself; cup = as the next stage of the championship */ choose(stage: Stage, car: CarModel, cup?: boolean): void; /** a room for an online race, with contact between the cars or without */ friend?(contact: Contact): void }
 /** test: nobody plays. The entry form stays away, no time is kept. Missing = the browser decides: one without a window or steered by a program belongs to a test. */
-export interface UIOptions { test?: boolean; /** somebody has chosen stage and car on the page before and wants to drive now: the first start asks for the name at once instead of showing the menu */ go?: boolean; /** with go: this start is the next stage of the championship */ cup?: boolean; /** table of the world, only for tests of the interface */ table?: Table; /** this page is an online race: a room instead of the menu */ race?: RaceDesk | null; /** the search for an opponent whom nobody knows, missing = only friends can meet */ seek?: Seeker | null; /** the voice chat with the other one, missing = there is none */ voice?: VoiceDesk | null }
+export interface UIOptions { test?: boolean; /** somebody has chosen stage and car on the page before and wants to drive now: the first start asks for the name at once instead of showing the menu */ go?: boolean; /** with go: this start is the next stage of the championship */ cup?: boolean; /** table of the world, only for tests of the interface; null = there is none */ table?: Table | null; /** only for tests: with or without the race and the people */ online?: boolean; /** this page is an online race: a room instead of the menu */ race?: RaceDesk | null; /** the search for an opponent whom nobody knows, missing = only friends can meet */ seek?: Seeker | null; /** the voice chat with the other one, missing = there is none */ voice?: VoiceDesk | null }
 /** pad = the button of a gamepad, not a key */
 interface Page { update?(): void; /** with every picture */ live?(s: HudState): void; name: string; el: HTMLElement; nav(n: Nav, pad?: boolean): boolean; open(): void }
 
@@ -71,7 +71,7 @@ export class UI {
   private count = { online: 0, looking: 0 }; private online: Online | null = null;
   private hud = new Hud(); private load: LoadPage; private pages: Page[] = []; private s: Settings; private phase: Phase | '' = ''; private isReady = false; private dead = false; private map: StageMap | null = null; private raf = 0;
   private gpu: string | null = null; private entry: Entry | null = null;                              // name of a slow graphics card; the last run, as it stands in the list of best times
-  private mine = new Set<string>(); private held = new Set<Nav>(); private repeatAt = 0; private guard = 0; private moved = 0; private cursor = true; private due = 0; private driver: Driver = loadDriver(); private test: boolean; /** what needs a server is shown (src/content/features.ts) */ private net: boolean; private scores: Scores; private world: Promise<unknown> | null = null;
+  private mine = new Set<string>(); private held = new Set<Nav>(); private repeatAt = 0; private guard = 0; private moved = 0; private cursor = true; private due = 0; private driver: Driver = loadDriver(); private test: boolean; /** what needs a server of its own is shown; there is a table of the world (src/content/features.ts) */ private net: boolean; private scored: boolean; private scores: Scores; private world: Promise<unknown> | null = null;
   private race: RaceDesk | null; private seek: Seeker | null; /** the other one on the loading screen of a race */ private mate: Arrival | null; /** the server has rooms for a race */ private rooms = false; private go: boolean; private isHeld = false; private last: HudState | null = null;
   /** contact between the cars, as it was chosen last on this computer */ private touch: Contact = loadContact(); /** talking to the other one */ private voice: VoiceDesk | null;
   /** Number of the physics and the stage, fingerprint() of src/game/record.ts: which table of the world belongs to this game. Asked for when the table is needed for the first time. */
@@ -80,7 +80,7 @@ export class UI {
   /** the championship, while one of its stages is driven here; null = a drive that does not count for it */ private cup: Cup | null = null;
 
   constructor(readonly root: HTMLElement, settings: Settings, private on: UIEvents, o: UIOptions = {}) {
-    this.test = o.test ?? robot(); this.go = !!o.go; if (o.go && o.cup) this.cup = this.fits(loadCup()); this.race = o.race ?? null; this.net = ONLINE || !!o.table || !!o.race; this.seek = this.race?.seek ?? o.seek ?? null; this.voice = this.hud.voice = o.voice ?? null; this.race?.called(this.driver.name); this.mate = this.race && new Arrival(this.race); this.load = loadPage(this.mate); this.scores = new Scores(o.table ?? server); this.s = { ...settings }; if (isHandheld()) this.el.dataset.input = 'touch'; this.el.append(this.hud.el, this.load.el); root.append(this.el); this.apply(); this.show('loading'); if (!this.test && this.net) this.online = new Online((n, race, looking) => { this.people(n ?? 0, looking); if (race) this.friends(); });
+    this.test = o.test ?? robot(); this.go = !!o.go; if (o.go && o.cup) this.cup = this.fits(loadCup()); this.race = o.race ?? null; this.net = o.online ?? (ONLINE || !!o.table || !!o.race); this.scored = o.table !== null && (WORLD || this.net); this.seek = this.race?.seek ?? o.seek ?? null; this.voice = this.hud.voice = o.voice ?? null; this.race?.called(this.driver.name); this.mate = this.race && new Arrival(this.race); this.load = loadPage(this.mate); this.scores = new Scores(o.table ?? server); this.s = { ...settings }; if (isHandheld()) this.el.dataset.input = 'touch'; this.el.append(this.hud.el, this.load.el); root.append(this.el); this.apply(); this.show('loading'); if (!this.test && this.net) this.online = new Online((n, race, looking) => { this.people(n ?? 0, looking); if (race) this.friends(); });
     this.resize(); addEventListener('resize', this.resize); addEventListener('keydown', this.keydown, true); addEventListener('keyup', this.keyup, true); addEventListener('pointermove', this.pointer, true); addEventListener('gamepadconnected', this.plugged); document.addEventListener('fullscreenchange', this.whole); if (this.race) { if (!this.test) tune(); addEventListener('pointerdown', tune, true); addEventListener('keydown', tune, true); }
     const tick = () => { this.raf = this.isReady ? 0 : requestAnimationFrame(tick); this.load.tick(); if (this.race && !this.dead) { this.station(); for (const q of this.pages) q.live?.(this.last!); this.pad(); } }; tick();
   }
@@ -178,8 +178,8 @@ export class UI {
     const people = this.crowd(), list: List = new List([
       { label: tr('Start stage', 'Start'), note: this.way, run: () => this.start() }, this.other(() => this.start(), `${STAGE.texts.name}, ${MODEL.texts.name}`), ...(this.rooms ? [this.toRace] : []), this.cupItem(),
       { label: tr('Best times', 'Najlepsze czasy'), note: s.best ? clock(s.best, 2, true) : '', run: () => this.open(this.timesPage()) }, { label: tr('Driver', 'Kierowca'), note: ' ', run: () => this.open(this.entryPage(!this.test && !this.driver.entered)) },
-      { label: tr('Settings', 'Ustawienia'), run: () => this.open(this.settingsPage()) }, { label: tr('Controls', 'Sterowanie'), run: () => this.open(this.controls()) }], 640), credits = h('button', 'tocredits', tr('Credits', 'Twórcy')), coffee = supportLink(), other = languageButton(), k = list.items.findIndex(q => q.label === at); if (k > 0) list.select(k, false); credits.type = 'button'; credits.addEventListener('mousedown', e => e.preventDefault()); credits.addEventListener('click', () => this.open(this.plain('credits plate', creditsPage())));
-    const page = this.side('menu', h('header', '', h('h1', '', NAME), h('p', '', ABOUT), h('p', 'touch', tr('Driving needs a keyboard or a gamepad.', 'Do jazdy potrzebna jest klawiatura albo pad.')), people.el), list, () => {}, [this.gpu ? slowGpuNote(this.gpu) : null], [credits, coffee, other, ...this.full()]), open = page.open; page.el.querySelector('.hints')!.append(credits, coffee, other);
+      { label: tr('Settings', 'Ustawienia'), run: () => this.open(this.settingsPage()) }, { label: tr('Controls', 'Sterowanie'), run: () => this.open(this.controls()) }], 640), credits = h('button', 'tocredits', tr('Credits', 'Twórcy')), data = h('button', 'toprivacy', tr('Your data', 'Twoje dane')), coffee = supportLink(), other = languageButton(), k = list.items.findIndex(q => q.label === at); if (k > 0) list.select(k, false); credits.type = 'button'; credits.addEventListener('mousedown', e => e.preventDefault()); credits.addEventListener('click', () => this.open(this.plain('credits plate', creditsPage()))); data.type = 'button'; data.addEventListener('mousedown', e => e.preventDefault()); data.addEventListener('click', () => this.open(this.plain('privacy credits plate', privacyPage(this.scored))));
+    const page = this.side('menu', h('header', '', h('h1', '', NAME), h('p', '', ABOUT), h('p', 'touch', tr('Driving needs a keyboard or a gamepad.', 'Do jazdy potrzebna jest klawiatura albo pad.')), people.el), list, () => {}, [this.gpu ? slowGpuNote(this.gpu) : null], [credits, data, coffee, other, ...this.full()]), open = page.open; page.el.querySelector('.hints')!.append(credits, data, coffee, other);
     page.open = () => { list.note(list.items.findIndex(q => q.label === tr('Driver', 'Kierowca')), this.driver.entered ? this.driver.name : ''); open(); }; page.live = () => { people.live(); if (this.rooms) list.note(list.items.indexOf(this.toRace), this.racers); }; page.live(s); return page;
   }
   // ---- somebody to race against: who shall it be, the search, the question when somebody was found in the middle of something else
@@ -247,20 +247,20 @@ export class UI {
       talk?.live(); c.update(); const [x, y] = c.words(), is = ask.update(this.driver.name); if (x !== said) { said = x; a.style.fontSize = ''; fitted(a, x, .86, this.el.classList.contains('narrow') ? 6.2 : 8.2, .4); } title.set(x); text.set(y); if (is !== was) { if (is === 'wants' || is === 'new') this.bell(); was = is; } if (ask.changed === 'he' || ask.talks) this.bell(); if (list.set(items()) && v.me === me) this.guard = performance.now() + 500; me = v.me; }; page.live(s); return page;
   }
 
-  private timesPage(mark: Entry | null = null): Page { this.table(); return new TimesPage({ map: this.map, units: this.s.units, mark, driver: this.driver, scores: this.net ? this.scores : null, back: this.backHint(), close: () => this.close() }); }
+  private timesPage(mark: Entry | null = null): Page { this.table(); return new TimesPage({ map: this.map, units: this.s.units, mark, driver: this.driver, scores: this.scored ? this.scores : null, back: this.backHint(), close: () => this.close() }); }
   private table() { if (this.scores.board < 0 && this.board) this.scores.board = this.board(); }
   private get way() { const m = this.map; return m ? distance(m.finish - m.start, this.s.units) : ''; }
   /** first = in front of the first start, else somebody only changes the name */
   private entryPage(first: boolean, then?: () => void, text?: string): Page {
     if (first) this.guard = performance.now() + 500;                                                    // a second, impatient Enter must not open the page of the author
-    return new EntryForm(this.driver, first, [[tr('Car', 'Auto'), MODEL.texts.name], [tr('Stage', 'Odcinek'), this.way || STAGE.texts.name], [tr('Road', 'Droga'), surfaceOf(GROUND, STAGE)]], { text: text ?? (this.race ? tr('Ready', 'Gotowe') : undefined), save: name => { this.driver = { ...this.driver, name, entered: true }; if (!this.test) saveDriver(this.driver); this.race?.called(name); }, go: () => { if (then) { this.close(); then(); return; } if (first && !this.race) { this.on.start(); return; } this.close(); if (first) this.race!.ready(true); }, back: () => this.close() }, this.el.dataset.input !== 'touch', this.net, this.net && this.scores.any ? () => this.scores.remove(this.driver.id) : undefined);
+    return new EntryForm(this.driver, first, [[tr('Car', 'Auto'), MODEL.texts.name], [tr('Stage', 'Odcinek'), this.way || STAGE.texts.name], [tr('Road', 'Droga'), surfaceOf(GROUND, STAGE)]], { text: text ?? (this.race ? tr('Ready', 'Gotowe') : undefined), save: name => { this.driver = { ...this.driver, name, entered: true }; if (!this.test) saveDriver(this.driver); this.race?.called(name); }, go: () => { if (then) { this.close(); then(); return; } if (first && !this.race) { this.on.start(); return; } this.close(); if (first) this.race!.ready(true); }, back: () => this.close() }, this.el.dataset.input !== 'touch', this.net, this.scored, this.scored && this.scores.any ? () => this.scores.remove(this.driver.id) : undefined);
   }
   private pausePage(s: HudState): Page {
     const people = this.crowd(), items = (): Item[] => { const v = this.seek?.view, on = !!v && seeks(v); return [{ label: tr('Continue', 'Jedź dalej'), run: () => this.on.resume() }, ...(this.cup ? [] : [{ label: tr('Restart stage', 'Zacznij od nowa'), run: () => this.on.restart() }]), ...(on ? [{ label: tr('Stop looking', 'Przestań szukać'), note: waited(v.time), run: () => this.seek!.stop() }] : []), { label: tr('Settings', 'Ustawienia'), run: () => this.open(this.settingsPage()) }, { label: tr('Controls', 'Sterowanie'), run: () => this.open(this.controls()) }, { label: tr('Leave stage', 'Wyjdź do menu'), run: () => { if (this.cup) this.open(this.surePage(tr('Leave this stage?', 'Zostawić ten odcinek?'), tr(`It counts as not finished: ${MISSED_TEXT}. You cannot drive it again in this championship.`, `Będzie nieukończony: ${MISSED_TEXT}. W tych mistrzostwach nie da się go powtórzyć.`), tr('Leave stage', 'Wyjdź do menu'), () => this.on.menu())); else this.on.menu(); } }]; }, list = new List(items());
     const page = this.side('pause', h('header', '', h('h1', '', tr('Paused', 'Pauza')), h('p', '', tr(`${clock(s.time, 1, true)}, ${distance(s.toGo, this.s.units)} to go`, `${clock(s.time, 1, true)}, do mety ${distance(s.toGo, this.s.units)}`)), people.el), list, () => this.on.resume(), [this.gpu ? slowGpuNote(this.gpu) : null]); page.live = () => { people.live(); list.set(items()); }; page.live(s); return page;
   }
   /** The run goes to the table of the world while the instruments still stand, so that the place is there with the time card. Runs of the computer and of tests stay here. */
-  private send(s: HudState) { const r = s.result; this.world = null; if (!this.net || !r || r.driver === 'computer' || this.test || this.race) return; this.table(); this.world = this.scores.send(r, this.driver.id, this.driver.name, this.s.gearbox, this.s.steeringHelp); }
+  private send(s: HudState) { const r = s.result; this.world = null; if (!this.scored || !r || r.driver === 'computer' || this.test || this.race) return; this.table(); this.world = this.scores.send(r, this.driver.id, this.driver.name, this.s.gearbox, this.s.steeringHelp); }
   /** The time card of this run was open before: somebody comes back from the replay. */
   private known(s: HudState) { const r = s.result, e = this.entry; return !!r && !!e && r.time === e.time && r.topSpeed === e.topSpeed; }
   private finish(s: HudState) {
@@ -295,7 +295,7 @@ export class UI {
       wheel.onclick = () => this.open(wheelPage(() => this.close(), this.net));
       footer.append(wheel);
     }
-    const el = h('section', 'page ' + cls, longer(body), footer); el.tabIndex = -1; return { name: cls.split(' ')[0], el, open: () => el.focus({ preventScroll: true }), nav: n => { if (n === 'back' || n === 'ok') this.close(); return true; } };
+    const el = h('section', 'page ' + cls, longer(body), footer); el.tabIndex = -1; return { name: cls.split(' ')[0], el, open: () => el.focus({ preventScroll: true }), nav: n => { if (n === 'back' || n === 'ok') this.close(); else if (n === 'up' || n === 'down') body.scrollBy(0, (n === 'up' ? -.25 : .25) * body.clientHeight); return true; } };
   }
   private backHint() { const e = h('button', 'back', hint('Esc', tr('back', 'wstecz'), 'B')); e.type = 'button'; e.tabIndex = -1; e.addEventListener('click', () => this.close()); return e; }
 

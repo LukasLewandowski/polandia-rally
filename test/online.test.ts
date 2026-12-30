@@ -2,6 +2,7 @@
 // @ts-nocheck – runs in Node, and the project does without the types of Node
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import net from 'node:net';
 import { BEAT, GONE, Online } from '../src/net/online.ts';
+import { BOARDS } from '../src/net/boards.ts';
 import { Crowd } from '../tools/online.ts';
 
 let bad = 0; const test = (what: string, ok: boolean, more: unknown = '') => { if (!ok) bad++; console.log(ok ? 'ok   ' : 'WRONG', what, ok ? '' : more); }, root = path.join(import.meta.dirname, '..');
@@ -43,7 +44,7 @@ const id = (k: number) => k.toString(16).padStart(16, '0'), say = (k: number, mo
     await new Promise<void>((ok, no) => { child.stdout.once('data', () => ok()); child.once('exit', c => no(Error('the server has ended: ' + c))); setTimeout(() => no(Error('the server does not start')), 15e3).unref(); });
     const post = async (body: string, from = '1.1.1.1') => { const r = await fetch(url, { method: 'POST', body, headers: { 'CF-Connecting-IP': from } }); return { status: r.status, n: (await r.json()).n, cache: r.headers.get('cache-control') }; };
     const a = await post(say(1)), b = await post(say(2), '2.2.2.2'); test('server: counts', a.status === 200 && a.n === 1 && b.n === 2, [a, b]); test('server: no cache may keep the answer', a.cache === 'no-store', a.cache); test('server: looking does not count', (await (await fetch(url)).json()).n === 2 && (await (await fetch(url)).json()).n === 2);
-    test('server: goodbye', (await post(say(1, { gone: true }))).n === 1); test('server: nonsense', (await post('x')).status === 400); test('server: other methods', (await fetch(url, { method: 'DELETE' })).status === 405); test('server: the board of times is still there', (await fetch(url.replace('online', 'scores') + '?board=1')).status === 200);
+    test('server: goodbye', (await post(say(1, { gone: true }))).n === 1); test('server: nonsense', (await post('x')).status === 400); test('server: other methods', (await fetch(url, { method: 'DELETE' })).status === 405); test('server: the board of times is still there', (await fetch(url.replace('online', 'scores') + '?board=' + BOARDS[0][0])).status === 200);
   } catch (e) { test('server', false, e); } finally { const over = new Promise(r => child.once('exit', r)); child.kill(); await over; fs.rmSync(dir, { recursive: true, force: true }); }
 }
 console.log(bad ? `${bad} WRONG` : 'all fine'); process.exit(bad ? 1 : 0);
