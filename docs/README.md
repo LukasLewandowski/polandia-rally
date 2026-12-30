@@ -30,7 +30,7 @@ How to change something: [../CONTRIBUTING.md](../CONTRIBUTING.md). Where things 
 
 ## The film
 
-Before it was Rally One, `Trollvei 84` was first of all a film of 45 seconds: 14 shots, 1,344 frames in 1920 x 1080, modelled by about 100 Python scripts in Blender 5.2, rendered with Cycles, graded and set to sound by programs as well.
+Before it was Polandia Rally, `Trollvei 84` was first of all a film of 45 seconds: 14 shots, 1,344 frames in 1920 x 1080, modelled by about 100 Python scripts in Blender 5.2, rendered with Cycles, graded and set to sound by programs as well.
 It has [a repository of its own](https://github.com/matthewthedude/rallybench-film) with all scripts, the scenes (1.2 GB) and the finished film.
 
 You need it only to make the data of the game anew. `FILM_DIR` is that folder, with the scenes in `assets/`, the textures in `assets/tex/` and the results of its `tools/prep.py` in `sim/`.

@@ -1,9 +1,9 @@
-rally-one
-=========
+Polandia Rally
+==============
 Required Notice: Copyright (c) 2026 Lukas Lewandowski (https://github.com/LukasLewandowski/rally-one)
-Required Notice: rally-one is a modified version of RallyBench, copyright (c) 2026 @matthewabides (https://github.com/matthewthedude/rallybench)
+Required Notice: Polandia Rally (first named rally-one) is a modified version of RallyBench, copyright (c) 2026 @matthewabides (https://github.com/matthewthedude/rallybench)
 
-What rally-one adds and changes: PolyForm Noncommercial License 1.0.0, https://polyformproject.org/licenses/noncommercial/1.0.0
+What Polandia Rally adds and changes: PolyForm Noncommercial License 1.0.0, https://polyformproject.org/licenses/noncommercial/1.0.0
 What comes from RallyBench ("Trollvei 84 by @matthewabides", changed): code MIT, text at the end;
 models, textures, sound data, pictures CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 Scans of bark, stone, forest floor and the sky: Poly Haven, https://polyhaven.com, CC0. Thank you!

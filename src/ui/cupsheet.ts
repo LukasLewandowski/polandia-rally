@@ -17,7 +17,7 @@ export function cupSheet(cup: Cup | null, driver = ''): HTMLElement {
   row('total', tr('Total', 'Razem'), '', cup?.runs.length ? figures(clock(totalOf(cup), 2, true), stages.length + 1) : [], '');
   const best = cup ? bestCup(cup.car) : null, record = done && best !== null && totalOf(cup!) <= best;
   return h('div', 'paper card cupsheet', h('header', '', h('div', '', h('h2', '', tr('Championship', 'Mistrzostwa')), h('p', '', driver ? h('span', 'who', tr('Driver', 'Kierowca'), inked(h('bdi', '', driver), 3)) : '')), cup ? h('span', 'box', String(cup.car.livery.number)) : null), rows,
-    h('div', 'foot', h('div', '', h('small', '', tr('Car', 'Auto')), h('b', '', cup?.car.texts.name ?? '–')), h('div', '', h('small', '', tr('Best total', 'Najlepszy wynik')), h('b', '', best === null ? '–' : clock(best, 2, true)))), h('footer', '', 'Rally One'), record ? h('div', 'stamp', tr('Best total', 'Rekord')) : null);
+    h('div', 'foot', h('div', '', h('small', '', tr('Car', 'Auto')), h('b', '', cup?.car.texts.name ?? '–')), h('div', '', h('small', '', tr('Best total', 'Najlepszy wynik')), h('b', '', best === null ? '–' : clock(best, 2, true)))), h('footer', '', 'Polandia Rally'), record ? h('div', 'stamp', tr('Best total', 'Rekord')) : null);
 }
 /** What a car has reached, for the list in which it is chosen. */
 export const cupNote = (car: CarModel): string => { const t = bestCup(car); return t === null ? '' : clock(t, 2, true); };
