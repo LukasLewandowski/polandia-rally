@@ -22,6 +22,7 @@ import { STATE_SIZE, loadCar, newCarState, storeCar } from '../physics/state';
 import { fingerprint } from '../game/record';
 import { addressOf, sameChoice } from '../content/address';
 import { STAGE, type Stage } from '../content/stages';
+import { loadSeat, saveSeat } from '../game/seat';
 import { FINISH, START } from '../game/stage';
 import { UI, chosen, loadSettings, saveSettings } from '../ui';
 import { loadContact } from '../ui/contact';
@@ -183,6 +184,7 @@ export class App {
       this.pace.period = saved.period; this.preset(); this.pace.learn(saved.cost); this.choose(); this.preset();
       S.fit(this.settings.maxPixels, this.pace.size, this.pace.scale, performance.now());
     } else await loading.run(tr('Shaders', 'Shadery'), 2, () => this.warmUp(x => loading.part(tr('Shaders', 'Shadery'), x)));
+    if (p.ui && !p.test && !p.cam) { this.game.seat = loadSeat(); this.game.onseat = s => saveSeat(s); }
     this.screen = this.display();
     if (p.race !== null) this.meet();
     this.use(this.settings); if (saved) this.sound.hide(document.hidden);

@@ -64,6 +64,10 @@ The best run drives along as a car that one can look through. `game.ghost` is it
 On the page of an [online race](race.md) the opponent has all of this too: shade, light of his lamps, tracks, wheels in motion, glow in the mist. `src/render/two.ts` writes the functions of `outside_light.wgsl` a second time for the car of the opponent (`F.other…` instead of `F.car…`); under the old name stand the two together. The strip of the tracks holds the marks of eight wheels.
 When the cars cannot touch, he fades where one would drive into the other, and a camera that stands inside or right behind him sees through him.
 
+## The chosen camera
+
+`C` goes from the cockpit to the bonnet, the chase camera and the chase camera from farther away. `game.seat` names the choice, `src/game/seat.ts` keeps it as `rally-one.camera` in `localStorage`, because every stage is a new page. The replay has its own choice, which is not kept. Pages for tests and pages with `cam=` neither read nor write it. `node test/seat.test.ts`.
+
 ## Chase camera
 
 - Its place is always worked out from the car and the line of the road, never kept in the world. That is why the car cannot tremble in the picture, at any frame rate.

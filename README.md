@@ -122,6 +122,8 @@ Useful addresses:
 | Camera, look back | `C`, `V` | X, B |
 | Pause, restart | `Esc`, `Enter` | Menu, View |
 
+The browser remembers the camera, so the next stage starts with the same one.
+
 A steering wheel is set up in the menu: **Controls → Set up steering wheel**.
 
 ## Documentation

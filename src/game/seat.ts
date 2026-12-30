@@ -1,0 +1,10 @@
+/** The camera that the player drives with, kept in the browser: every stage is a page of its own, and the choice should not have to be made again. No page and no game in here: test/seat.test.ts. */
+export const SEATS = ['cockpit', 'bonnet', 'chase', 'far'] as const;
+/** 'far' = the chase camera from farther away */
+export type Seat = typeof SEATS[number];
+
+const KEY = 'rally-one.camera';
+type Store = Pick<Storage, 'getItem' | 'setItem'>;
+const browser = (): Store | null => { try { return typeof localStorage === 'object' ? localStorage : null; } catch { return null; } };
+export function loadSeat(at = browser()): Seat { try { const t = at?.getItem(KEY); return SEATS.find(s => s === t) ?? 'cockpit'; } catch { return 'cockpit'; } }
+export function saveSeat(s: Seat, at = browser()) { try { at?.setItem(KEY, s); } catch { /* private window */ } }
