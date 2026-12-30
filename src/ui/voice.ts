@@ -6,6 +6,7 @@ import { calibrated, isWheel, wheelProfile } from '../game/wheel';
 import type { Talk, Voice, VoiceDesk, VoiceView, Why } from '../net/voice';
 import { Flag, Txt, h, markup } from './dom';
 import { Switch, cap, hint, type Item } from './widgets';
+import { tr } from '../content/lang';
 
 // ------------------------------------------------------------------ drawings: straight lines and arcs, like the letters
 /** Part of a circle that opens to the right (1) or to the left (-1): sound on its way. */
@@ -31,9 +32,9 @@ const padded = (e: Element) => e.closest<HTMLElement>('.ui')?.dataset.input === 
 export const PADS = { talk: 'RS_press', mute: 'D-pad_up', hush: 'D-pad_down' };
 
 // ------------------------------------------------------------------ the switch
-const PLACES: readonly (readonly [Talk, string])[] = [['off', 'Off'], ['on', 'On'], ['hold', 'Hold']];
+const PLACES: readonly (readonly [Talk, string])[] = [['off', tr('Off', 'Nie')], ['on', tr('On', 'Tak')], ['hold', tr('Hold', 'Klawisz')]];
 /** What is wrong with the own microphone, in the line of an entry. */
-const SHORT: Record<Exclude<Why, ''>, string> = { asking: 'Your browser asks for the microphone', refused: 'Allow the microphone beside the address', system: 'This computer does not let the browser', again: 'Switch it on once more', none: 'No microphone found, you can only listen', busy: 'Another program uses the microphone', unable: 'This browser has no microphone here' };
+const SHORT: Record<Exclude<Why, ''>, string> = { asking: tr('Your browser asks for the microphone', 'Przeglądarka pyta o mikrofon'), refused: tr('Allow the microphone beside the address', 'Zezwól na mikrofon obok adresu strony'), system: tr('This computer does not let the browser', 'Komputer blokuje mikrofon przeglądarce'), again: tr('Switch it on once more', 'Włącz jeszcze raz'), none: tr('No microphone found, you can only listen', 'Brak mikrofonu, możesz tylko słuchać'), busy: tr('Another program uses the microphone', 'Mikrofonu używa inny program'), unable: tr('This browser has no microphone here', 'Ta przeglądarka nie daje tu mikrofonu') };
 
 /** The entry of a list with the switch at its end: Off, On, Hold T. */
 export class VoiceEntry {
@@ -41,25 +42,25 @@ export class VoiceEntry {
   constructor(private desk: VoiceDesk, private picked: (t: Talk) => void = () => {}) { this.way = new Switch(PLACES, t => this.pick(t)); this.el = this.way.el; this.el.lastElementChild!.replaceChildren(this.hold.node); this.live(); }
   private pick(t: Talk) { this.desk.pick(t); this.picked(t); this.live(); }
   /** note: with a line that says what the place means, for the page where a race is chosen */
-  item(note = false): Item { const v = this.desk.view, turn = (d: number, round = false) => this.pick(Switch.turned(PLACES, v.talk, d, round)); return { id: 'voice', label: 'Voice chat', ...(note ? { note: this.note } : {}), run: () => turn(1, true), turn: d => turn(d) }; }
-  private get note() { const v = this.desk.view; return v.why ? SHORT[v.why] : v.talk === 'on' ? 'Your friend hears you all the time' : v.talk === 'hold' ? `Your friend hears you while you hold ${v.key}` : 'Talk to each other while you race'; }
+  item(note = false): Item { const v = this.desk.view, turn = (d: number, round = false) => this.pick(Switch.turned(PLACES, v.talk, d, round)); return { id: 'voice', label: tr('Voice chat', 'Rozmowa'), ...(note ? { note: this.note } : {}), run: () => turn(1, true), turn: d => turn(d) }; }
+  private get note() { const v = this.desk.view; return v.why ? SHORT[v.why] : v.talk === 'on' ? tr('Your friend hears you all the time', 'Znajomy słyszy Cię cały czas') : v.talk === 'hold' ? tr(`Your friend hears you while you hold ${v.key}`, `Znajomy słyszy Cię, gdy trzymasz ${v.key}`) : tr('Talk to each other while you race', 'Rozmawiajcie podczas jazdy'); }
   /** Once per picture. */
-  live() { const v = this.desk.view; this.way.set(v.talk); this.hold.set('Hold ' + (padded(this.el) ? 'RS' : v.key)); }
+  live() { const v = this.desk.view; this.way.set(v.talk); this.hold.set(tr('Hold ', 'Klawisz ') + (padded(this.el) ? 'RS' : v.key)); }
 }
 
 // ------------------------------------------------------------------ the field on the paper
 type Words = [big: string, who: string, line: string];
 /** How things stand, in a headline and two short lines; '' = there is nothing to say. On the sheet after the race there is no place for the last line, so the first two have to say what is to be done. */
 function words(v: VoiceView, name: string, pad: boolean): Words {
-  const talk = pad ? 'Press the right stick' : `Hold ${v.key}`, mute = pad ? 'D-pad up' : 'M', hush = pad ? 'D-pad down' : 'N', lacks = v.why === 'none' ? 'No microphone was found' : v.why === 'busy' ? 'Another program uses the microphone' : '';
-  if (v.why === 'asking') return ['Allow the microphone', 'Your browser is asking for it', 'It opens only when both want to talk'];
-  if (v.why === 'refused') return ['Microphone not allowed', 'Allow it beside the address of the page', 'and switch voice chat on again']; if (v.why === 'system') return ['Microphone not allowed', 'The computer keeps it from the browser', 'Look at its privacy settings']; if (v.why === 'unable') return ['No voice chat here', 'This browser has no microphone for a page', ''];
-  if (v.talk === 'off') return v.why === 'again' ? ['Voice chat was on', 'Switch it on once more', 'The page was loaded again'] : v.his !== 'off' ? ['Talk to each other?', `${name} has it on. Switch it on, too`, 'Your microphone opens only then'] : ['', '', ''];
-  if (!v.there) return ['Voice chat is on', 'It begins when both have it on', lacks || 'Until then your microphone is closed']; if (v.his === 'off') return ['Voice chat is on', `${name} has it switched off`, lacks || 'Your microphone is still closed'];
-  if (v.way === 'server') return ['No direct connection', 'Voice chat needs one, the race does not', 'Your microphone is closed']; if (v.way === 'same') return ['No voice chat', 'Both pages are open in the same browser', 'Your microphone is closed'];
-  if (lacks) return ['You can only listen', lacks, v.why === 'none' ? 'Plug one in and switch it on again' : 'Close it there and switch it on again']; if (!v.live) return ['Voice chat is on', 'Connecting you with each other', 'Your microphone is still closed'];
-  const open = v.talk === 'hold' ? `${talk} to talk` : `Your microphone is open, ${mute} mutes it`, silent = v.hush ? `You have muted ${name}, ${hush} to listen` : v.his === 'mute' ? `${name} is muted right now` : v.his === 'dumb' ? `${name} has no microphone` : '', safe = 'Only you two hear it, nothing is recorded';
-  return v.mute ? ['You are muted', pad ? 'D-pad up to talk again' : 'Press M to talk again', silent || safe] : silent ? ['You can be heard', silent, open] : ['You hear each other', open, safe];
+  const talk = pad ? tr('Press the right stick', 'Wciśnij prawą gałkę') : tr(`Hold ${v.key}`, `Trzymaj ${v.key}`), mute = pad ? tr('D-pad up', 'Krzyżak w górę') : 'M', hush = pad ? tr('D-pad down', 'Krzyżak w dół') : 'N', lacks = v.why === 'none' ? tr('No microphone was found', 'Nie znaleziono mikrofonu') : v.why === 'busy' ? tr('Another program uses the microphone', 'Mikrofonu używa inny program') : '';
+  if (v.why === 'asking') return [tr('Allow the microphone', 'Zezwól na mikrofon'), tr('Your browser is asking for it', 'Przeglądarka o niego pyta'), tr('It opens only when both want to talk', 'Włączy się, gdy obie osoby zechcą rozmawiać')];
+  if (v.why === 'refused') return [tr('Microphone not allowed', 'Mikrofon zablokowany'), tr('Allow it beside the address of the page', 'Zezwól na niego obok adresu strony'), tr('and switch voice chat on again', 'i włącz rozmowę ponownie')]; if (v.why === 'system') return [tr('Microphone not allowed', 'Mikrofon zablokowany'), tr('The computer keeps it from the browser', 'Komputer nie daje go przeglądarce'), tr('Look at its privacy settings', 'Sprawdź ustawienia prywatności')]; if (v.why === 'unable') return [tr('No voice chat here', 'Tu nie ma rozmowy'), tr('This browser has no microphone for a page', 'Ta przeglądarka nie daje mikrofonu'), ''];
+  if (v.talk === 'off') return v.why === 'again' ? [tr('Voice chat was on', 'Rozmowa była włączona'), tr('Switch it on once more', 'Włącz ją jeszcze raz'), tr('The page was loaded again', 'Strona wczytała się od nowa')] : v.his !== 'off' ? [tr('Talk to each other?', 'Porozmawiacie?'), tr(`${name} has it on. Switch it on, too`, `${name} już czeka. Włącz i Ty`), tr('Your microphone opens only then', 'Dopiero wtedy włączy się mikrofon')] : ['', '', ''];
+  if (!v.there) return [tr('Voice chat is on', 'Rozmowa włączona'), tr('It begins when both have it on', 'Zacznie się, gdy włączą ją obie osoby'), lacks || tr('Until then your microphone is closed', 'Do tego czasu mikrofon jest wyłączony')]; if (v.his === 'off') return [tr('Voice chat is on', 'Rozmowa włączona'), tr(`${name} has it switched off`, `${name} ma rozmowę wyłączoną`), lacks || tr('Your microphone is still closed', 'Mikrofon jest jeszcze wyłączony')];
+  if (v.way === 'server') return [tr('No direct connection', 'Brak połączenia wprost'), tr('Voice chat needs one, the race does not', 'Rozmowa go wymaga, wyścig nie'), tr('Your microphone is closed', 'Mikrofon jest wyłączony')]; if (v.way === 'same') return [tr('No voice chat', 'Bez rozmowy'), tr('Both pages are open in the same browser', 'Obie strony są w tej samej przeglądarce'), tr('Your microphone is closed', 'Mikrofon jest wyłączony')];
+  if (lacks) return [tr('You can only listen', 'Możesz tylko słuchać'), lacks, v.why === 'none' ? tr('Plug one in and switch it on again', 'Podłącz mikrofon i włącz ponownie') : tr('Close it there and switch it on again', 'Zwolnij go tam i włącz ponownie')]; if (!v.live) return [tr('Voice chat is on', 'Rozmowa włączona'), tr('Connecting you with each other', 'Trwa łączenie'), tr('Your microphone is still closed', 'Mikrofon jest jeszcze wyłączony')];
+  const open = v.talk === 'hold' ? tr(`${talk} to talk`, `${talk}, żeby mówić`) : tr(`Your microphone is open, ${mute} mutes it`, `Mikrofon działa, ${mute} go wycisza`), silent = v.hush ? tr(`You have muted ${name}, ${hush} to listen`, `${name}: głos wyciszony, ${hush} włącza`) : v.his === 'mute' ? tr(`${name} is muted right now`, `${name} ma wyciszony mikrofon`) : v.his === 'dumb' ? tr(`${name} has no microphone`, `${name} nie ma mikrofonu`) : '', safe = tr('Only you two hear it, nothing is recorded', 'Słyszycie to tylko wy, nic się nie nagrywa');
+  return v.mute ? [tr('You are muted', 'Mikrofon wyciszony'), pad ? tr('D-pad up to talk again', 'Krzyżak w górę włącza') : tr('Press M to talk again', 'M włącza mikrofon'), silent || safe] : silent ? [tr('You can be heard', 'Słychać Cię'), silent, open] : [tr('You hear each other', 'Słyszycie się'), open, safe];
 }
 
 /** On the start list and on the sheet after the race, below the contact. */
@@ -89,13 +90,13 @@ export class VoiceSign {
     const what = v.live && first ? 'keys' : t < this.until ? this.news : '', k = what && [what, name, v.talk, v.key, v.why, v.mute, v.hush].join(); if (k === this.told) return; this.told = k; this.row.replaceChildren(...(what ? this.words(what, v, name) : []));
   }
   private words(what: string, v: VoiceView, name: string): Node[] {
-    const mute = (t: string) => hint('M', t, PADS.mute), hush = (t: string) => hint('N', t, PADS.hush); return ({ keys: [...(v.why ? [] : [v.mute ? mute('you are muted') : v.talk === 'hold' ? hint(v.key, 'hold to talk', PADS.talk) : mute('mute yourself')]), hush(v.hush ? `${name} is muted` : `mute ${name}`)], mute: [mute('you are muted')], open: [mute('you can be heard again')], hush: [hush(`${name} is muted`)], hear: [hush(`you hear ${name} again`)], left: [h('span', '', `${name} has switched voice chat off`)], lost: [h('span', '', 'The voices are cut off')] } as Record<string, Node[]>)[what];
+    const mute = (t: string) => hint('M', t, PADS.mute), hush = (t: string) => hint('N', t, PADS.hush); return ({ keys: [...(v.why ? [] : [v.mute ? mute(tr('you are muted', 'mikrofon wyciszony')) : v.talk === 'hold' ? hint(v.key, tr('hold to talk', 'trzymaj i mów'), PADS.talk) : mute(tr('mute yourself', 'wycisz mikrofon'))]), hush(v.hush ? tr(`${name} is muted`, `${name}: wyciszony głos`) : tr(`mute ${name}`, `wycisz: ${name}`))], mute: [mute(tr('you are muted', 'mikrofon wyciszony'))], open: [mute(tr('you can be heard again', 'znowu Cię słychać'))], hush: [hush(tr(`${name} is muted`, `${name}: wyciszony głos`))], hear: [hush(tr(`you hear ${name} again`, `${name}: znowu słychać`))], left: [h('span', '', tr(`${name} has switched voice chat off`, `${name}: rozmowa wyłączona`))], lost: [h('span', '', tr('The voices are cut off', 'Rozmowa przerwana'))] } as Record<string, Node[]>)[what];
   }
 }
 
 // ------------------------------------------------------------------ what belongs to no page: the corner, keys and buttons
 /** Rows for the page of the controls: what, key, button. */
-export const voiceKeys = (v: VoiceView): [what: string, keys: string, pad: string][] => [['Hold to talk', v.key, PADS.talk], ['Mute yourself', 'M', PADS.mute], ['Mute the other one', 'N', PADS.hush]];
+export const voiceKeys = (v: VoiceView): [what: string, keys: string, pad: string][] => [[tr('Hold to talk', 'Trzymaj i mów'), v.key, PADS.talk], [tr('Mute yourself', 'Wycisz mikrofon'), 'M', PADS.mute], [tr('Mute the other one', 'Wycisz rywala'), 'N', PADS.hush]];
 
 /** While the page of a race is open: M and N, the key for talking, the same on a gamepad or a wheel, and the sign in the upper right corner whenever the microphone is open and no other sign can be seen. */
 export class VoiceWatch {
@@ -124,6 +125,6 @@ export class VoiceWatch {
   private get told() { const p = this.ui.el.dataset.page, e = this.ui.el.querySelector(p === 'drive' || p === 'pause' ? '.hud .talksign.on .mic' : '.page:not(.under) .talk'); return !!e && (e.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true); }
   private tick = (t: number) => {
     this.raf = requestAnimationFrame(this.tick); const dt = Math.min(.1, Math.max(0, t - this.last) / 1000), v = this.voice.view; this.last = t; this.buttons(); this.voice.update(dt); if (!v.mic) { this.on.set(false); this.look = 0; return; }
-    if (t > this.look) { this.look = t + 150; this.on.set(!this.told); } this.mic.set(v); this.held.set(v.talk === 'hold' && !v.mute); this.text.set(v.mute ? 'You are muted' : v.talk === 'hold' ? (padded(this.corner) ? 'Press the right stick to talk' : `Hold ${v.key} to talk`) : 'Your microphone is open');
+    if (t > this.look) { this.look = t + 150; this.on.set(!this.told); } this.mic.set(v); this.held.set(v.talk === 'hold' && !v.mute); this.text.set(v.mute ? tr('You are muted', 'Mikrofon wyciszony') : v.talk === 'hold' ? (padded(this.corner) ? tr('Press the right stick to talk', 'Wciśnij prawą gałkę i mów') : tr(`Hold ${v.key} to talk`, `Trzymaj ${v.key} i mów`)) : tr('Your microphone is open', 'Mikrofon działa'));
   };
 }

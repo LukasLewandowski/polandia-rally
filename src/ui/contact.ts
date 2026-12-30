@@ -2,14 +2,16 @@
 import type { RaceView } from '../game/race';
 import { contactOf, type Contact } from '../net/contact';
 import type { SeekView } from '../net/seek';
+import { tr } from '../content/lang';
 import { Flag, Txt, h } from './dom';
 import { contactSign } from './drawings';
 
 /** The places of the switch. */
-export const PLACES: readonly (readonly [Contact, string])[] = [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']];
-const does = (on: boolean) => (on ? 'You can hit each other' : 'You drive through each other');
+export const PLACES: readonly (readonly [Contact, string])[] = [['auto', 'Auto'], ['on', tr('On', 'Tak')], ['off', tr('Off', 'Nie')]];
+const ON = tr('Contact on', 'Zderzenia włączone'), OFF = tr('Contact off', 'Bez zderzeń'), set = (c: Contact) => tr(c, c === 'on' ? 'włączone' : 'wyłączone');
+const does = (on: boolean) => (on ? tr('You can hit each other', 'Można się zderzyć') : tr('You drive through each other', 'Auta przenikają przez siebie'));
 /** The line that belongs to a place of the switch. */
-export const means = (t: Contact) => (t === 'auto' ? 'On when the connection is good enough' : does(t === 'on'));
+export const means = (t: Contact) => (t === 'auto' ? tr('On when the connection is good enough', 'Tak, gdy połączenie jest dobre') : does(t === 'on'));
 
 const KEY = 'trollvei84.contact';
 /** The last choice on this computer. */
@@ -22,7 +24,7 @@ export const agreed = (own: Contact | null, v: SeekView): Contact | null => v.co
 /** The drawing: two cars that hit each other, or drive through each other. */
 export class Cars { readonly el = h('span', 'cars'); private last: boolean | null = null; set(on: boolean) { if (on === this.last) return; this.last = on; this.el.replaceChildren(contactSign(on)); } }
 /** The drawing and two words, in one line. */
-export class Mark { readonly el: HTMLElement; private cars = new Cars(); private word = new Txt(); constructor() { const w = h('span', 'word'); w.append(this.word.node); this.el = h('span', 'mark', this.cars.el, w); } set(on: boolean) { this.cars.set(on); this.word.set(on ? 'Contact on' : 'Contact off'); } }
+export class Mark { readonly el: HTMLElement; private cars = new Cars(); private word = new Txt(); constructor() { const w = h('span', 'word'); w.append(this.word.node); this.el = h('span', 'mark', this.cars.el, w); } set(on: boolean) { this.cars.set(on); this.word.set(on ? ON : OFF); } }
 
 /** What has changed since the last picture without the player's doing: he has chosen something else, or the connection has and "Auto" comes to something else now. */
 export type Change = '' | 'he' | 'line';
@@ -39,9 +41,9 @@ export class Field {
   update(v: RaceView, name: string): Change {
     const c = v.choice, on = v.touch, here = v.there !== 'nobody', shown = here || c !== 'auto', new_ = c !== this.choice, why: Change = !here || !this.there ? '' : new_ ? (c === this.own ? '' : 'he') : on !== this.on ? 'line' : ''; if (new_) { this.back = why === 'he' && c === 'auto'; this.own = ''; } this.there = here; this.choice = c; this.on = on; if (!v.ping || !here) Field.since = 0; else if (!Field.since) Field.since = performance.now(); const known = !!Field.since && performance.now() - Field.since > STEADY;
     this.el.dataset.is = shown ? (on ? 'on' : 'off') : 'none'; if (!shown) return ''; const slow = on && !v.fit && known;
-    this.cars.set(on); this.title.set(on ? 'Contact on' : 'Contact off'); this.who.set(this.back ? `${name} has set contact to Auto` : v.touchBy === 'he' ? `${name} has switched contact ${c}` : c !== 'auto' ? does(on) : on ? 'Auto: you can hit each other' : 'Auto: the connection is too slow for hits');
-    this.late.set(slow); this.line.set(!here ? '' : !known ? 'Measuring the connection' : `Ping ${Math.round(v.ping)} ms${slow ? ': hits will feel late' : v.direct ? '' : ', over the server'}`); if (why) { this.el.classList.remove('changed'); void this.el.offsetWidth; this.el.classList.add('changed'); } return why;
+    this.cars.set(on); this.title.set(on ? ON : OFF); this.who.set(this.back ? tr(`${name} has set contact to Auto`, `${name} ustawia zderzenia: Auto`) : v.touchBy === 'he' ? tr(`${name} has switched contact ${c}`, `${name} ustawia zderzenia: ${set(c)}`) : c !== 'auto' ? does(on) : on ? tr('Auto: you can hit each other', 'Auto: można się zderzyć') : tr('Auto: the connection is too slow for hits', 'Auto: za wolne połączenie na zderzenia'));
+    this.late.set(slow); this.line.set(!here ? '' : !known ? tr('Measuring the connection', 'Sprawdzam połączenie') : `Ping ${Math.round(v.ping)} ms${slow ? tr(': hits will feel late', ': zderzenia z opóźnieniem') : v.direct ? '' : tr(', over the server', ', przez serwer')}`); if (why) { this.el.classList.remove('changed'); void this.el.offsetWidth; this.el.classList.add('changed'); } return why;
   }
 }
 /** The same for the headline of the room, when "ready" has to be said once more because of it. */
-export const changed = (why: Change, v: RaceView, name: string) => (why === 'he' ? (v.choice === 'auto' ? `${name} has set contact to Auto. It is ${v.touch ? 'on' : 'off'} now.` : `${name} has switched contact ${v.choice}.`) : v.touch ? 'The connection is good enough now, so contact is on.' : 'The connection is too slow now, so contact is off.');
+export const changed = (why: Change, v: RaceView, name: string) => (why === 'he' ? (v.choice === 'auto' ? tr(`${name} has set contact to Auto. It is ${v.touch ? 'on' : 'off'} now.`, `${name} ustawia zderzenia na Auto. Teraz są ${v.touch ? 'włączone' : 'wyłączone'}.`) : tr(`${name} has switched contact ${v.choice}.`, `${name} ustawia zderzenia: ${set(v.choice)}.`)) : v.touch ? tr('The connection is good enough now, so contact is on.', 'Połączenie jest już dobre, więc zderzenia są włączone.') : tr('The connection is too slow now, so contact is off.', 'Połączenie jest za wolne, więc zderzenia są wyłączone.'));

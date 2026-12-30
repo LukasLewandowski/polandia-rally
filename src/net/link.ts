@@ -17,11 +17,13 @@ const ICE: RTCIceServer[] = [{ urls: 'stun:stun.cloudflare.com:3478' }];
 /** Longest row of numbers, bytes; longest text; bytes that may wait before a row is left out rather than sent late. */
 const ROW = 4096, LONG = 60000, JAM = 48e3;
 /** ms: first pause before the server is asked again, and the longest one; how long a straight way may be interrupted; until the next try to open one, and how many there are; until somebody whose line is dead has gone; until sure messages are confirmed; between two notes about loading. */
-const AGAIN = 800, SELDOM = 8000, BROKEN = 2500, RETRY = 4000, TRIES = 3, PATIENCE = 8000, RECEIPT = 400, OFTEN = 180;
+const AGAIN = 800, SELDOM = 20000, BROKEN = 2500, RETRY = 4000, TRIES = 3, PATIENCE = 8000, RECEIPT = 400, OFTEN = 180;
 /** ms: so long the other page of the same browser has time to answer before a way through the network is looked for; after which it is not there any more. */
 const NEXT_DOOR = 150, SILENT = 3000;
 /** Both ways are measured all the time: ms between two questions, answers that count, ms that a choice lasts. */
 const ASK = 600, MANY = 5, STAYS = 3000;
+/** The server is left in peace while it cannot be the quicker way: a straight one below NEAR ms, or nobody looks at the page. Then it is asked only every RARE ms. A sign of life every PULSE ms keeps the line open; the rooms at Cloudflare answer it asleep (worker/rooms.ts). */
+const NEAR = 60, RARE = 30e3, PULSE = 20e3;
 
 /** opening: no answer yet · alone: nobody else in the room · linked: the other one is there · full: two are there already, this page waits in line · off: no connection to the server, it tries again */
 export type LinkState = 'opening' | 'alone' | 'linked' | 'full' | 'off';
@@ -45,6 +47,8 @@ export class Opening {
   done() { if (!this.fail) return; this.fail = undefined; clearTimeout(this.timer); document.removeEventListener('visibilitychange', this.arm); }
 }
 
+const middle = (q: number[]) => [...q].sort((x, y) => x - y)[q.length >> 1];
+
 export class Link implements Line {
   /** tests leave ways out */ static readonly ways = { near: true, straight: true };
   /** two others are in the room: who they are, whether they race right now, how many wait in front of this page */ full: { names: string[]; racing: boolean; ahead: number } | null = null; /** so many wait for a place in this room */ waiting = 0;
@@ -58,7 +62,7 @@ export class Link implements Line {
   private out = 1; private kept: { n: number; text: string }[] = []; private next = 1; private ahead = new Map<number, unknown>(); private inbox: unknown[] = []; private receipt: ReturnType<typeof setTimeout> | undefined;
 
   /** round trips of the last questions, ms: straight, over the server; the words go over the server although there is a straight way; when that was decided */
-  private trips: [number[], number[]] = [[], []]; private around = false; private chosen = 0; private asks: ReturnType<typeof setInterval> | undefined;
+  private trips: [number[], number[]] = [[], []]; private around = false; private chosen = 0; private asks: ReturnType<typeof setInterval> | undefined; private asked = 0; private pulse = setInterval(() => { if (this.ws?.readyState === 1) this.ws.send('!ping'); }, PULSE);
 
   /** How far the page of the other one is with loading, 0 … 1, and his name: known before the race itself can talk. */
   far = 0; who = ''; private own = { p: 0, q: '' }; private noted = 0;
@@ -157,11 +161,11 @@ export class Link implements Line {
   private drop() { clearTimeout(this.broken); this.trips[0].length = 0; this.around = false; const pc = this.pc, q = this.quick, f = this.firm; this.pc = this.quick = this.firm = null; this.sounds(); for (const c of [q, f]) if (c) { c.onopen = c.onclose = c.onmessage = null; c.close(); } if (pc) { pc.onicecandidate = pc.onconnectionstatechange = null; pc.close(); } }
 
   // ---------------------------------------------------------------- the quicker way
-  private ask() { if (this.near) return this.aside({}); const t = Math.round(performance.now()); this.say({ t }); if (this.straight) try { this.firm!.send(JSON.stringify({ t })); } catch { /* it closes just now */ } }
+  private ask() { if (this.near) return this.aside({}); const t = Math.round(performance.now()), [here, there] = this.trips, calm = document.hidden || (this.straight && !this.around && there.length >= 3 && here.length >= 3 && middle(here) < NEAR); if (!calm || t - this.asked > RARE) { this.asked = t; this.say({ t }); } if (this.straight) try { this.firm!.send(JSON.stringify({ t })); } catch { /* it closes just now */ } }
   /** A question has come back. The straight way is left only for one that is clearly quicker, and taken again as soon as it is nearly as good. */
   private took(way: 0 | 1, t: number) {
     const now = performance.now(), a = this.trips[way]; a.push(now - t); if (a.length > MANY) a.shift(); if (!this.straight || now - this.chosen < STAYS || this.trips.some(q => q.length < 3)) return;
-    const [here, there] = this.trips.map(q => [...q].sort((x, y) => x - y)[q.length >> 1]), gain = here - there, over = this.around ? gain > Math.max(8, .08 * here) : gain > Math.max(20, .2 * here); if (over !== this.around) { this.around = over; this.chosen = now; }
+    const [here, there] = this.trips.map(middle), gain = here - there, over = this.around ? gain > Math.max(8, .08 * here) : gain > Math.max(20, .2 * here); if (over !== this.around) { this.around = over; this.chosen = now; }
   }
 
   // ---------------------------------------------------------------- messages
@@ -181,7 +185,7 @@ export class Link implements Line {
   /** On every way that there is. */
   private farewell() { const t = '{"b":1}'; if (this.near) this.aside({ s: t }); if (this.straight) this.firm!.send(t); this.say({ b: 1 }); }
   /** The page goes away, or the player leaves. The other one is told. */
-  dispose() { if (this.over) return; this.opening.done(); if (this.peer) this.farewell(); this.over = true; goodbye(`?room=${this.code}&key=${this.key}`); this.air?.close(); this.air = null; this.near = false; document.removeEventListener('visibilitychange', this.tells); clearInterval(this.asks); clearTimeout(this.timer); clearTimeout(this.patience); clearTimeout(this.retry); clearTimeout(this.receipt); clearTimeout(this.broken); removeEventListener('pagehide', this.bye); const w = this.ws; this.ws = null; w?.close(); const pc = this.pc; if (this.straight) { this.pc = this.quick = this.firm = null; this.sounds(); setTimeout(() => pc?.close(), 300); } else this.drop(); }
+  dispose() { if (this.over) return; this.opening.done(); if (this.peer) this.farewell(); this.over = true; goodbye(`?room=${this.code}&key=${this.key}`); this.air?.close(); this.air = null; this.near = false; document.removeEventListener('visibilitychange', this.tells); clearInterval(this.asks); clearInterval(this.pulse); clearTimeout(this.timer); clearTimeout(this.patience); clearTimeout(this.retry); clearTimeout(this.receipt); clearTimeout(this.broken); removeEventListener('pagehide', this.bye); const w = this.ws; this.ws = null; w?.close(); const pc = this.pc; if (this.straight) { this.pc = this.quick = this.firm = null; this.sounds(); setTimeout(() => pc?.close(), 300); } else this.drop(); }
 }
 /** A text of the other side; null = nothing that could be meant. */
 function read(s: string): any { try { const o = JSON.parse(s); return o && typeof o === 'object' ? o : null; } catch { return null; } }
