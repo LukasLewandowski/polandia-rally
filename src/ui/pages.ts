@@ -68,7 +68,7 @@ const CREDITS: [string, string | (() => Node)][] = [[tr('The original', 'Orygina
 export function creditsPage(): HTMLElement { const l = h('dl'); for (const [who, what] of CREDITS) l.append(h('dt', '', who), h('dd', '', typeof what === 'string' ? what : what())); return h('div', 'body', h('header', '', h('h2', '', tr('Credits', 'Twórcy'))), l); }
 
 // ------------------------------------------------------------------ what is stored, and how it goes away again
-const ISSUES = 'https://github.com/LukasLewandowski/rally-one/issues';
+const ISSUES = 'https://github.com/LukasLewandowski/polandia-rally/issues';
 /** world: only true with a table of the world */
 const PRIVACY: { who: string; what: string | (() => Node); world?: boolean }[] = [
   { world: true, who: tr('World table', 'Tabela świata'), what: tr('Your best run goes there: name, day, times and data of the drive, with the keys and pedals you used. Everybody can see it. A random number of this browser goes along, hidden from others, so that you can remove the run.', 'Trafia tam Twój najlepszy przejazd: podpis, dzień, czasy i dane jazdy, razem z zapisem klawiszy i pedałów. Widzą go wszyscy. Ukryty losowy numer tej przeglądarki pozwala Ci go usunąć.') },

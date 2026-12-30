@@ -8,6 +8,8 @@ A rally in your browser: seven stages of 1.5 km each (tarmac, gravel, mud and sn
 
 > **This game uses the work of Matthew Abides.** Polandia Rally is a modified version of the game RallyBench: the code, graphics, physics, sound, the first stage and the VARG R4 car come from it. [Play the original](https://rallybenchbymatthewabides.xyz) · [original repository](https://github.com/matthewthedude/rallybench). What we changed: [Where it comes from](#where-it-comes-from).
 
+![Salmopol through the eyes of the driver: dry tarmac in the low sun, a hairpin ahead](docs/pictures/salmopol_driver.jpg)
+
 ![View from the cabin: the driver in a helmet, hands on the wheel, puddles on a forest road](docs/pictures/cockpit.jpg)
 
 | Stańczyki | Jakuszyce | Sto Zakrętów |
