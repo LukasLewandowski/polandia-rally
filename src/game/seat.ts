@@ -1,6 +1,6 @@
 /** The camera that the player drives with, kept in the browser: every stage is a page of its own, and the choice should not have to be made again. No page and no game in here: test/seat.test.ts. */
-export const SEATS = ['cockpit', 'bonnet', 'chase', 'far'] as const;
-/** 'far' = the chase camera from farther away */
+export const SEATS = ['cockpit', 'driver', 'bonnet', 'chase', 'far'] as const;
+/** In the order of the key. 'cockpit' = the camera of the film behind the driver's shoulder, 'driver' = his own eyes, 'far' = the chase camera from farther away */
 export type Seat = typeof SEATS[number];
 
 const KEY = 'rally-one.camera';

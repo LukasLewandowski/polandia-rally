@@ -15,5 +15,5 @@ console.log('  ok   kept, and the cockpit when there is nothing to read');
 const g = new Game(await loadTrack(), null), press = () => { g.input.poll = () => { g.input.actions.clear(); g.input.actions.add('camera'); }; g.update(1 / 60); g.input.poll = () => g.input.actions.clear(); }, told: string[] = []; g.onseat = s => { told.push(s); };
 g.input.poll = () => g.input.actions.clear(); press(); assert.deepEqual(told, [], 'the key does nothing in the menu');
 for (const s of SEATS) { g.seat = s; assert.equal(g.seat, s); g.start(); g.update(1 / 60); assert.equal(g.seat, s, 'a start keeps the camera'); }
-g.seat = 'cockpit'; for (let k = 0; k < 4; k++) press(); assert.deepEqual(told, ['bonnet', 'chase', 'far', 'cockpit'], 'every change is told, in the order of the key');
+g.seat = 'cockpit'; for (let k = 0; k < 5; k++) press(); assert.deepEqual(told, ['driver', 'bonnet', 'chase', 'far', 'cockpit'], 'every change is told, in the order of the key');
 console.log('  ok   a start keeps it, the key tells every change');

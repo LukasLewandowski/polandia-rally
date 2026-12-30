@@ -184,7 +184,7 @@ export class App {
       this.pace.period = saved.period; this.preset(); this.pace.learn(saved.cost); this.choose(); this.preset();
       S.fit(this.settings.maxPixels, this.pace.size, this.pace.scale, performance.now());
     } else await loading.run(tr('Shaders', 'Shadery'), 2, () => this.warmUp(x => loading.part(tr('Shaders', 'Shadery'), x)));
-    if (p.ui && !p.test && !p.cam) { this.game.seat = loadSeat(); this.game.onseat = s => saveSeat(s); }
+    if (p.eyes) this.game.seat = 'driver'; else if (p.ui && !p.test && !p.cam) { this.game.seat = loadSeat(); this.game.onseat = s => saveSeat(s); }
     this.screen = this.display();
     if (p.race !== null) this.meet();
     this.use(this.settings); if (saved) this.sound.hide(document.hidden);

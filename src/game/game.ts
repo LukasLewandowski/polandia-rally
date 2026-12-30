@@ -18,7 +18,7 @@ import { Cameras, reach, lowest, GRID, LINE, MENU, PAIR, POSTER, ROOM, STOP, sto
 import { Director } from './director.ts';
 import { Helmet } from './helmet.ts';
 import { Input } from './input.ts';
-import type { Seat } from './seat.ts';
+import { SEATS, type Seat } from './seat.ts';
 import { FINISH, newWeather, paceNotes, SPLITS, START, weatherAt, type Note } from './stage.ts';
 import { fingerprint, Recorder, round, type Recorded } from './record.ts';
 import { Ghost, loadBest, saveBest, Tape, TAPE_HZ, type Best } from './tape.ts';
@@ -37,7 +37,7 @@ const GAIN = 8;
 const MOVED = 2.5, STUCK = 3.5, ROCKED = 8, ROCKING = 6.5;
 /** After so many seconds in the forest nobody finds the road again. */
 const LOST = 15;
-const CYCLE: CameraMode[] = ['cockpit', 'bonnet', 'chase'], WATCH: CameraMode[] = ['trackside', 'cockpit', 'chase', 'free'];
+const WATCH: CameraMode[] = ['trackside', 'cockpit', 'chase', 'free'];
 
 /** The opponent of an online race (race.ts), as the own drive sees him: his car makes every step of the physics together with the own one. */
 export interface Mate {
@@ -69,8 +69,8 @@ export class Game {
   /** camera that the player has chosen; camera behind the menu; both may be set */
   camera: CameraMode = 'cockpit'; menuCamera: CameraMode = 'trackside';
   /** the player has changed the camera he drives with */ onseat: ((s: Seat) => void) | null = null;
-  get seat(): Seat { return this.camera === 'chase' ? (this.cams.far ? 'far' : 'chase') : this.camera === 'bonnet' ? 'bonnet' : 'cockpit'; }
-  set seat(s: Seat) { this.cams.far = s === 'far'; this.camera = s === 'far' ? 'chase' : s; }
+  get seat(): Seat { return this.camera === 'chase' ? (this.cams.far ? 'far' : 'chase') : this.camera === 'bonnet' ? 'bonnet' : this.cams.eyes ? 'driver' : 'cockpit'; }
+  set seat(s: Seat) { this.cams.far = s === 'far'; this.cams.eyes = s === 'driver'; this.camera = s === 'far' ? 'chase' : s === 'driver' ? 'cockpit' : s; }
   /** the simulation behind `car` */
   readonly body: Car; readonly driver: Driver; readonly ai: Ai;
   phase: Phase = 'menu';
@@ -158,7 +158,7 @@ export class Game {
   private commands() {
     const A = this.input.actions, ph = this.phase; if (!A.size) return;
     if (A.has('away')) this.pause(); if (A.has('pause')) { if (ph === 'replay') this.endReplay(); else if (ph === 'pause' || this.held) this.resume(); else this.pause(); }
-    if (A.has('camera')) { if (ph === 'replay') this.watch = WATCH[(WATCH.indexOf(this.watch) + 1) % WATCH.length]; else if (ph === 'drive' || ph === 'countdown') { this.intro = false; if (this.camera === 'chase' && !this.cams.far) this.cams.far = true; else { this.cams.far = false; this.camera = CYCLE[(CYCLE.indexOf(this.camera) + 1) % CYCLE.length]; } this.onseat?.(this.seat); } }
+    if (A.has('camera')) { if (ph === 'replay') this.watch = WATCH[(WATCH.indexOf(this.watch) + 1) % WATCH.length]; else if (ph === 'drive' || ph === 'countdown') { this.intro = false; this.seat = SEATS[(SEATS.indexOf(this.seat) + 1) % SEATS.length]; this.onseat?.(this.seat); } }
     if (A.has('restart') && !this.mate && !this.once && (ph === 'drive' || ph === 'countdown')) this.restart(); else if (A.has('reset') && ph === 'drive') this.reset();
   }
 
