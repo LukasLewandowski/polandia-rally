@@ -220,7 +220,7 @@ const KITE: CarModel = {
   sound: { ...VARG_R4.sound, order: [0, 2, 3, 1], trim: [1, .95, 1.05, .98], teeth: [37, 34, 31, 29, 27], whistle: 0 },
   lights: VARG_R4.lights,
   livery: { number: 42, paint: { body: '#d8d4c8', stripes: '#1d5fa8', rear: '#1b1b1d', roof: '#d8d4c8' }, flakes: [[.68, .66, .58], [.011, .011, .012], [.012, .114, .391]] },
-  rival: VARG_R4.rival, body: { folder: 'car' },
+  rival: VARG_R4.rival, plate: 'PO 123', body: { folder: 'car' },
 };
 ```
 `VARG_R4` has to stand above it in the file.
@@ -242,6 +242,7 @@ const KITE: CarModel = {
 | `livery.flakes` | flakes of paint after a blow, linear colours: body, rear, stripes. Convert the paint from sRGB |
 | `rival` | the second car of an online race: a livery with `paint`. Take another number and other colours than your own |
 | `livery.paint.rims` | colour of the wheels, golden without it |
+| `plate` | number plate up to the start number, which follows with two digits: `'CG 400'` and number 84 = CG 40084. Two or three letters say where a car is registered in Poland |
 | `body.folder` | folder in `public/assets` with the model. `'car'` = the VARG |
 | `body.shape` | bends the body of the VARG: [below](#a-body-bent-out-of-the-vargs) |
 | `body.without` | parts of the VARG that this car does not have, by their names in `src/damage/types.ts`: `['spoiler', 'pod']` |

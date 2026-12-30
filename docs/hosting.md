@@ -79,7 +79,7 @@ Without the board the folder can also be dropped into the dashboard by hand (at 
 
 ## Every release
 
-1. `index.html`: put the address of the site in front of the picture (`og:image`), otherwise links on social networks have no picture. A new `public/preview.jpg` if the game looks different now.
+1. `index.html`: put the address of the site in front of the picture (`og:image`), otherwise links on social networks have no picture. A new `public/preview.jpg` (1200 x 630) if the game looks different now, and then a higher `?v=` behind its address: social networks remember a picture by its address.
 2. Delete what is only for development: `public/assets/car_dummy`, folders named `*_lab`, `*_wip`, `*_new`.
 3. `node tools/check_release.mjs` (the repository) and `npm run build` (checks `dist/`). Both must say "Nothing private found". Names that only you know go into `.release-private`, one per line.
 4. `npx wrangler pages deploy dist --project-name rally-one --branch test` gives a preview address. It writes into the same database as the real site: take trial runs back afterwards (menu, *Driver*). Open it in Chrome, Safari and Firefox, twice each: the second visit must start without loading.

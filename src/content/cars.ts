@@ -65,6 +65,7 @@ export interface CarModel {
   livery: Livery;
   /** the second car of an online race */
   rival: Livery & { paint: Paint };
+  /** number plate: the place where the car is registered and the first figures. The start number follows with two digits */ plate: string;
   /** folder in public/assets with the model: the sets exterior, cabin, wheel, driver, under, floor, hurt and pano. What is measured on that model and still stands in the code: see "Another body" in docs/content.md */
   body: { folder: string; /** another body made of the VARG's: src/content/shape.ts bends it. The physics says where axles, nose, tail and sides go, this says the rest */ shape?: BodyShape; /** parts of the VARG that this car does not have, by their names in src/damage/types.ts */ without?: readonly PartName[] };
 }
@@ -237,6 +238,7 @@ export const VARG_R4: CarModel = {
   lights: { from: 5200, step: 260, bar: 2000 },
   livery: { number: 84, paint: null, flakes: [[.50, .495, .475], [.014, .018, .060], [.27, .011, .013]] },
   rival: { number: 17, paint: { body: '#0f4a31', stripes: '#e8e2cf', rear: '#d9a51e', roof: '#0f4a31' }, flakes: [[.0036, .050, .0225], [.45, .245, .010], [.52, .49, .405]] },
+  plate: 'CG 400',
   body: { folder: 'car' },
 };
 
@@ -275,6 +277,7 @@ const REV_1600: CarModel = {
   lights: { from: 5000, step: 260, bar: 2000 },
   livery: { number: 27, paint: { body: '#f2b90f', stripes: '#17181a', rear: '#17181a', roof: '#f2b90f', rims: '#e9e7e0' }, flakes: [[.888, .485, .0048], [.0086, .0092, .0103], [.0086, .0092, .0103]] },
   rival: { number: 72, paint: { body: '#8fb9d6', stripes: '#17181a', rear: '#17181a', roof: '#8fb9d6' }, flakes: [[.274, .485, .672], [.0086, .0092, .0103], [.0086, .0092, .0103]] },
+  plate: 'CSW 160',
   body: { folder: 'car', shape: { nose: .02, deck: 0, scoop: .35, lip: [0, 0] }, without: ['spoiler', 'pod'] },
 };
 
@@ -303,6 +306,7 @@ const ELG_28: CarModel = {
   lights: { from: 4600, step: 230, bar: 1500 },
   livery: { number: 9, paint: { body: '#eeebe2', stripes: '#e4570c', rear: '#e4570c', roof: '#eeebe2', rims: '#8d9096' }, flakes: [[.855, .831, .761], [.776, .095, .0037], [.776, .095, .0037]] },
   rival: { number: 19, paint: { body: '#3b4f3a', stripes: '#e8dcb8', rear: '#e8dcb8', roof: '#3b4f3a' }, flakes: [[.044, .078, .042], [.807, .716, .479], [.807, .716, .479]] },
+  plate: 'PO 280',
   body: { folder: 'car', shape: { nose: .05, deck: .02, scoop: .35, lip: [0, 0] }, without: ['spoiler'] },
 };
 
@@ -331,6 +335,7 @@ const JERV: CarModel = {
   lights: { from: 5600, step: 250, bar: 2500 },
   livery: { number: 1, paint: { body: '#174a9c', stripes: '#e0a92e', rear: '#0d2f6b', roof: '#e0a92e', rims: '#dfa01c' }, flakes: [[.0086, .069, .333], [.004, .028, .147], [.745, .397, .027]] },
   rival: { number: 11, paint: { body: '#a31621', stripes: '#e8e2cf', rear: '#4c0a10', roof: '#e8e2cf' }, flakes: [[.366, .008, .0152], [.072, .003, .0052], [.807, .76, .624]] },
+  plate: 'WA 480',
   body: { folder: 'car', shape: { nose: -.03, deck: 0, scoop: 1.3, lip: [.10, .05], wing: { y: -1.66, z: 1.49, half: .80, deep: .34, plate: .27 } }, without: ['spoiler', 'pod'] },
 };
 
