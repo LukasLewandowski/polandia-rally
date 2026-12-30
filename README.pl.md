@@ -2,7 +2,7 @@
 
 [English version](README.md)
 
-Rajd w przeglądarce: cztery odcinki po 1,5 km (asfalt, szuter i śnieg) i cztery samochody. Po angielsku i po polsku, bez instalacji i bez silnika gier, wszystko rysuje WebGPU (TypeScript i WGSL).
+Rajd w przeglądarce: siedem odcinków po 1,5 km (asfalt, szuter, błoto i śnieg) i cztery samochody. Po angielsku i po polsku, bez instalacji i bez silnika gier, wszystko rysuje WebGPU (TypeScript i WGSL).
 
 > **Ta gra używa tego, co zrobił Matthew Abides.** rally-one to zmieniona wersja jego gry RallyBench: kod, grafika, fizyka, dźwięk, pierwszy odcinek i samochód VARG R4 pochodzą od niego. [Zagraj w oryginał](https://rallybenchbymatthewabides.xyz) · [repozytorium oryginału](https://github.com/matthewthedude/rallybench). Co zmieniliśmy: [Skąd to jest](#skąd-to-jest).
 

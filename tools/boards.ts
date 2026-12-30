@@ -16,9 +16,10 @@ export const BOARDS: readonly (readonly [board: number, stage: string, car: stri
 `;
 const one = (stage, car) => new Promise((ok, no) => execFile(process.execPath, [fileURLToPath(import.meta.url), 'one'], { env: { ...process.env, RALLY_STAGE: stage, RALLY_CAR: car } }, (e, out) => e ? no(e) : ok([Number(out), stage, car])));
 
-export async function boards() {
+/** at = how many processes at once; the tests take few, because others beside them measure time */
+export async function boards(at = Math.max(2, Math.min(6, os.availableParallelism() - 1))) {
   const jobs = STAGES.flatMap(s => CARS.map(c => [s.id, c.id])), all = new Array(jobs.length); let next = 0;
-  await Promise.all(Array.from({ length: Math.max(2, Math.min(6, os.availableParallelism() - 1)) }, async () => { for (let i; (i = next++) < jobs.length;) all[i] = await one(...jobs[i]); })); return all;
+  await Promise.all(Array.from({ length: at }, async () => { for (let i; (i = next++) < jobs.length;) all[i] = await one(...jobs[i]); })); return all;
 }
 export const text = all => HEAD + all.map(([b, s, c]) => `  [${b}, '${s}', '${c}'],\n`).join('') + '];\n';
 

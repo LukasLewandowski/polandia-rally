@@ -1,11 +1,11 @@
 # Putting the game on the web
 
-The game is a folder of files: `npm run build` makes `dist/` (about 220 MB in 150 files, none larger than 17 MB). Any web server with HTTPS can deliver it, also from a sub-folder.
+The game is a folder of files: `npm run build` makes `dist/` (about 540 MB in 240 files, none larger than 17 MB; a first visit loads about 250 MB, each further stage its own data). Any web server with HTTPS can deliver it, also from a sub-folder.
 Two things need more. The world board of times: one small function and a database (`functions/`, `schema.sql`); without them the game runs as before and the board says that it is not available. The [race for two](race.md): a server that keeps lines open, `tools/serve.ts` below; without it the menu does not offer the race.
 
 ## What a rush costs (December 2026)
 
-50,000 visitors x 220 MB = 11 TB and about 8 million requests in a few days. That is the upper limit: phones and tablets get a page of 130 kB instead of the game, and a second visit loads next to nothing, because the browser keeps the files.
+50,000 visitors x 250 MB = 12 TB and about 8 million requests in a few days. That is the upper limit: phones and tablets get a page of 130 kB instead of the game, and a second visit loads next to nothing, because the browser keeps the files.
 
 | Host | What matters | Price of such a rush |
 | --- | --- | --- |
@@ -42,22 +42,24 @@ On your own computer, without any account: site, function and database run in Cl
 ```sh
 npm ci && npm run build                                    # ends with an error when something private is in dist/
 cp wrangler.example.jsonc wrangler.jsonc                   # git ignores the copy
-npx wrangler d1 execute trollvei84-board --local --file=schema.sql
-npx wrangler pages dev dist                                # http://localhost:8788: drive to the finish, look at "Best times"
+npx wrangler d1 execute rally-one-board --local --file=schema.sql
+npx wrangler pages dev                                     # http://localhost:8788: drive to the finish, look at "Best times"
 ```
 
 On the web, with an account at Cloudflare. The number of the database belongs to your account, so `wrangler.jsonc` stays on your computer. Secret is only `SALT`: without it nobody can trace the numbers of the spam brake back to addresses.
 
 ```sh
 npx wrangler login                                         # opens the browser
-npx wrangler pages project create trollvei84 --production-branch main
-npx wrangler d1 create trollvei84-board --location weur    # prints the number of the database: put it into wrangler.jsonc
-npx wrangler d1 execute trollvei84-board --remote --file=schema.sql
-openssl rand -hex 32 | npx wrangler pages secret put SALT --project-name trollvei84
-npx wrangler pages deploy dist --project-name trollvei84 --branch main
+npx wrangler pages project create rally-one --production-branch main
+npx wrangler d1 create rally-one-board --location weur    # prints the number of the database: put it into wrangler.jsonc
+npx wrangler d1 execute rally-one-board --remote --file=schema.sql
+openssl rand -hex 32 | npx wrangler pages secret put SALT --project-name rally-one
+npx wrangler pages deploy dist --project-name rally-one --branch main
 ```
 
-Then in the dashboard, project `trollvei84`: *Settings > Runtime > Fail open / closed*: **open**. *Custom domains*: add the domain. If the domain is managed at Cloudflare too, *Security > Rate limiting rules*: `/api/` more than 20 calls in 10 seconds from one address = block (the free plan has one such rule; not tried with a Pages project yet).
+The address of the game is <https://rally-one.devqa.space>. Whoever puts a copy somewhere else changes it in `index.html`.
+
+Then in the dashboard, project `rally-one`: *Settings > Runtime > Fail open / closed*: **open**. *Custom domains*: add `rally-one.devqa.space`; Cloudflare makes the DNS record itself when it manages the domain, and a record for this one name goes before a wildcard. If the domain is managed at Cloudflare too, *Security > Rate limiting rules*: host `rally-one.devqa.space` and path `/api/`, more than 20 calls in 10 seconds from one address = block (the free plan has one such rule; not tried with a Pages project yet).
 Without the board the folder can also be dropped into the dashboard by hand (at most 1,000 files); functions need the command.
 
 ## A server of your own
@@ -65,7 +67,7 @@ Without the board the folder can also be dropped into the dashboard by hand (at 
 `node tools/serve.ts --dir dist --port 8484 --data .scores/live.db` delivers the files and the world board, with Node 24 and nothing else. It listens on 127.0.0.1 only and holds all files in memory; after a new build start it again.
 
 * In front of it belongs something with HTTPS, WebGPU does not work without: a proxy like Caddy or nginx. The brake against spam needs the address of the visitor from it, in the header `CF-Connecting-IP` or in the one that you name with `--address`.
-* The cache in front must keep `/assets/*` and `/code/*`, else every visitor pulls 220 MB from your server. Cloudflare knows the `.pack` files only after *Caching > Cache Rules*: these two folders "Eligible for cache". The program says itself what may be kept and for how long.
+* The cache in front must keep `/assets/*` and `/code/*`, else every visitor pulls 250 MB from your server. Cloudflare knows the `.pack` files only after *Caching > Cache Rules*: these two folders "Eligible for cache". The program says itself what may be kept and for how long.
 * Cloudflare may limit a site on the small plans that sends mostly large files through its cache instead of a product made for them, such as Pages ([terms](https://www.cloudflare.com/service-specific-terms-application-services/)). For a rush Pages is the safe way.
 * The number of people online comes from this server only (`/api/online`, in memory, two short calls a minute for every open page). At Cloudflare Pages the menu goes without: there every sign of life would be a paid call and a written row.
 * The race for two needs this server as well: two players find each other over WebSockets at `/api/race`. The proxy in front must let them pass (Caddy and Cloudflare do it by themselves, nginx wants `proxy_http_version 1.1` and the headers `Upgrade` and `Connection`) and must not cut a line that is silent for less than a minute. Most races go straight from browser to browser, then the line carries next to nothing; a race that has to go over the server needs about 45 kB a second for the two together, in and out. A page that closes says goodbye with a `POST` to the same address.
@@ -80,15 +82,15 @@ Without the board the folder can also be dropped into the dashboard by hand (at 
 1. `index.html`: put the address of the site in front of the picture (`og:image`), otherwise links on social networks have no picture. A new `public/preview.jpg` if the game looks different now.
 2. Delete what is only for development: `public/assets/car_dummy`, folders named `*_lab`, `*_wip`, `*_new`.
 3. `node tools/check_release.mjs` (the repository) and `npm run build` (checks `dist/`). Both must say "Nothing private found". Names that only you know go into `.release-private`, one per line.
-4. `npx wrangler pages deploy dist --project-name trollvei84 --branch test` gives a preview address. Open it in Chrome, Safari and Firefox, twice each: the second visit must start without loading.
+4. `npx wrangler pages deploy dist --project-name rally-one --branch test` gives a preview address. It writes into the same database as the real site: take trial runs back afterwards (menu, *Driver*). Open it in Chrome, Safari and Firefox, twice each: the second visit must start without loading.
 5. The same with `--branch main`, better not in the busiest hour: whoever is loading data in that minute and gets a file of the new version has to load the page again. Players are not disturbed, and only files that changed are loaded anew. An older version comes back with *Deployments > Rollback*.
 6. Second address: itch.io takes `dist/` as a zip ("This file will be played in the browser"), a static Space takes the files themselves.
 
 ## Afterwards
 
 * `curl -sI https://ADDRESS/assets/manifest.json` must answer 200 and `cache-control: public, max-age=0, must-revalidate`, `/code/…` must say `immutable`, a wrong address 404.
-* `npx wrangler pages deployment tail --project-name trollvei84` shows the calls of the functions live. *D1 > Metrics* shows rows per day.
-* Something wrong was written into the board: `npx wrangler d1 time-travel restore trollvei84-board --timestamp=…` goes back up to 7 days (30 on the paid plan).
+* `npx wrangler pages deployment tail --project-name rally-one` shows the calls of the functions live. *D1 > Metrics* shows rows per day.
+* Something wrong was written into the board: `npx wrangler d1 time-travel restore rally-one-board --timestamp=…` goes back up to 7 days (30 on the paid plan).
 
 ## Sources
 
