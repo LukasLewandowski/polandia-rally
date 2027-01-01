@@ -37,6 +37,13 @@ Before the start there is no `Game` and no `Scene`: whatever the menu can call h
 * Nobody winds or holds the replay meanwhile (`game.filming`), the camera can be changed. Esc ends it, and the file holds what was seen up to there.
 * A hidden tab draws nothing: the recorder waits until it is seen again.
 * The volumes of the settings apply: a silent game makes a silent video.
+* The microphone is never in it: voice chat has an audio context of its own (`src/audio/radio.ts`). The page *Your data* says so; whoever changes what is recorded changes that page too.
+
+Known and left for later (found by reading the code, not reproduced):
+
+1. When the recorder fails in the middle, the replay goes on under "Recording video", and "Did not work" may be gone before the time card is back. `App.record()` should end the replay as soon as the recorder gives no file.
+2. Started with a gamepad, the first picture of the video may be the scene behind the finish: `ui.update()` starts the recording after `G.update()` of the same picture. `drawGame()` should wait for `h.phase === 'replay'` before `record()`.
+3. When `captureStream()` itself throws, the second output of the synthesiser stays connected: the call stands before the `try` in `VideoRecorder`.
 
 ## The loop
 
