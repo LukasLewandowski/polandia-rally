@@ -61,7 +61,7 @@ function refine(vb: Uint8Array, mid: Uint32Array, part?: Uint8Array): Uint8Array
 
 /** On another body: what is only in the damaged car is bent like the rest, and what was left off is left off here too. */
 function fitted(was: Was | undefined, all: Uint8Array, raw: number, ib: Uint32Array, mid: Uint32Array) {
-  if (!was) return; bendVertices(all.subarray(raw), was.from, was.to); const n0 = all.length / 20, gone = new Uint8Array(n0 + mid.length / 2); gone.set(was.gone); for (let i = n0; i < gone.length; i++) gone[i] = gone[mid[(i - n0) * 2]] & gone[mid[(i - n0) * 2 + 1]]; for (let i = 0; i < ib.length; i += 3) if (gone[ib[i]] && gone[ib[i + 1]] && gone[ib[i + 2]]) ib[i + 1] = ib[i + 2] = ib[i];
+  if (!was) return; if (was.to !== was.from) bendVertices(all.subarray(raw), was.from, was.to); const n0 = all.length / 20, gone = new Uint8Array(n0 + mid.length / 2); gone.set(was.gone); for (let i = n0; i < gone.length; i++) gone[i] = gone[mid[(i - n0) * 2]] & gone[mid[(i - n0) * 2 + 1]]; for (let i = 0; i < ib.length; i += 3) if (gone[ib[i]] && gone[ib[i + 1]] && gone[ib[i + 2]]) ib[i + 1] = ib[i + 2] = ib[i];
 }
 
 export class Hurt {

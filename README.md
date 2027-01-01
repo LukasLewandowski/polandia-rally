@@ -6,7 +6,7 @@
 
 A rally in your browser: nine stages of 1.5 km each (tarmac, gravel, mud and snow) and four cars. In English and Polish, with nothing to install and no game engine: WebGPU draws everything (TypeScript and WGSL).
 
-> **This game uses the work of Matthew Abides.** Polandia Rally is a modified version of the game RallyBench: the code, graphics, physics, sound, the first stage and the VARG R4 car come from it. [Play the original](https://rallybenchbymatthewabides.xyz) · [original repository](https://github.com/matthewthedude/rallybench). What we changed: [Where it comes from](#where-it-comes-from).
+> **This game uses the work of Matthew Abides.** Polandia Rally is a modified version of the game RallyBench: the code, graphics, physics, sound, the first stage and the WILK car (VARG R4 in the original) come from it. [Play the original](https://rallybenchbymatthewabides.xyz) · [original repository](https://github.com/matthewthedude/rallybench). What we changed: [Where it comes from](#where-it-comes-from).
 
 ![Salmopol through the eyes of the driver: dry tarmac in the low sun, a hairpin ahead](docs/pictures/salmopol_driver.jpg)
 
@@ -25,29 +25,29 @@ The game starts in English. The *Polski* button at the bottom of the menu switch
 The *Stage and car* row is right under *Start stage* in the menu. It opens a page of cards: stages at the top, cars below. The same row appears after the finish, and above it *Next stage*, which loads the next one in the list with the same car.
 
 * `↑` `↓` moves between stages and cars, `←` `→` chooses, `Enter` drives, `Esc` goes back and changes nothing. A gamepad (D-pad or stick, A, B) and the mouse work the same way.
-* Another stage or car loads the page again and then starts by itself. The browser remembers the last choice; the first time it is Salmopol in the JERV.
+* Another stage or car loads the page again and then starts by itself. The browser remembers the last choice; the first time it is Salmopol in the LIS.
 * The card of a stage shows the best time with the car that is chosen right now.
 
 | Stage | Surface |
 | --- | --- |
-| Trollvei 84 | wet tarmac |
+| Trollvei | wet tarmac |
 | Stańczyki | gravel |
 | Jakuszyce | packed snow |
 | Sto Zakrętów ("a hundred bends") | wet tarmac |
 | Salmopol | dry tarmac |
 | Biebrza | mud |
 | Jura | dry gravel |
-| Dry Trollvei | dry tarmac, the road of Trollvei 84 without rain |
-| Snowy Trollvei | packed snow, the road of Trollvei 84 in winter |
+| Dry Trollvei | dry tarmac, the road of Trollvei without rain |
+| Snowy Trollvei | packed snow, the road of Trollvei in winter |
 
 The names come from Poland, the roads themselves are invented. In addresses and in the code the stages keep their old identifiers: `trollvei`, `nordskog`, `vinterhei`, `skyggedal`.
 
 | Car | Number | Drive | Power | Weight | Character |
 | --- | --- | --- | --- | --- | --- |
-| VARG R4 | 84 | four wheels | 370 hp | 1218 kg | pulls out of every corner, and on the throttle the tail helps to turn |
-| REV 1600 | 27 | front | 140 hp | 820 kg | slow on the straight, quick in tight corners |
-| ELG 28 | 9 | rear | 230 hp | 1180 kg | long and calm, the throttle steers the slide |
-| JERV | 1 | four wheels | 490 hp | 960 kg | almost nothing below 4000 rpm, then everything at once |
+| WILK | 5 | four wheels | 370 hp | 1218 kg | pulls out of every corner, and on the throttle the tail helps to turn |
+| LIS | 27 | front | 140 hp | 820 kg | slow on the straight, quick in tight corners |
+| ŁOŚ | 9 | rear | 230 hp | 1180 kg | long and calm, the throttle steers the slide |
+| RYŚ | 1 | four wheels | 490 hp | 960 kg | almost nothing below 4000 rpm, then everything at once |
 
 ## Championship
 
@@ -55,13 +55,14 @@ The names come from Poland, the roads themselves are invented. In addresses and 
 
 ## Where it comes from
 
-This is a modified version of RallyBench, which Matthew Abides made together with Claude. You can play the original at [rallybenchbymatthewabides.xyz](https://rallybenchbymatthewabides.xyz), and its code is in the [matthewthedude/rallybench](https://github.com/matthewthedude/rallybench) repository. The Trollvei 84 stage, the VARG R4 car, the graphics, physics and sound come from the original.
+This is a modified version of RallyBench, which Matthew Abides made together with Claude. You can play the original at [rallybenchbymatthewabides.xyz](https://rallybenchbymatthewabides.xyz), and its code is in the [matthewthedude/rallybench](https://github.com/matthewthedude/rallybench) repository. The Trollvei stage (Trollvei 84 in the original), the WILK car (VARG R4 in the original), the graphics, physics and sound come from the original.
 
 What we changed:
 
 * stages and cars are data in `src/content/`, so more can be added: [docs/content.md](docs/content.md);
 * six new stages put together from the data of the first one: Stańczyki, Jakuszyce, Sto Zakrętów, Salmopol, Biebrza and Jura ([docs/stages.md](docs/stages.md));
-* Trollvei 84 also on dry tarmac and in winter;
+* Trollvei also on dry tarmac and in winter;
+* the cars have short Polish names, and the VARG R4 of the original is now the WILK: red, with number 5;
 * the interface is in English and Polish, and the stages have Polish names;
 * best time, ghost and record are separate for every stage and car;
 * *Best times* in the menu shows the fastest run on every stage with each car on one sheet, and from there the whole world table of each pair; *Your data* in the menu says what is stored and how to remove it;

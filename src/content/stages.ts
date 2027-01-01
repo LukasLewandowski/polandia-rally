@@ -109,7 +109,7 @@ export const FILM_EVENING: Evening = {
 /** The stage of the film: 1.5 km of wet forest road. */
 const TROLLVEI: Stage = {
   id: 'trollvei', ground: 'tarmac',
-  texts: { name: 'Trollvei 84', title: tr('Special stage', 'Odcinek specjalny'), surface: tr('Wet tarmac', 'Mokry asfalt') },
+  texts: { name: 'Trollvei', title: tr('Special stage', 'Odcinek specjalny'), surface: tr('Wet tarmac', 'Mokry asfalt') },
   length: 1604,
   planes: [{ x: 0, y: 0, tx: 0, ty: -1 }, { x: -777.021627, y: 907.321729, tx: -.9495666026, ty: -.3135654114 }],
   start: 10, finish: 1500, splits: [.25, .5, .75], runOut: 74, usualTime: 74,
@@ -351,14 +351,14 @@ const JURA: Stage = {
   menu: { s: 590, d: .25, steer: .3 }, assets: made('jura'), still: 'ui/still_jura.jpg',
 };
 
-/** Trollvei 84 on a day without rain: the same road, files and light, dry tarmac and thinner fog. */
+/** Trollvei on a day without rain: the same road, files and light, dry tarmac and thinner fog. */
 const TROLLVEI_DRY: Stage = {
   ...TROLLVEI, id: 'trollvei-dry', ground: 'dry', film: false, texts: { name: tr('Dry Trollvei', 'Suche Trollvei'), title: TROLLVEI.texts.title, surface: tr('Dry tarmac', 'Suchy asfalt') },
   weather: { ...TROLLVEI.weather, rain: [[0, 0]], fog: [[0, .6], [360, .8], [500, .6], [1604, .6]] },
   still: 'ui/still_trollvei-dry.jpg',
 };
 
-/** Trollvei 84 in winter: packed snow on the same road, snowfall where the other one has rain, and the same two holes in the clouds. */
+/** Trollvei in winter: packed snow on the same road, snowfall where the other one has rain, and the same two holes in the clouds. */
 const TROLLVEI_WINTER: Stage = {
   ...TROLLVEI, id: 'trollvei-winter', ground: 'snow', film: false, texts: { name: tr('Snowy Trollvei', 'Zimowe Trollvei'), title: TROLLVEI.texts.title, surface: tr('Packed snow', 'Ubity śnieg') }, usualTime: 90,
   weather: { ...TROLLVEI.weather, rain: [[0, .55], [230, .6], [420, .4], [540, .12], [690, .25], [800, .6], [1040, .5], [1160, .1], [1255, .02], [1604, .02]] },

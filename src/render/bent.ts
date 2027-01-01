@@ -8,10 +8,10 @@ interface Mesh { name: string; lo: number[]; size: number[]; pivot?: number[]; d
 const M = MOVED, OFF = MODEL.body.without ?? [];
 /** Is this part left off, or does it sit on one that is? */
 export const missing = (part: number) => OFF.includes(PARTS[SITS_ON[part] ?? part]);
-/** What a car without a name in the pictures has to lose besides: the letters "VARG", "R4" and the badge between them on the tailgate, raised metal. */
+/** What every car has to lose, because none is called like the one in the pictures: the letters "VARG", "R4" and the badge between them on the tailgate, raised metal. */
 const LETTERS = [[-.40, -1.766, .730, -.262, -1.750, .766], [.28, -1.766, .694, .38, -1.752, .766]];
 /** Boxes, in the space of the VARG, of everything that is left off. */
-const BOXES = MODEL.body.shape ? [...LETTERS, ...OFF.map(n => { const b = INFO_VARG[n], e = .006; return [b.lo[0] - e, b.lo[1] - (n === 'pod' ? .02 : e), b.lo[2] - e, b.hi[0] + e, b.hi[1] + e, b.hi[2] + e]; })] : [];
+const BOXES = [...LETTERS, ...OFF.map(n => { const b = INFO_VARG[n], e = .006; return [b.lo[0] - e, b.lo[1] - (n === 'pod' ? .02 : e), b.lo[2] - e, b.hi[0] + e, b.hi[1] + e, b.hi[2] + e]; })];
 
 /** Triangles that hang together and lie in one of the boxes as a whole collapse. Returns 1 for each vertex that is no longer needed. */
 function strip(vb: Uint8Array, ib: Uint32Array, room: Room, draws: Mesh['draws']): Uint8Array {
@@ -34,7 +34,7 @@ function strip(vb: Uint8Array, ib: Uint32Array, room: Room, draws: Mesh['draws']
 const TRACES = [[2728, 3610, 104, 44, 52], [3158, 3588, 88, 68, 70]];
 /** Last work on a picture of the outside before it is packed: takes these traces out. */
 export function clean(d: GPUDevice) {
-  return !MODEL.body.shape ? undefined : (enc: GPUCommandEncoder, picture: GPUTexture) => {
+  return (enc: GPUCommandEncoder, picture: GPUTexture) => {
     const k = picture.width / 4096; for (const [x, y, w, h, down] of TRACES) { const row = Math.ceil(w * k / 64) * 256, size = [w * k, h * k], b = d.createBuffer({ size: row * h * k, usage: GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST }); enc.copyTextureToBuffer({ texture: picture, origin: [x * k, (y - down) * k] }, { buffer: b, bytesPerRow: row }, size); enc.copyBufferToTexture({ buffer: b, bytesPerRow: row }, { texture: picture, origin: [x * k, y * k] }, size); d.queue.onSubmittedWorkDone().then(() => d.queue.onSubmittedWorkDone()).then(() => b.destroy()); }
   };
 }
@@ -50,7 +50,8 @@ function wayOf(name: string, pivot: number[]): typeof bend | null {
 export interface Was { from: Room; to: Room; gone: Uint8Array }
 /** Bends the set where it lies in memory and writes the new boxes and pivots into its list of nodes. */
 export function reshape(name: string, nodes: Mesh[], vb: Uint8Array, ib: Uint32Array): Was | undefined {
-  if (!MODEL.body.shape || !['exterior', 'under', 'floor'].includes(name)) return undefined; const body = nodes.find(n => n.name === 'body') ?? nodes[0], from: Room = { lo: body.lo, size: body.size }, gone = name === 'exterior' ? strip(vb, ib, from, body.draws) : new Uint8Array(0), own = new Uint8Array(vb.byteLength / 20);
+  if (!['exterior', 'under', 'floor'].includes(name) || !MODEL.body.shape && name !== 'exterior') return undefined; const body = nodes.find(n => n.name === 'body') ?? nodes[0], from: Room = { lo: body.lo, size: body.size }, gone = name === 'exterior' ? strip(vb, ib, from, body.draws) : new Uint8Array(0), own = new Uint8Array(vb.byteLength / 20);
+  if (!MODEL.body.shape) return { from, to: from, gone };                                                                     // the body in the files: only the letters go
   for (const n of nodes) { if (n === body) continue; const way = wayOf(n.name, n.pivot ?? [0, 0, 0]); if (!way) continue; const who: number[] = []; for (const d of n.draws) for (let i = d.first; i < d.first + d.count; i++) if (!own[ib[i]]) { own[ib[i]] = 1; who.push(ib[i]); } const was = { lo: n.lo, size: n.size }, to = roomOf(was, way); bendVertices(vb, was, to, who, way); n.lo = to.lo; n.size = to.size; if (n.pivot) n.pivot = [...way(n.pivot[0], n.pivot[1], n.pivot[2])]; }
   const rest: number[] = []; for (let v = 0; v < own.length; v++) if (!own[v]) rest.push(v); const to = roomOf(from); bendVertices(vb, from, to, rest); body.lo = to.lo; body.size = to.size; body.draws = body.draws.filter(d => !d.part || !missing(ID[d.part as keyof typeof ID] ?? -1)); return { from, to, gone };
 }

@@ -20,7 +20,7 @@ This game is a changed [RallyBench](https://github.com/matthewthedude/rallybench
 
 1. An ID in the address counts, and the browser remembers it (`trollvei84.last`).
 2. Without one, the last choice counts.
-3. Else `FIRST` in `src/content/choice.ts`: Salmopol and the JERV.
+3. Else `FIRST` in `src/content/choice.ts`: Salmopol and the LIS (`rev`).
 
 * An unknown ID gives a warning in the console, then rules 2 and 3 count.
 * **Pages for tests ignore the memory**: everything in `/test/`, and addresses with `film`, `shot`, `s`, `auto`, `keys`, `step`, `test` or `race`. Say `stage=` and `car=` there, or you get the first entries of the lists.
@@ -33,7 +33,7 @@ This game is a changed [RallyBench](https://github.com/matthewthedude/rallybench
 
 ## Rules for everybody
 
-* With Trollvei and the VARG R4 nothing may change: the fingerprint of the physics stays 211 and the pictures stay the same. See [Checking](#checking).
+* With Trollvei and the WILK (`varg-r4`) nothing may change by accident: the fingerprint of the physics stays 211 and the pictures stay the same. See [Checking](#checking).
 * Lists are appended to. Do not edit `TROLLVEI`, `VARG` or `VARG_HANDS` to suit a new entry; copy with `{ ...VARG, … }`.
 * A new number that only one stage or car needs becomes a field, not an `if (STAGE.id === …)`. Give the existing entries the value that the code had before.
 * `src/content/` imports only itself and types: it also runs in Node, on the server and in the audio thread. `choice.ts` imports nothing.
@@ -78,7 +78,7 @@ const TROLLVEI_DRY: Stage = {
 | Field | Meaning | Limits |
 |---|---|---|
 | `id` | `?stage=ID`, name in the memory | small letters, digits, `-`; never changes |
-| `texts.name` | on the yellow signs and in the title: "Trollvei 84". The player sees only this name, never the id | up to 15 letters, or it does not fit on its card; the sign in the menu is as long as the name |
+| `texts.name` | on the yellow signs and in the title: "Trollvei". The player sees only this name, never the id | up to 15 letters, or it does not fit on its card; the sign in the menu is as long as the name |
 | `texts.title` | "Special stage", in Polish "Odcinek specjalny": `tr('Special stage', 'Odcinek specjalny')`, see [ui.md](ui.md#language) | |
 | `texts.surface` | "Wet tarmac", "Gravel", "Packed snow", in both languages like the title: on its card, below the title and in the line "Road" of the entry form. With `?ground=` the form names that ground instead | short |
 | `ground` | what the road is made of; look, grip, sound and what falls from the sky follow from it, see [grounds.md](grounds.md) | `tarmac`, `dry`, `gravel`, `mud`, `snow` |
@@ -204,6 +204,8 @@ Rules that come from the code:
 
 # A car
 
+The names in the game are not those in the code: `varg-r4` / `VARG` = WILK, `rev` / `REV` = LIS, `elg` / `ELG` = ŁOŚ, `jerv` / `JERV` = RYŚ. Best times are kept under the ids, so these stay. The documents about physics and bodywork use the names of the code.
+
 ## Steps
 
 1. Append an entry of type `CarModel` to `CARS` in `src/content/cars.ts`.
@@ -233,7 +235,7 @@ const KITE: CarModel = {
 | Field | Meaning |
 |---|---|
 | `id` | `?car=ID`, name in the memory; small letters, digits, `-`; never changes |
-| `texts.name` | "VARG R4", on the entry form and on its card |
+| `texts.name` | "WILK": a short word, on the entry form, on its card and on the car (sills, mudflaps, tailgate) |
 | `texts.about` | its character in one short sentence, up to about 75 letters, on its card, in both languages. Power, weight and driven axles stand beside it and come from `physics`, so do not write them here |
 | `still` | its picture on the card, path in `public/assets`: [how to take it](#the-picture-of-a-car) |
 | `physics` | [below](#physics) |
@@ -245,7 +247,7 @@ const KITE: CarModel = {
 | `livery.flakes` | flakes of paint after a blow, linear colours: body, rear, stripes. Convert the paint from sRGB |
 | `rival` | the second car of an online race: a livery with `paint`. Take another number and other colours than your own |
 | `livery.paint.rims` | colour of the wheels, golden without it |
-| `plate` | number plate up to the start number, which follows with two digits: `'CG 400'` and number 84 = CG 40084. Two or three letters say where a car is registered in Poland |
+| `plate` | number plate up to the start number, which follows with two digits: `'CG 400'` and number 5 = CG 40005. Two or three letters say where a car is registered in Poland |
 | `body.folder` | folder in `public/assets` with the model. `'car'` = the VARG |
 | `body.shape` | bends the body of the VARG: [below](#a-body-bent-out-of-the-vargs) |
 | `body.without` | parts of the VARG that this car does not have, by their names in `src/damage/types.ts`: `['spoiler', 'pod']` |
@@ -370,7 +372,7 @@ The engine is made of its cylinders while you drive; there is no recording to re
 
 ## The picture of a stage
 
-The VARG R4 from behind, 1600 x 900, 100 to 200 kB. With the dev server running:
+The WILK (`varg-r4`) from behind, 1600 x 900, 100 to 200 kB. With the dev server running:
 
 ```
 node tools/stages/look.mjs shots/ID stage=ID at=750 cams=chase w=1600 h=900 "more=car=varg-r4"
@@ -396,7 +398,7 @@ There are two ways: bend the body of the VARG, or bring a new model.
 
 ### A body bent out of the VARG's
 
-![VARG R4, REV 1600, ELG 28 and JERV](pictures/cars.jpg)
+![WILK, LIS, ŁOŚ and RYŚ](pictures/cars.jpg)
 
 REV, ELG and JERV have no model of their own. While the page loads, one smooth function, `bend(x, y, z)` in `src/content/shape.ts`, moves every point of the outside: whole and damaged body, underside, floor, lamps, collision points, dents, the slits for steam. All of them go through the same function, so they still fit each other. `src/render/bent.ts` applies it to the meshes, `src/render/wing.ts` builds the big wing.
 

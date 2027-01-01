@@ -6,7 +6,7 @@
 
 Rajd w przeglądarce: dziewięć odcinków po 1,5 km (asfalt, szuter, błoto i śnieg) i cztery samochody. Po angielsku i po polsku, bez instalacji i bez silnika gier, wszystko rysuje WebGPU (TypeScript i WGSL).
 
-> **Ta gra używa tego, co zrobił Matthew Abides.** Polandia Rally to zmieniona wersja jego gry RallyBench: kod, grafika, fizyka, dźwięk, pierwszy odcinek i samochód VARG R4 pochodzą od niego. [Zagraj w oryginał](https://rallybenchbymatthewabides.xyz) · [repozytorium oryginału](https://github.com/matthewthedude/rallybench). Co zmieniliśmy: [Skąd to jest](#skąd-to-jest).
+> **Ta gra używa tego, co zrobił Matthew Abides.** Polandia Rally to zmieniona wersja jego gry RallyBench: kod, grafika, fizyka, dźwięk, pierwszy odcinek i samochód WILK (w oryginale VARG R4) pochodzą od niego. [Zagraj w oryginał](https://rallybenchbymatthewabides.xyz) · [repozytorium oryginału](https://github.com/matthewthedude/rallybench). Co zmieniliśmy: [Skąd to jest](#skąd-to-jest).
 
 ![Salmopol oczami kierowcy: suchy asfalt w niskim słońcu, przed autem nawrót](docs/pictures/salmopol_driver.jpg)
 
@@ -25,29 +25,29 @@ Gra startuje po angielsku. Na polski przełącza ją przycisk *Polski* na dole m
 W menu, zaraz pod *Start*, jest wiersz *Odcinek i auto*. Otwiera stronę z kartami: u góry odcinki, pod nimi samochody. Ten sam wiersz jest po mecie, a nad nim *Następny odcinek*, który od razu wczytuje kolejny odcinek z listy z tym samym samochodem.
 
 * `↑` `↓` przechodzi między odcinkami a samochodami, `←` `→` wybiera, `Enter` jedzie, `Esc` wraca i niczego nie zmienia. Tak samo działa pad (krzyżak lub gałka, A, B) i mysz.
-* Inny odcinek lub samochód wczytuje stronę od nowa i start następuje sam. Przeglądarka pamięta ostatni wybór, a za pierwszym razem jest to Salmopol i JERV.
+* Inny odcinek lub samochód wczytuje stronę od nowa i start następuje sam. Przeglądarka pamięta ostatni wybór, a za pierwszym razem jest to Salmopol i LIS.
 * Na karcie odcinka jest najlepszy czas samochodem, który jest właśnie wybrany.
 
 | Odcinek | Nawierzchnia |
 | --- | --- |
-| Trollvei 84 | mokry asfalt |
+| Trollvei | mokry asfalt |
 | Stańczyki | szuter |
 | Jakuszyce | ubity śnieg |
 | Sto Zakrętów | mokry asfalt |
 | Salmopol | suchy asfalt |
 | Biebrza | błoto |
 | Jura | suchy szuter |
-| Suche Trollvei | suchy asfalt, trasa Trollvei 84 bez deszczu |
-| Zimowe Trollvei | ubity śnieg, trasa Trollvei 84 zimą |
+| Suche Trollvei | suchy asfalt, trasa Trollvei bez deszczu |
+| Zimowe Trollvei | ubity śnieg, trasa Trollvei zimą |
 
 Nazwy pochodzą z Polski, same trasy są zmyślone. W adresach i w kodzie odcinki mają dalej stare identyfikatory: `trollvei`, `nordskog`, `vinterhei`, `skyggedal`.
 
 | Samochód | Numer | Napęd | Moc | Masa | Charakter |
 | --- | --- | --- | --- | --- | --- |
-| VARG R4 | 84 | cztery koła | 370 KM | 1218 kg | wychodzi z każdego zakrętu, z gazem tył pomaga skręcać |
-| REV 1600 | 27 | przód | 140 KM | 820 kg | wolny na prostej, szybki w ciasnych zakrętach |
-| ELG 28 | 9 | tył | 230 KM | 1180 kg | długi i spokojny, poślizgiem steruje się gazem |
-| JERV | 1 | cztery koła | 490 KM | 960 kg | poniżej 4000 obrotów prawie nic, potem wszystko naraz |
+| WILK | 5 | cztery koła | 370 KM | 1218 kg | wychodzi z każdego zakrętu, z gazem tył pomaga skręcać |
+| LIS | 27 | przód | 140 KM | 820 kg | wolny na prostej, szybki w ciasnych zakrętach |
+| ŁOŚ | 9 | tył | 230 KM | 1180 kg | długi i spokojny, poślizgiem steruje się gazem |
+| RYŚ | 1 | cztery koła | 490 KM | 960 kg | poniżej 4000 obrotów prawie nic, potem wszystko naraz |
 
 ## Mistrzostwa
 
@@ -55,13 +55,14 @@ Nazwy pochodzą z Polski, same trasy są zmyślone. W adresach i w kodzie odcink
 
 ## Skąd to jest
 
-To zmieniona wersja gry RallyBench, którą zrobił Matthew Abides razem z Claude. W oryginał zagrasz na [rallybenchbymatthewabides.xyz](https://rallybenchbymatthewabides.xyz), a jego kod jest w repozytorium [matthewthedude/rallybench](https://github.com/matthewthedude/rallybench). Odcinek Trollvei 84, samochód VARG R4, grafika, fizyka i dźwięk pochodzą od niego.
+To zmieniona wersja gry RallyBench, którą zrobił Matthew Abides razem z Claude. W oryginał zagrasz na [rallybenchbymatthewabides.xyz](https://rallybenchbymatthewabides.xyz), a jego kod jest w repozytorium [matthewthedude/rallybench](https://github.com/matthewthedude/rallybench). Odcinek Trollvei (w oryginale Trollvei 84), samochód WILK (w oryginale VARG R4), grafika, fizyka i dźwięk pochodzą od niego.
 
 Co zmieniliśmy:
 
 * odcinki i samochody są danymi w `src/content/`, więc można dodawać następne: [docs/content.md](docs/content.md);
 * sześć nowych odcinków ułożonych z danych pierwszego: Stańczyki, Jakuszyce, Sto Zakrętów, Salmopol, Biebrza i Jura ([docs/stages.md](docs/stages.md));
-* Trollvei 84 także na suchym asfalcie i zimą;
+* Trollvei także na suchym asfalcie i zimą;
+* samochody mają krótkie polskie nazwy, a VARG R4 z oryginału to teraz WILK: czerwony, z numerem 5;
 * interfejs jest po angielsku i po polsku, a odcinki mają polskie nazwy;
 * najlepszy czas, duch i rekord są osobne dla każdego odcinka i samochodu;
 * *Najlepsze czasy* w menu pokazują na jednej kartce najszybszy przejazd każdego odcinka każdym samochodem, a stamtąd całą tabelę świata dla każdej takiej pary; *Twoje dane* w menu mówią, co jest zapisywane i jak to usunąć;
