@@ -100,12 +100,18 @@ const tests = {
   },
   /** What the player sees when something is wrong: no WebGPU, no graphics card, a file that does not arrive, a graphics driver that stops. Opens its own pages. */
   async pages() {
-    const starts = p => p.waitForFunction('window.__ready', { timeout: 60000 }).then(() => p.keyboard.press('Enter'));
+    // a click and no key: in a browser without a window only the first page is sure to get the keys
+    const starts = async p => { await p.waitForFunction('window.__ready', { timeout: 60000 }); await p.evaluate(() => document.querySelector('.page:not(.under) .item.sel').click()); await p.waitForFunction(() => document.querySelector('.ui')?.dataset.page !== 'menu', { timeout: 5000 }); };
     const says = p => p.evaluate(() => document.querySelector('.ui')?.innerText.replace(/\s+/g, ' ').trim() ?? ''), base = o.base || BASE, page = async (name, prepare, wanted, act = null) => {
+      if (o.only && !new RegExp(o.only).test(name)) return;
       const p = await b.newPage(); await p.setViewport({ width: w, height: h }); await prepare(p); await p.goto(base, { waitUntil: 'domcontentloaded' }); if (act) await act(p); await p.waitForFunction('window.__fail || window.__ready', { timeout: 60000, polling: 100 }).catch(() => {}); await sleep(500); const q = await says(p); check(name, wanted.test(q), q.slice(0, 160)); await shot(p, 'page_' + name.replace(/\W+/g, '_')); await p.close();
     };
     await page('no WebGPU', p => p.evaluateOnNewDocument(() => { delete Navigator.prototype.gpu; }), /WebGPU/); await page('no WebGPU on Linux: how to switch it on', async p => { await p.setUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36'); await p.evaluateOnNewDocument(() => { delete Navigator.prototype.gpu; }); }, /flags\/#enable-unsafe-webgpu/); await page('no WebGPU and none of its names', p => p.evaluateOnNewDocument(() => { delete Navigator.prototype.gpu; for (const n of Object.getOwnPropertyNames(window)) if (n.startsWith('GPU')) delete window[n]; }), /WebGPU/); await page('WebGPU switched off', p => p.evaluateOnNewDocument(() => { Object.defineProperty(Navigator.prototype, 'gpu', { value: undefined, configurable: true }); }), /WebGPU/); await page('no graphics card', p => p.evaluateOnNewDocument(() => { GPU.prototype.requestAdapter = async () => null; }), /graphics adapter/);
     const block = re => async p => { await p.setRequestInterception(true); p.on('request', r => re.test(r.url()) ? r.respond({ status: 404, body: '' }) : r.continue()); }; await page('a file is missing', block(/track\.pack/), /connection|again/i, starts);
+    await page('the road is missing', block(/road\.pack/), /Road: a file did not arrive/i, starts);
+    let once = 0; await page('the road arrives at the second try', async p => { await p.setRequestInterception(true); p.on('request', r => /road\.pack/.test(r.url()) && !once++ ? r.respond({ status: 404, body: '' }) : r.continue()); }, /^(?!.*did not arrive)/i, async p => { await starts(p); await p.waitForFunction('window.__fail || window.__app?.game', { timeout: 60000 }); check('and the ground is there', await p.evaluate(() => !window.__fail && !!window.__app.scene.parts.get('ground')?.ready && !window.__app.scene.missing.length)); });
+    if (once) check('the first try really failed', once > 1, `${once} requests`);
+    if (o.only) return;
     const { page: p } = await openPage(b, url, { w, h, quiet: true, base: o.base }); await p.evaluate(() => window.__app.lost('the driver was restarted')); await sleep(500); const q = await says(p); check('graphics driver stopped', /graphics card/i.test(q), q.slice(0, 160)); await shot(p, 'page_lost'); await p.keyboard.press('Enter'); await p.waitForFunction('window.__ready === true', { timeout: 90000 }).catch(() => {}); check('and the page starts again', await p.evaluate(() => !!window.__ready && !window.__fail)); await p.close();
   },
   async memory(p) {

@@ -16,9 +16,9 @@ import type { Preset } from './pace';
 import { tr } from '../content/lang';
 
 /** A part of the picture that hooks itself into the renderer: `new C(renderer)`, `await load(loader)`. */
-interface Part { name: string; title: string; load: () => Promise<any>; cls: string; weight: number; /** the test picture is taken with sun */ sun?: boolean }
+interface Part { name: string; title: string; load: () => Promise<any>; cls: string; weight: number; /** the test picture is taken with sun */ sun?: boolean; /** nobody can drive without it: it gets a second chance, and then the game does not start */ vital?: boolean }
 const PARTS: Part[] = [
-  { name: 'ground', title: tr('Road', 'Droga'), load: () => import('../render/ground'), cls: 'Ground', weight: 3 },
+  { name: 'ground', title: tr('Road', 'Droga'), load: () => import('../render/ground'), cls: 'Ground', weight: 3, vital: true },
   { name: 'props', title: tr('Land', 'Teren'), load: () => import('../render/props'), cls: 'Props', weight: 1 },
   { name: 'sun', title: tr('Sun', 'Słońce'), load: () => import('../render/sun'), cls: 'Sun', weight: 2, sun: true },
   { name: 'outside', title: tr('Car', 'Auto'), load: () => import('../render/outside'), cls: 'Outside', weight: 1 },
@@ -71,8 +71,17 @@ export class Scene {
     for (const q of PARTS) {
       if (without.includes(q.name) || had(q.name)) continue;
       await loading.run(q.title, q.weight, async () => {
-        const undo = remember(R, R.main, R.car, R.scatter); let gone = false, why = await tryOut(d, async () => { const C = (await q.load())?.[q.cls]; if (!C) { gone = true; throw new Error('no file'); } const p = new C(R); await p.load(loader).catch((e: unknown) => { gone = /^Error: 404/.test(String(e)); throw e; }); if (typeof p.draw === 'function' && !had(q.name)) R.parts.unshift(p); this.parts.set(q.name, p); });
-        why ||= await this.test(q.sun); if (!why) return; undo(); this.parts.delete(q.name); this.missing.push(q.name); if (gone) console.warn(`${q.name}: not there yet: ${brief(why)}`); else console.error(`${q.name} is broken and stays out: ${brief(why)}`);
+        for (let turn = 0; ; turn++) {
+        const undo = remember(R, R.main, R.car, R.scatter), kept = new Set(pool?.keys()); let gone = false, why = await tryOut(d, async () => { const C = (await q.load())?.[q.cls]; if (!C) { gone = true; throw new Error('no file'); } const p = new C(R); await p.load(loader).catch((e: unknown) => { gone = /^Error: 404/.test(String(e)); throw e; }); if (typeof p.draw === 'function' && !had(q.name)) R.parts.unshift(p); this.parts.set(q.name, p); });
+        why ||= await this.test(q.sun); if (!why) return; undo(); this.parts.delete(q.name);
+        if (q.vital) {
+          // textures of the failed try may be broken: nobody borrows them again, and their memory is free for the second one
+          for (const [k, t] of [...pool ?? []]) if (!kept.has(k)) { pool!.delete(k); void t.then(x => x.destroy(), () => {}); }
+          console.error(`${q.name} is broken, try ${turn + 1}: ${brief(why)}`); if (!turn) { await d.queue.onSubmittedWorkDone(); await new Promise(r => setTimeout(r, 500)); continue; }
+          throw new Error(/^\d{3} |fetch|network|of \d+ bytes/i.test(why) ? `${q.title}: ${tr('a file did not arrive. Check the connection and load the page again.', 'plik się nie wczytał. Sprawdź połączenie i odśwież stronę.')} (${brief(why)})` : `${q.title}: ${tr('the graphics card could not draw it. Close other tabs and programs and load the page again.', 'karta graficzna nie mogła tego narysować. Zamknij inne karty i programy i odśwież stronę.')} (${brief(why)})`);
+        }
+        this.missing.push(q.name); if (gone) console.warn(`${q.name}: not there yet: ${brief(why)}`); else console.error(`${q.name} is broken and stays out: ${brief(why)}`); return;
+        }
       });
     }
   }

@@ -94,8 +94,8 @@ export class Ground implements WorldPart {
     const [ac, an, ck, tc, tn, no] = await Promise.all(['road_agg_c', 'road_agg_n', 'road_crack', 'tile_c', 'tile_n', 'noise'].map(load)), layers = (t: GPUTexture) => t.createView({ dimension: '2d-array' });
     const sampler = (maxAnisotropy: number) => d.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat', addressModeV: 'repeat', maxAnisotropy }), list: GPUBindingResource[] = [sampler(16), sampler(4), ac.createView(), an.createView(), ck.createView(), layers(tc), layers(tn), layers(no), { buffer: bufferOf(d, rc, U.STORAGE, 'road chunks') }, { buffer: bufferOf(d, lc, U.STORAGE, 'land chunks') }];
     this.group = d.createBindGroup({ layout: this.layout, label: 'ground', entries: [...list, trackTexture(this.R.gpu).createView()].map((resource, binding) => ({ binding, resource })) });
-    // the big shaders are compiled now and not in the first frame; when that fails the world stays without ground instead of without picture
-    const v = this.R.main; try { await Promise.all((['road', 'land', 'water'] as Kind[]).map(async k => this.pipes.set(`${k} ${v.format} ${v.frontFace} ${v.target}`, await d.createRenderPipelineAsync(this.descriptor(k, v))))); this.ready = true; } catch (e) { console.error('ground:', String(e)); }
+    // the big shaders are compiled now and not in the first frame; when that fails load() fails, and Scene.load() decides what happens
+    const v = this.R.main; await Promise.all((['road', 'land', 'water'] as Kind[]).map(async k => this.pipes.set(`${k} ${v.format} ${v.frontFace} ${v.target}`, await d.createRenderPipelineAsync(this.descriptor(k, v))))); this.ready = true;
   }
 
   /** flip = pipeline of the mirrored copies, whose triangles turn the other way round; the main view draws both sides, there one pipeline does for all. */
