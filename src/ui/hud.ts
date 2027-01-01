@@ -39,16 +39,17 @@ export class Hud {
   private map = h('div', 'map'); private car = h('i', 'car'); private togo = new Txt(); private stage: StageMap | null = null; private pos: Place = { x: 0, y: 0, a: 0 }; private lastS = -1; private done: SVGPathElement | null = null; private doneAt = -1;
   // alarm, start, replay
   private alarm = h('div', 'alarm'); private aOn = new Flag(this.alarm, 'on'); private aText = new Txt(); private aHelp = new Txt(); private offSince = -1; private backEnd = -1; private more = 0;
-  private start = new StartClock(); private keys = h('div', 'startkeys'); private kOn = new Flag(this.keys, 'on'); private open = false; private replay = h('div', 'replay'); private rOn = new Flag(this.replay, 'on'); private rTime = new Txt(); private rRate = new Txt(); private touched = 0;
+  private start = new StartClock(); private keys = h('div', 'startkeys'); private kOn = new Flag(this.keys, 'on'); private open = false; private replay = h('div', 'replay'); private rOn = new Flag(this.replay, 'on'); private rTime = new Txt(); private rRate = new Txt(); private touched = 0; private rName = new Txt(); private rFilm = new Flag(this.replay, 'film'); /** the replay is being recorded: no winding, and the line stays (the video shows only the canvas) */ film = false;
 
   constructor() {
     const txt = (cls: string, t: Txt) => { const e = h('span', cls); e.append(t.node); return e; };
+    const only = (cls: string, e: HTMLElement) => { e.classList.add(cls); return e; };
     const pen = txt('penalty', this.pen); this.penOn = new Flag(pen, 'on'); this.bestLine.append(tr('Best ', 'Najlepszy '), this.best.node); this.split.append(txt('name', this.sName), txt('t', this.sTime), txt('d', this.sDelta));
     const gear = txt('gear', this.gear), rev = h('div', 'rev'); this.shift = new Flag(gear, 'now');
     for (let i = 0; i < 20; i++) { const s = h('i', i < DARK ? '' : i < DARK + 5 ? 'g' : i > DARK + 7 ? 'r' : 'a'); this.segs.push(s); rev.append(s); }
     this.note.append(this.arrow, txt('grade', this.nGrade), h('div', 'words', txt('text', this.nText), txt('next', this.nNext)), h('div', 'ahead', h('span', 'track', this.bar), txt('dist', this.nDist)));
     this.alarm.append(h('div', 'tape'), h('div', 'words', txt('big', this.aText), txt('small', this.aHelp)), h('div', 'tape')); this.map.append(this.car, txt('togo', this.togo));
-    this.keys.append(...driveHints()); this.replay.append(h('b', '', tr('Replay', 'Powtórka')), txt('t', this.rTime), hint('← →', tr('wind', 'przewijanie'), tr('Stick', 'Gałka')), hint(tr('Space', 'Spacja'), tr('hold', 'pauza'), 'A'), hint('C', tr('camera', 'kamera'), 'X'), hint('Esc', tr('time card', 'karta drogowa'), 'Menu'), txt('rate', this.rRate));
+    this.keys.append(...driveHints()); this.replay.append(h('b', '', this.rName.node), txt('t', this.rTime), only('play', hint('← →', tr('wind', 'przewijanie'), tr('Stick', 'Gałka'))), only('play', hint(tr('Space', 'Spacja'), tr('hold', 'pauza'), 'A')), hint('C', tr('camera', 'kamera'), 'X'), only('play', hint('Esc', tr('time card', 'karta drogowa'), 'Menu')), only('rec', hint('Esc', tr('stop and save', 'zakończ i zapisz'), 'Menu')), txt('rate', this.rRate));
     this.el.append(h('div', 'shade'), h('div', 'stage', h('div', 'now', this.time.el, pen), this.split, this.bestLine, txt('quest', this.quest)), this.note, this.map, h('div', 'cluster', rev, gear, h('div', 'v', this.speed.el, txt('unit', this.unit))), this.alarm, this.start.el, this.keys, this.replay);
   }
 
@@ -72,7 +73,7 @@ export class Hud {
   /** rate = speed of the replay: less than 1 in slow motion, 0 while it is held, ±4 while it is wound */
   update(s: HudState, rate = 1) {
     const drive = s.phase === 'drive', go = s.phase === 'countdown', end = s.phase === 'finish';
-    if (s.phase === 'replay') { const on = performance.now() - this.touched < 5000; this.rOn.set(on); if (on) { this.rTime.set(clock(s.time, 1, true)); this.rRate.set(!rate ? tr('Held', 'Pauza') : Math.abs(rate) > 1 ? `${rate < 0 ? '−' : ''}${Math.round(Math.abs(rate))}×` : rate < .9 ? tr('Slow motion', 'Zwolnione tempo') : ''); } return; } this.rOn.set(false); if (this.race) this.duel(this.race, s);
+    if (s.phase === 'replay') { const on = this.film || performance.now() - this.touched < 5000; this.rOn.set(on); this.rFilm.set(this.film); this.rName.set(this.film ? tr('Recording video', 'Nagrywanie wideo') : tr('Replay', 'Powtórka')); if (on) { this.rTime.set(clock(s.time, 1, true)); this.rRate.set(!rate ? tr('Held', 'Pauza') : Math.abs(rate) > 1 ? `${rate < 0 ? '−' : ''}${Math.round(Math.abs(rate))}×` : rate < .9 ? tr('Slow motion', 'Zwolnione tempo') : ''); } return; } this.rOn.set(false); if (this.race) this.duel(this.race, s);
     if (s.time < this.before) this.lineEnd = this.backEnd = -1; this.before = s.time;                     // a new run
     // start: the clock says GO for another second, the first pace note takes its place
     if (go) this.open = s.countdown <= 1; else if (!drive || s.time > .9) this.open = false; this.start.set(go ? s.countdown : this.open ? 0 : null); this.kOn.set(go);

@@ -25,6 +25,8 @@ export class Sound {
   private volume() { const [a, b, c] = this.volumes; const q = 1 - BACK * this.back; this.audio?.setVolumes(a * (this.phase && BEHIND[this.phase] || 1), b * q, c * q); }
   /** The other one speaks (voice chat), 0 … 1: engine and road step back for him. */
   talk(x: number) { if (Math.abs(x - this.back) < .02 && (x || !this.back)) return; this.back = x; this.volume(); }
+  /** for the video of a replay */
+  tap() { return this.audio?.tap() ?? null; }
   /** the page cannot be seen */
   hide(hidden: boolean) { this.hidden = hidden; this.audio?.setPaused(this.stopped || hidden); }
 

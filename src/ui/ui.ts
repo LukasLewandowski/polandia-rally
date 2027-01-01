@@ -53,6 +53,8 @@ import { List, SettingsRows, Switch, enter, fullButton, hint, longer, type Item,
 import { LOCALE, tr } from '../content/lang';
 
 export interface UIEvents { start(): void; restart(): void; resume(): void; menu(): void; replay(): void; settings(s: Settings): void; fullscreen(): void; /** another stage or car: another page, which starts by itself; cup = as the next stage of the championship */ choose(stage: Stage, car: CarModel, cup?: boolean): void; /** a room for an online race, with contact between the cars or without */ friend?(contact: Contact): void }
+/** The replay as a video file. on = it is being recorded; note = what became of the last one */
+export interface VideoDesk { readonly on: boolean; readonly note: string; film(): void }
 /** test: nobody plays. The entry form stays away, no time is kept. Missing = the browser decides: one without a window or steered by a program belongs to a test. */
 export interface UIOptions { test?: boolean; /** somebody has chosen stage and car on the page before and wants to drive now: the first start asks for the name at once instead of showing the menu */ go?: boolean; /** with go: this start is the next stage of the championship */ cup?: boolean; /** table of the world, only for tests of the interface; null = there is none */ table?: Table | null; /** only for tests: with or without the race and the people */ online?: boolean; /** this page is an online race: a room instead of the menu */ race?: RaceDesk | null; /** the search for an opponent whom nobody knows, missing = only friends can meet */ seek?: Seeker | null; /** the voice chat with the other one, missing = there is none */ voice?: VoiceDesk | null }
 /** pad = the button of a gamepad, not a key */
@@ -82,6 +84,7 @@ export class UI {
   /** contact between the cars, as it was chosen last on this computer */ private touch: Contact = loadContact(); /** talking to the other one */ private voice: VoiceDesk | null;
   /** Number of the physics and the stage, fingerprint() of src/game/record.ts: which table of the world belongs to this game. Asked for when the table is needed for the first time. */
   board: (() => number) | null = null;
+  /** null = this browser cannot record a video */ video: VideoDesk | null = null;
 
   /** the menu is open and nothing of the stage has been loaded (front) */ private waits = false;
   /** the championship, while one of its stages is driven here; null = a drive that does not count for it */ private cup: Cup | null = null;
@@ -126,7 +129,7 @@ export class UI {
   /** Every frame. rate = speed of the replay (game.playRate), only to name it. */
   update(s: HudState, rate = 1) {
     if (this.dead || !this.isReady) return;
-    this.last = s; if (s.phase !== this.phase || !!s.held !== this.isHeld) this.enter(s.phase, s); if (this.race) this.station(); else this.hunt(); for (const q of this.pages) q.live?.(s); if (this.due && performance.now() > this.due) this.finish(s); if (this.pages.length) this.pad(); if (!this.pages.length || this.isHeld) { this.hud.race = this.race?.view ?? null; if (this.race) this.hud.mate = apart(nameOf(this.race.view), this.driver.name, this.race); this.hud.update(s, rate); }
+    this.last = s; if (s.phase !== this.phase || !!s.held !== this.isHeld) this.enter(s.phase, s); if (this.race) this.station(); else this.hunt(); for (const q of this.pages) q.live?.(s); if (this.due && performance.now() > this.due) this.finish(s); if (this.pages.length) this.pad(); if (!this.pages.length || this.isHeld) { this.hud.race = this.race?.view ?? null; if (this.race) this.hud.mate = apart(nameOf(this.race.view), this.driver.name, this.race); this.hud.film = !!this.video?.on; this.hud.update(s, rate); }
     const cursor = this.pages.length > 0 || performance.now() - this.moved < 1500; if (cursor !== this.cursor) { this.cursor = cursor; document.documentElement.style.cursor = cursor ? '' : 'none'; }
   }
 
@@ -288,7 +291,7 @@ export class UI {
     const c = card(s, this.map, this.s.units, r?.driver === 'computer' ? tr('Computer', 'Komputer') : this.driver.name, !!this.world); void this.world?.then(() => { const b = this.scores.table, t = r ? cut(r.time) : 0, best = this.scores.best(this.driver.name), tag = this.scores.tag(this.driver.id, this.driver.name); if (!b) return c.world(null); const known = best !== null && best < t, w = standing(b, known ? best : t, tag); c.world(w, known); });
     let copied = tr('Copy result', 'Kopiuj wynik'); const say = (t: string) => { copied = t; setTimeout(() => { copied = tr('Copy result', 'Kopiuj wynik'); }, 1600); };
     const C = this.cup, next = C && nextOf(C), first: Item[] = !C ? [{ label: tr('Drive again', 'Jeszcze raz'), run: () => this.on.restart() }, this.following(), this.other(() => this.on.restart())] : [...(next ? [{ label: tr('Next stage', 'Następny odcinek'), note: next.texts.name, run: () => this.drive(C) }] : []), { label: tr('Championship', 'Mistrzostwa'), note: tr(`${C.runs.length} of ${C.stages.length}`, `${C.runs.length} z ${C.stages.length}`), run: () => this.open(this.cupPage()) }];
-    const items = (): Item[] => [...first, ...(this.rooms && this.racers ? [{ ...this.toRace, note: this.racers }] : []), { label: tr('Watch replay', 'Powtórka'), run: () => this.on.replay() }, { id: 'copy', label: copied, run: () => { (navigator.clipboard?.writeText(c.text) ?? Promise.reject()).then(() => say(tr('Copied', 'Skopiowano')), () => say(tr('Not allowed here', 'Nie udało się'))); } }, { label: tr('Best times', 'Najlepsze czasy'), run: () => this.open(this.timesPage(this.entry)) }, { label: tr('Main menu', 'Menu główne'), run: () => this.on.menu() }], list = new List(items(), 640);
+    const items = (): Item[] => [...first, ...(this.rooms && this.racers ? [{ ...this.toRace, note: this.racers }] : []), { label: tr('Watch replay', 'Powtórka'), run: () => this.on.replay() }, ...(this.video ? [{ label: tr('Save video', 'Zapisz wideo'), note: this.video.note, run: () => this.video!.film() }] : []), { id: 'copy', label: copied, run: () => { (navigator.clipboard?.writeText(c.text) ?? Promise.reject()).then(() => say(tr('Copied', 'Skopiowano')), () => say(tr('Not allowed here', 'Nie udało się'))); } }, { label: tr('Best times', 'Najlepsze czasy'), run: () => this.open(this.timesPage(this.entry)) }, { label: tr('Main menu', 'Menu główne'), run: () => this.on.menu() }], list = new List(items(), 640);
     const page = this.side('finish', null, list, () => this.on.menu(), [c.el]); page.live = () => { list.set(items()); }; page.el.classList.toggle('fresh', !again); if (!again) this.guard = performance.now() + 800; this.open(page);   // a hand still on the handbrake must not start the stage again
   }
   /** A list on the left. `links` = more places to choose after the last entry, in the order of the arrow keys; what is not yet on the screen is put on the page. */
