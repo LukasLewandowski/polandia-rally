@@ -42,9 +42,9 @@ The interface is English, or Polish for whoever chooses it. Both texts stand in 
 
 ## Stage and car
 
-The row *Stage and car* stands under *Start stage* and under *Drive again* after the finish. Its page has two rows of cards, one for each entry of `STAGES` and `CARS`; the yellow sign is what is chosen, the yellow frame says where the keys are. Up and down change the row, left and right choose and stop at the ends, Enter drives, Esc changes nothing.
+The row *Stage and car* stands under *Start stage* and under *Drive again* after the finish. Its page has the stages above the cars, a card for each entry of `STAGES` and `CARS`; the yellow sign is what is chosen, the yellow frame says where the keys are. Up and down change between stages and cars, left and right choose, line after line, and stop at the ends, Enter drives, Esc changes nothing. Down does not go to the next line of stages: on the way to the cars it would choose another stage.
 
-* Up to five cards share the width, with more of them the row scrolls. `.slim` and `.thin` make the text of narrow cards fit.
+* `gridFor()` in `pickpage.ts` lays the cards in lines, up to five beside each other. Nine stages and four cars fit on a screen of 16 : 9, the height of the pictures gives way (`--low`, `--high` in `ui.css`). What does not fit rolls down, never to the side; then the pictures are higher again (`.rolls`). `.snug`, `.slim` and `.thin` make the text of narrow cards fit.
 * The same choice starts at once. Another one calls `choose(stage, car)`, and the app loads another page with `go=1`.
 * The line of the road comes from `public/assets/ui/roads.json`, because `track.pack` of a stage is too large for a card. `node tools/roads.ts` writes it; `npm run stages` does that by itself.
 * A picture that is missing leaves the colours and the number of the car, or the road of the stage on a dark ground.

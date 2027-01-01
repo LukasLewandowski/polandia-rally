@@ -9,14 +9,15 @@ import { inked } from './pages';
 import { paper } from './paper';
 import { Pick, bestOf, factsOf, groundFor, type Row } from './pick';
 import { sign } from './sign';
-import { hint, type Nav } from './widgets';
+import { hint, longer, type Nav } from './widgets';
 import { tr } from '../content/lang';
 
-/** 1/100 rem: widest and narrowest card, room between two, edge of the page on both sides (narrow = an upright window). Cards that do not fit beside each other run out of the picture, and the chosen one is rolled into it. */
-const WIDE = 400, SLIM = 310, GAP = 30, EDGE = 110, EDGE_NARROW = 40;
-/** All cards together are at most as wide as on a screen of 16 : 9. */
+/** 1/100 rem: widest and narrowest card, room between two, edge of the page on both sides (narrow = an upright window). */
+const WIDE = 402, SLIM = 290, GAP = 30, EDGE = 110, EDGE_NARROW = 40;
+/** A line of cards is at most as wide as on a screen of 16 : 9. */
 const MOST = 1920 - 2 * EDGE;
-const widthFor = (n: number, page: number) => Math.round(Math.max(SLIM, Math.min(WIDE, (Math.min(MOST, page - 2 * (page < 1000 ? EDGE_NARROW : EDGE)) - GAP * (n - 1)) / n)));
+/** n cards in lines that are equally full, never wider than the page: what does not fit goes on below, so the page rolls down and not to the side. */
+const gridFor = (n: number, page: number) => { const room = Math.min(MOST, page - 2 * (page < 1000 ? EDGE_NARROW : EDGE)), most = Math.max(1, Math.floor((room + GAP) / (SLIM + GAP))), lines = Math.ceil(n / most), cols = Math.ceil(n / lines); return { cols, lines, w: Math.floor(Math.min(WIDE, (room - GAP * (cols - 1)) / cols)) }; };
 
 /** The roads of all stages, tools/roads.ts; asked for once. Without them the cards have no line. */
 let roads: Promise<Record<string, number[]>> | null = null;
@@ -36,13 +37,13 @@ interface Card { el: HTMLButtonElement; sign: HTMLElement; /** room beside the s
 export interface PickEvents { units: Units; /** Enter; same = it is what this page drives */ go(stage: Stage, car: CarModel, same: boolean): void; close(): void }
 
 export class PickPage {
-  readonly name = 'choice'; readonly el: HTMLElement; private cards: Record<Row, Card[]>; private rows: Record<Row, HTMLElement>; private words = new Txt(); private width: Record<Row, number> = { stage: 0, car: 0 };
+  readonly name = 'choice'; readonly el: HTMLElement; private cards: Record<Row, Card[]>; private rows: Record<Row, HTMLElement>; private words = new Txt(); private list: HTMLElement; private across = 0; private high = 0;
   constructor(private on: PickEvents, back: HTMLElement, readonly pick = new Pick()) {
     paper(document.documentElement); const go = h('button', 'go', sign(330, 84), h('span', '', tr('Start stage', 'Start'))), text = h('p'); go.type = 'button'; go.tabIndex = -1; go.classList.add('sel'); go.addEventListener('mousedown', e => e.preventDefault()); go.addEventListener('click', () => this.drive()); text.append(this.words.node);
     this.cards = { stage: pick.stages.map((s, i) => this.stage(s, i)), car: pick.cars.map((c, i) => this.car(c, i)) };
     const row = (kind: Row, title: string) => { const e = h('div', 'cards', ...this.cards[kind].map(c => c.el)); e.setAttribute('role', 'radiogroup'); e.setAttribute('aria-label', title); return h('div', 'pickrow ' + kind, h('h2', '', title), e); };
     this.rows = { stage: row('stage', tr('Stage', 'Odcinek')), car: row('car', tr('Car', 'Auto')) };
-    this.el = h('section', 'page pick', h('header', '', h('div', '', h('h1', '', tr('Stage and car', 'Odcinek i auto')), text), go), this.rows.stage, this.rows.car, h('footer', 'hints', hint('↑ ↓', tr('stage or car', 'odcinek albo auto'), tr('Stick', 'Gałka')), hint('← →', tr('choose', 'wybór'), tr('Stick', 'Gałka')), hint('Enter', tr('drive', 'jazda'), 'A'), back)); this.show();
+    this.el = h('section', 'page pick', h('header', '', h('div', '', h('h1', '', tr('Stage and car', 'Odcinek i auto')), text), go), this.list = longer(h('div', 'picks', this.rows.stage, this.rows.car)), h('footer', 'hints', hint('↑ ↓', tr('stage or car', 'odcinek albo auto'), tr('Stick', 'Gałka')), hint('← →', tr('choose', 'wybór'), tr('Stick', 'Gałka')), hint('Enter', tr('drive', 'jazda'), 'A'), back)); this.show();
   }
 
   private card(kind: Row, i: number, name: string, tail: Node | null, less: number, shot: (Node | null)[], ...rows: Node[]): Card {
@@ -52,7 +53,7 @@ export class PickPage {
   /** A picture that is missing leaves what lies below it. */
   private photo(file: string) { const img = new Image(); img.alt = ''; img.decoding = 'async'; img.draggable = false; img.onload = () => img.classList.add('on'); img.src = 'assets/' + file; return img; }
   private stage(s: Stage, i: number): Card {
-    const best = h('span', 'time'), c = this.card('stage', i, s.texts.name, null, 0, [this.photo(s.still)], h('span', 'facts', h('span', '', surfaceOf(groundFor(s), s)), h('span', '', distance(s.finish - s.start, this.on.units))), best), shot = c.el.querySelector('.shot')!;
+    const best = h('span', 'time'), c = this.card('stage', i, s.texts.name, null, 0, [this.photo(s.still)], h('span', 'facts', h('span', '', surfaceOf(groundFor(s), s)), best)), shot = c.el.querySelector('.shot')!;
     void roadOf(s.id).then(p => { if (p) shot.append(drawing(p, s)); }); return { ...c, best: { box: best, car: null } };
   }
   private car(m: CarModel, i: number): Card {
@@ -62,14 +63,15 @@ export class PickPage {
 
   private show() {
     const p = this.pick; for (const kind of ['stage', 'car'] as const) { this.rows[kind].classList.toggle('on', p.row === kind); this.cards[kind].forEach((c, i) => { const is = p.index(kind) === i; c.el.classList.toggle('sel', is); c.el.setAttribute('aria-checked', String(is)); c.el.tabIndex = is ? 0 : -1; }); }
-    for (const [i, { best }] of this.cards.stage.entries()) { if (!best || best.car === p.car) continue; best.car = p.car; const t = bestOf(p.stages[i], p.car); best.box.replaceChildren(h('span', '', t === null ? tr('No time yet', 'Jeszcze bez czasu') : tr('Best time', 'Najlepszy czas')), ...(t === null ? [] : [inked(h('b', '', clock(t, 2, true)), i)])); }
-    this.words.set(p.same ? tr(`${p.stage.texts.name} with the ${p.car.texts.name}, ready to start`, `${p.stage.texts.name}, ${p.car.texts.name}: gotowe do startu`) : tr(`${p.stage.texts.name} with the ${p.car.texts.name}: loads first, then it starts by itself`, `${p.stage.texts.name}, ${p.car.texts.name}: wczyta się i od razu ruszy`));
+    for (const [i, { best }] of this.cards.stage.entries()) { if (!best || best.car === p.car) continue; best.car = p.car; const t = bestOf(p.stages[i], p.car); best.box.title = t === null ? '' : tr('Best time', 'Najlepszy czas'); best.box.replaceChildren(t === null ? h('span', '', tr('No time yet', 'Bez czasu')) : inked(h('b', '', clock(t, 2, true)), i)); }
+    const s = p.stage, far = distance(s.finish - s.start, this.on.units), what = tr(`${s.texts.name} with the ${p.car.texts.name}, ${far}`, `${s.texts.name}, ${p.car.texts.name}, ${far}`); this.words.set(what + (p.same ? tr(': ready to start', ': gotowe do startu') : tr(': loads first, then it starts by itself', ': wczyta się i od razu ruszy')));
   }
-  /** The signs are as wide as the cards. */
+  /** Another size of the window: lines and width of the cards, and signs as wide as they. Where the page rolls anyway, the pictures may be higher (.rolls). */
   private fit() {
-    const page = innerWidth / parseFloat(document.documentElement.style.fontSize) * 100; for (const kind of ['stage', 'car'] as const) { const all = this.cards[kind], w = widthFor(all.length, page); if (w === this.width[kind]) continue; this.width[kind] = w; this.rows[kind].style.setProperty('--w', w / 100 + 'rem'); this.rows[kind].classList.toggle('slim', w < 385); this.rows[kind].classList.toggle('thin', w < 350); for (const c of all) c.sign.replaceChildren(sign(w - 28 - c.less, 58)); this.roll(kind, 'instant'); }
+    if ((innerWidth === this.across && innerHeight === this.high) || !this.el.isConnected) return; this.across = innerWidth; this.high = innerHeight; const page = innerWidth / parseFloat(document.documentElement.style.fontSize) * 100; for (const kind of ['stage', 'car'] as const) { const all = this.cards[kind], row = this.rows[kind], { cols, lines, w } = gridFor(all.length, page); row.style.setProperty('--w', w / 100 + 'rem'); row.style.setProperty('--cols', String(cols)); row.style.setProperty('--lines', String(lines)); row.classList.toggle('snug', w < 385); row.classList.toggle('slim', w < 365); row.classList.toggle('thin', w < 350); for (const c of all) c.sign.replaceChildren(sign(w - 28 - c.less, 58)); }
+    const L = this.list; L.classList.remove('rolls'); L.classList.toggle('rolls', L.scrollHeight > L.clientHeight + 1); this.roll(this.pick.row, 'instant');
   }
-  /** The chosen card of a row is seen whole. */
+  /** The chosen card of a row is seen whole; of the first line also what stands above it. */
   private roll(kind: Row, behavior: ScrollBehavior = 'smooth') { this.cards[kind][this.pick.index(kind)].el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior }); }
   private drive() { this.on.go(this.pick.stage, this.pick.car, this.pick.same); }
 
