@@ -82,3 +82,4 @@ How steady that is: drives on the same ground were 0.5 ms (3 %) apart from the s
 - `node test/grounds.audio.test.ts`: the sound, see [audio.md](audio.md#tests). `wav=FOLDER` writes files to listen to.
 - `node test/stages.test.ts`: every stage on its own ground.
 - Pictures: `node tools/look.mjs places out=shots/x s=400,1100 "views=cockpit,chase,out:200:9:2" drive=1 frames=100 "more=&stage=nordskog&rain=0"`.
+- Firefox compiles shaders with another program (naga) than Chrome and refuses some that Chrome takes; the road of gravel and mud was missing there because of one `let` that had to be `const`. After a change of a shader open the stage in Firefox too. `naga-cli` gives the same answer without a browser: `naga ground.wgsl out.metal --override REF=0`, with the text that the game hands to `createShaderModule`. Without `--override` it says nothing.
