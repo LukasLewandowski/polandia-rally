@@ -419,6 +419,8 @@
 .cupsheet .rows, .cupsheet .foot { grid-template-columns: 1fr 3.4rem 1.1rem; }
 .cupsheet .rows > .next { background: rgba(19, 22, 21, .08); }
 .cupsheet .stamp { top: 1.3rem; }
+/* nine stages on one sheet: in its full size it is higher than a screen of 16 : 9 */
+.cupsheet { zoom: .85; }
 .fresh .card .inked { animation: ink .13s calc(.95s + var(--n) * .11s) ease-in both; }
 @keyframes ink { from { opacity: 0; transform: scale(1.18); } }
 .foot { display: grid; grid-template-columns: 1fr 3.1rem 1.5rem; margin-top: .22rem; }
@@ -766,6 +768,7 @@
 .short .closed > header .tape { margin-bottom: .22rem; }
 .short .side > header .more { display: none; }
 .short .card { zoom: .86; }
+.short .cupsheet { zoom: .73; }
 .short .duel { zoom: .8; }
 /* .slim: less than 19.2rem wide */
 .slim .load > .hints { top: 1.82rem; }
@@ -849,6 +852,8 @@
 .narrow .finish.side { justify-content: flex-end; padding-bottom: .5rem; }
 .narrow .finish > .hints { display: none; }
 .narrow .card { right: 0; left: 0; top: .3rem; width: auto; margin: 0 .2rem; transform: rotate(-.8deg); zoom: .77; }
+.narrow .cupsheet { zoom: .65; }
+.narrow .cup.side { justify-content: flex-end; padding-bottom: .9rem; }
 .narrow .duel { zoom: .72; }
 .narrow .gpu { left: .5rem; right: .5rem; width: auto; bottom: 1.4rem; }
 .narrow .side:has(.gpu) > .hints { display: none; }

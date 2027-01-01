@@ -59,14 +59,17 @@ Metres, seconds, m/s, N, kg, radians in the physics; degrees where a field says 
 3. `npm run typecheck`, then drive: `/?stage=ID`, and let the computer drive: `/?stage=ID&auto=1`.
 4. [Checking](#checking).
 
-No other file needs to know the new stage. To try a new weather on the old road, share its folders:
+Then `node tools/boards.ts` (tables of times) and `node tools/roads.ts` (the line on its card).
+
+A new weather on an old road needs no files: the entry is a copy that shares the folders. `TROLLVEI_DRY` and `TROLLVEI_WINTER` are made like that:
 
 ```ts
-const TROLLVEI_DRY: Stage = { ...TROLLVEI, id: 'trollvei-dry', texts: { ...TROLLVEI.texts, name: 'Dry Trollvei', surface: tr('Dry tarmac', 'Suchy asfalt') }, ground: 'dry',
-  weather: { ...TROLLVEI.weather, rain: [[0, 0]] } };
-export const STAGES: readonly Stage[] = [TROLLVEI, TROLLVEI_DRY];
+const TROLLVEI_DRY: Stage = {
+  ...TROLLVEI, id: 'trollvei-dry', ground: 'dry', film: false, texts: { … }, still: 'ui/still_trollvei-dry.jpg',
+  weather: { ...TROLLVEI.weather, rain: [[0, 0]], fog: … },
+};
 ```
-`rain` is what falls. Water that lies on the road and the grip of the ground come from `ground`: with `'tarmac'` this example would still have puddles.
+`rain` is what falls, on `snow` it is flakes. Water that lies on the road and the grip of the ground come from `ground`: with `'tarmac'` this example would still have puddles. Keep the `suns` of the old stage and the places where they shine: their shadows are baked. `sound: 'pack'` may stay, because it is the same road.
 
 ## Fields
 
@@ -75,7 +78,7 @@ export const STAGES: readonly Stage[] = [TROLLVEI, TROLLVEI_DRY];
 | Field | Meaning | Limits |
 |---|---|---|
 | `id` | `?stage=ID`, name in the memory | small letters, digits, `-`; never changes |
-| `texts.name` | on the yellow signs and in the title: "Trollvei 84". The player sees only this name, never the id | up to 12 letters; the sign is as long as the name |
+| `texts.name` | on the yellow signs and in the title: "Trollvei 84". The player sees only this name, never the id | up to 15 letters, or it does not fit on its card; the sign in the menu is as long as the name |
 | `texts.title` | "Special stage", in Polish "Odcinek specjalny": `tr('Special stage', 'Odcinek specjalny')`, see [ui.md](ui.md#language) | |
 | `texts.surface` | "Wet tarmac", "Gravel", "Packed snow", in both languages like the title: on its card, below the title and in the line "Road" of the entry form. With `?ground=` the form names that ground instead | short |
 | `ground` | what the road is made of; look, grip, sound and what falls from the sky follow from it, see [grounds.md](grounds.md) | `tarmac`, `dry`, `gravel`, `mud`, `snow` |
@@ -170,8 +173,8 @@ These numbers become constants in front of `ends.wgsl` and `ambient.wgsl` (`src/
 |---|---|
 | `assets.stage`, `.sun`, `.sky` | folders in `public/assets`. Two stages may share one |
 | `still` | picture behind the loading bar and on the card of the stage, path in `public/assets`: [how to take it](#the-picture-of-a-stage) |
-| `sound` | how open the wood is and where the road was repaired, for the ears. `'track'` = read from `track.pack`: **the right one for every new stage**. `'pack'` = baked into `audio/audio.pack`, which only fits Trollvei |
-| `film` | `false` for every new stage. `true` = `run.pack` with the drive of the film is there, for `?film=` and `?shot=` |
+| `sound` | how open the wood is and where the road was repaired, for the ears. `'track'` = read from `track.pack`: **the right one for every new stage**. `'pack'` = baked into `audio/audio.pack`, which only fits the road of Trollvei |
+| `film` | `false` for every new stage, also for a copy of Trollvei. `true` = `run.pack` with the drive of the film is there, for `?film=` and `?shot=` |
 
 ## Files of a stage
 
@@ -374,7 +377,7 @@ node tools/stages/look.mjs shots/ID stage=ID at=750 cams=chase w=1600 h=900 "mor
 ffmpeg -y -i shots/ID/0750_chase.jpg -q:v 4 public/assets/ui/still_ID.jpg
 ```
 
-Places of the present ones: `nordskog` 750, `vinterhei` 900, `skyggedal` 150, `jura` 600; `salmopol` 470 and `biebrza` 890 show a standing car (`node tools/shot.mjs "/?s=470&ui=0&w=1600&h=900&stage=salmopol&cam=chase&car=varg-r4"`). The number plate can be read on them: when plates or paint change, take them again, like the pictures of the cars.
+Places of the present ones: `nordskog` 750, `vinterhei` 900, `skyggedal` 150, `jura` 600, `trollvei-dry` 388, `trollvei-winter` 560; `salmopol` 470 and `biebrza` 890 show a standing car (`node tools/shot.mjs "/?s=470&ui=0&w=1600&h=900&stage=salmopol&cam=chase&car=varg-r4"`). The number plate can be read on them: when plates or paint change, take them again, like the pictures of the cars.
 
 ## The picture of a car
 

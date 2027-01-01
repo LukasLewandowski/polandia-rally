@@ -4,7 +4,7 @@
 
 **Play: <https://polandia-rally.devqa.space>** (a computer with a keyboard or a gamepad; the first visit loads about 250 MB)
 
-A rally in your browser: seven stages of 1.5 km each (tarmac, gravel, mud and snow) and four cars. In English and Polish, with nothing to install and no game engine: WebGPU draws everything (TypeScript and WGSL).
+A rally in your browser: nine stages of 1.5 km each (tarmac, gravel, mud and snow) and four cars. In English and Polish, with nothing to install and no game engine: WebGPU draws everything (TypeScript and WGSL).
 
 > **This game uses the work of Matthew Abides.** Polandia Rally is a modified version of the game RallyBench: the code, graphics, physics, sound, the first stage and the VARG R4 car come from it. [Play the original](https://rallybenchbymatthewabides.xyz) · [original repository](https://github.com/matthewthedude/rallybench). What we changed: [Where it comes from](#where-it-comes-from).
 
@@ -37,6 +37,8 @@ The *Stage and car* row is right under *Start stage* in the menu. It opens a pag
 | Salmopol | dry tarmac |
 | Biebrza | mud |
 | Jura | dry gravel |
+| Dry Trollvei | dry tarmac, the road of Trollvei 84 without rain |
+| Snowy Trollvei | packed snow, the road of Trollvei 84 in winter |
 
 The names come from Poland, the roads themselves are invented. In addresses and in the code the stages keep their old identifiers: `trollvei`, `nordskog`, `vinterhei`, `skyggedal`.
 
@@ -59,6 +61,7 @@ What we changed:
 
 * stages and cars are data in `src/content/`, so more can be added: [docs/content.md](docs/content.md);
 * six new stages put together from the data of the first one: Stańczyki, Jakuszyce, Sto Zakrętów, Salmopol, Biebrza and Jura ([docs/stages.md](docs/stages.md));
+* Trollvei 84 also on dry tarmac and in winter;
 * the interface is in English and Polish, and the stages have Polish names;
 * best time, ghost and record are separate for every stage and car;
 * the world table of times has a list for every stage with each car; *Your data* in the menu says what is stored and how to remove it;
@@ -110,7 +113,7 @@ npm run stages           # makes the six new stages again (dev, test and build d
 
 Useful addresses:
 
-* `/?stage=ID&car=ID` chooses stage and car without the menu: `trollvei`, `nordskog`, `vinterhei`, `skyggedal`, `salmopol`, `biebrza`, `jura` and `varg-r4`, `rev`, `elg`, `jerv`,
+* `/?stage=ID&car=ID` chooses stage and car without the menu: `trollvei`, `nordskog`, `vinterhei`, `skyggedal`, `salmopol`, `biebrza`, `jura`, `trollvei-dry`, `trollvei-winter` and `varg-r4`, `rev`, `elg`, `jerv`,
 * `/?lang=pl` or `/?lang=en` sets the language,
 * `/?auto=1` lets the computer drive,
 * `/?film=150` shows frame 150 of the film that the game grew out of.

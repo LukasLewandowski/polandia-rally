@@ -4,7 +4,7 @@
 
 **Zagraj: <https://polandia-rally.devqa.space>** (na komputerze z klawiaturą albo padem; pierwsze wejście pobiera około 250 MB)
 
-Rajd w przeglądarce: siedem odcinków po 1,5 km (asfalt, szuter, błoto i śnieg) i cztery samochody. Po angielsku i po polsku, bez instalacji i bez silnika gier, wszystko rysuje WebGPU (TypeScript i WGSL).
+Rajd w przeglądarce: dziewięć odcinków po 1,5 km (asfalt, szuter, błoto i śnieg) i cztery samochody. Po angielsku i po polsku, bez instalacji i bez silnika gier, wszystko rysuje WebGPU (TypeScript i WGSL).
 
 > **Ta gra używa tego, co zrobił Matthew Abides.** Polandia Rally to zmieniona wersja jego gry RallyBench: kod, grafika, fizyka, dźwięk, pierwszy odcinek i samochód VARG R4 pochodzą od niego. [Zagraj w oryginał](https://rallybenchbymatthewabides.xyz) · [repozytorium oryginału](https://github.com/matthewthedude/rallybench). Co zmieniliśmy: [Skąd to jest](#skąd-to-jest).
 
@@ -37,6 +37,8 @@ W menu, zaraz pod *Start*, jest wiersz *Odcinek i auto*. Otwiera stronę z karta
 | Salmopol | suchy asfalt |
 | Biebrza | błoto |
 | Jura | suchy szuter |
+| Suche Trollvei | suchy asfalt, trasa Trollvei 84 bez deszczu |
+| Zimowe Trollvei | ubity śnieg, trasa Trollvei 84 zimą |
 
 Nazwy pochodzą z Polski, same trasy są zmyślone. W adresach i w kodzie odcinki mają dalej stare identyfikatory: `trollvei`, `nordskog`, `vinterhei`, `skyggedal`.
 
@@ -59,6 +61,7 @@ Co zmieniliśmy:
 
 * odcinki i samochody są danymi w `src/content/`, więc można dodawać następne: [docs/content.md](docs/content.md);
 * sześć nowych odcinków ułożonych z danych pierwszego: Stańczyki, Jakuszyce, Sto Zakrętów, Salmopol, Biebrza i Jura ([docs/stages.md](docs/stages.md));
+* Trollvei 84 także na suchym asfalcie i zimą;
 * interfejs jest po angielsku i po polsku, a odcinki mają polskie nazwy;
 * najlepszy czas, duch i rekord są osobne dla każdego odcinka i samochodu;
 * światowa tabela czasów ma osobną listę dla każdego odcinka i samochodu; *Twoje dane* w menu mówią, co jest zapisywane i jak to usunąć;
@@ -110,7 +113,7 @@ npm run stages           # robi sześć nowych odcinków od nowa (dev, test i bu
 
 Przydatne adresy:
 
-* `/?stage=ID&car=ID` wybiera odcinek i samochód bez menu: `trollvei`, `nordskog`, `vinterhei`, `skyggedal`, `salmopol`, `biebrza`, `jura` oraz `varg-r4`, `rev`, `elg`, `jerv`,
+* `/?stage=ID&car=ID` wybiera odcinek i samochód bez menu: `trollvei`, `nordskog`, `vinterhei`, `skyggedal`, `salmopol`, `biebrza`, `jura`, `trollvei-dry`, `trollvei-winter` oraz `varg-r4`, `rev`, `elg`, `jerv`,
 * `/?lang=pl` albo `/?lang=en` ustawia język,
 * `/?auto=1` prowadzi komputer,
 * `/?film=150` pokazuje klatkę 150 filmu, z którego powstała gra.
