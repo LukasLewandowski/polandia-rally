@@ -45,7 +45,7 @@ export interface Stage {
   /** ?stage=ID, small letters, digits, "-". Best times are kept under it: never change it */
   id: string;
   texts: {
-    /** on the yellow signs and as the title of the menu, up to 12 letters */ name: string;
+    /** on the yellow signs and as the title of the menu, up to 15 letters */ name: string;
     /** "Odcinek specjalny" */ title: string;
     /** "Mokry asfalt" */ surface: string;
   };
@@ -351,6 +351,20 @@ const JURA: Stage = {
   menu: { s: 590, d: .25, steer: .3 }, assets: made('jura'), still: 'ui/still_jura.jpg',
 };
 
+/** Trollvei 84 on a day without rain: the same road, files and light, dry tarmac and thinner fog. */
+const TROLLVEI_DRY: Stage = {
+  ...TROLLVEI, id: 'trollvei-dry', ground: 'dry', film: false, texts: { name: tr('Dry Trollvei', 'Suche Trollvei'), title: TROLLVEI.texts.title, surface: tr('Dry tarmac', 'Suchy asfalt') },
+  weather: { ...TROLLVEI.weather, rain: [[0, 0]], fog: [[0, .6], [360, .8], [500, .6], [1604, .6]] },
+  still: 'ui/still_trollvei-dry.jpg',
+};
+
+/** Trollvei 84 in winter: packed snow on the same road, snowfall where the other one has rain, and the same two holes in the clouds. */
+const TROLLVEI_WINTER: Stage = {
+  ...TROLLVEI, id: 'trollvei-winter', ground: 'snow', film: false, texts: { name: tr('Snowy Trollvei', 'Zimowe Trollvei'), title: TROLLVEI.texts.title, surface: tr('Packed snow', 'Ubity śnieg') }, usualTime: 90,
+  weather: { ...TROLLVEI.weather, rain: [[0, .55], [230, .6], [420, .4], [540, .12], [690, .25], [800, .6], [1040, .5], [1160, .1], [1255, .02], [1604, .02]] },
+  air: { ...FILM_AIR, color: [.66, .70, .75] }, still: 'ui/still_trollvei-winter.jpg',
+};
+
 /** The first one is the default. */
-export const STAGES: readonly Stage[] = [TROLLVEI, NORDSKOG, VINTERHEI, SKYGGEDAL, SALMOPOL, BIEBRZA, JURA];
+export const STAGES: readonly Stage[] = [TROLLVEI, NORDSKOG, VINTERHEI, SKYGGEDAL, SALMOPOL, BIEBRZA, JURA, TROLLVEI_DRY, TROLLVEI_WINTER];
 export const STAGE: Stage = choose('stage', STAGES);

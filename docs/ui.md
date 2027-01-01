@@ -35,7 +35,7 @@ The interface is English, or Polish for whoever chooses it. Both texts stand in 
 * **Numbers**: in Polish distances have a comma (`distance()` in `format.ts`); times keep their point in both: 0:58.80. Dates and large numbers follow `LOCALE`.
 * **Names of the stages** are the same in both languages.
 
-* **Pace notes** are put together in `paceNotes()` (`src/game/stage.ts`): "5 right long into 5 left", in Polish "5 prawy długi w lewy 5". `hud.ts` cuts the text at " into " or " w ": above "Right long", below "into 5 left". Words: hairpin / nawrót, long / długi, tightens / zacieśnia, opens / puszcza, over crest / przez szczyt, jump / hopa.
+* **Pace notes** are put together in `paceNotes()` (`src/game/stage.ts`): "5 right long into 5 left", in Polish "5 prawy długi w lewy 5". `hud.ts` cuts the text at " into " or " w ": above "Right long", below "into 5 left". A corner is graded by its tightest radius, 1 to 6. Only one that is a 1 and turns the road by at least 135° is called a hairpin (`isHairpin()`, the map on the loading screen uses it too), `test/notes.test.ts` counts them on every stage. Words: hairpin / nawrót, long / długi, tightens / zacieśnia, opens / puszcza, over crest / przez szczyt, jump / hopa.
 * **Display on the steering wheel** (`dash.ts`): its letters are A to Z only, so its Polish words have no Polish letters: OLEJ, OBROTY, TURBO, CZAS, PUNKT, REKORD.
 * **Only English**: the parts for races online, which are switched off and have files of their own: `race.ts`, `seek.ts`, `contact.ts`, `voice.ts`, `voice_rows.ts`. Messages for developers in the console and `?stats=1` are English, too.
 * `test/ui_keys.ts` and `tools/drive.mjs` look for the English words: whoever changes a text changes them there. The part `language` of `ui_keys.ts` tests the choice.
@@ -53,7 +53,7 @@ The row *Stage and car* stands under *Start stage* and under *Drive again* after
 
 All stages in the order of `STAGES`, in one car, each of them once. The rules are in `src/game/cup.ts` (no page, `test/cup.test.ts`), the pages in `ui.ts`, the paper in `cupsheet.ts`.
 
-* **Kept** in `localStorage` as `rally-one.cup`: car, order of the stages, a time for each one that is over, and `begun` while one is driven. The order is written down at the beginning, so a stage that is added to the game later does not get into a championship that is on. `rally-one.cup.best` holds the best total of every car.
+* **Kept** in `localStorage` as `rally-one.cup`: car, order of the stages, a time for each one that is over, and `begun` while one is driven. The order is written down at the beginning, so a stage that is added to the game later does not get into a championship that is on. `rally-one.cup.best` holds the best total of every car over the same list of stages: a stage more in the game begins a new one, because a longer total could never beat the old one.
 * **A stage begins with the start clock** and ends at the finish or on the way back to the menu. Left is `MISSED`, 5:00, and nobody who arrives gets more. A page that is loaded again finds `begun` and counts the stage as left (`kept()`), so nothing can be driven twice and a crash does not end the championship.
 * **No restart**: the pause has no entry for it, and `Game.once` switches off the key. *Leave stage* asks first.
 * **After the finish** the list has *Next stage* and *Championship* instead of *Drive again* and *Stage and car*. The time also counts for the best times of the stage.

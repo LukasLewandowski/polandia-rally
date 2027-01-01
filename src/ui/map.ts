@@ -1,9 +1,9 @@
 /** The stage as a drawing: the real centre line, turned so that the start is on the left and the finish on the right. */
-import { FINISH, SPLITS, START } from '../game/stage';
-import { clamp } from './format';
+import { FINISH, SPLITS, START, isHairpin } from '../game/stage.ts';
+import { clamp } from './format.ts';
 
-/** A corner found in the centre line. grade 1 = hairpin … 6 = nearly flat out, side −1 left / +1 right; s = entry, apex, exit in metres. */
-export interface Corner { s0: number; apex: number; s1: number; grade: number; side: number; radius: number; angle: number }
+/** A corner found in the centre line. grade 1 = tightest … 6 = nearly flat out, hairpin = it turns the road back, side −1 left / +1 right; s = entry, apex, exit in metres. */
+export interface Corner { s0: number; apex: number; s1: number; grade: number; hairpin: boolean; side: number; radius: number; angle: number }
 /** A place on the page, a = direction of the road, rad clockwise from "right". */
 export interface Place { x: number; y: number; a: number }
 
@@ -61,7 +61,7 @@ export class StageMap {
     for (let i = 0; i < N;) {
       const side = Math.sign(k[i]); if (Math.abs(k[i]) < flat) { i++; continue; }
       let j = i, top = i; while (j < N && Math.sign(k[j]) === side && Math.abs(k[j]) >= flat) { if (Math.abs(k[j]) > Math.abs(k[top])) top = j; j++; }
-      const angle = Math.abs(hd[j - 1] - hd[i]), radius = 1 / Math.abs(k[top]); if (angle > .14) this.corners.push({ s0: i * ds, apex: (i + j) / 2 * ds, s1: (j - 1) * ds, side, radius, angle, grade: gradeOf(radius) });
+      const angle = Math.abs(hd[j - 1] - hd[i]), radius = 1 / Math.abs(k[top]), grade = gradeOf(radius); if (angle > .14) this.corners.push({ s0: i * ds, apex: (i + j) / 2 * ds, s1: (j - 1) * ds, side, radius, angle, grade, hairpin: isHairpin(grade, angle) });
       i = j;
     }
   }

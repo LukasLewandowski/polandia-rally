@@ -1,5 +1,5 @@
 /** Numbers as text. Times are cut, not rounded, as timekeepers do; the minus is a real one. */
-import { tr } from '../content/lang';
+import { tr } from '../content/lang.ts';
 
 const pad = (n: number, k = 2) => String(n).padStart(k, '0');
 

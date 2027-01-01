@@ -28,4 +28,12 @@ export const BOARDS: readonly (readonly [board: number, stage: string, car: stri
   [44580, 'jura', 'rev'],
   [63301, 'jura', 'elg'],
   [60822, 'jura', 'jerv'],
+  [9130, 'trollvei-dry', 'varg-r4'],
+  [18264, 'trollvei-dry', 'rev'],
+  [2775, 'trollvei-dry', 'elg'],
+  [59032, 'trollvei-dry', 'jerv'],
+  [27255, 'trollvei-winter', 'varg-r4'],
+  [63316, 'trollvei-winter', 'rev'],
+  [57063, 'trollvei-winter', 'elg'],
+  [1702, 'trollvei-winter', 'jerv'],
 ];

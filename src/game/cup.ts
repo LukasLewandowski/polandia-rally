@@ -31,11 +31,13 @@ export const totalOf = (c: Cup): number => c.runs.reduce((t, r) => t + r.time, 0
 
 /** The start clock runs. */
 export function begin(c: Cup, at = browser()) { if (c.begun || !nextOf(c)) return; c.begun = true; keep(c, at); }
-function over(c: Cup, r: CupRun, at: Store | null) { if (!c.begun) return; c.begun = false; c.runs.push(r); keep(c, at); if (nextOf(c)) return; const best = bestCup(c.car, at), t = totalOf(c); if (best === null || t < best) write(BEST, { ...read(BEST, at), [c.car.id]: t }, at); }
+function over(c: Cup, r: CupRun, at: Store | null) { if (!c.begun) return; c.begun = false; c.runs.push(r); keep(c, at); if (nextOf(c)) return; const best = bestCup(c.car, at, c.stages), t = totalOf(c); if (best === null || t < best) write(BEST, { ...read(BEST, at), [course(c.car, c.stages)]: t }, at); }
 /** The finish; time with the penalties in it. */
 export const arrive = (c: Cup, time: number, penalties: number, at = browser()) => over(c, { time: Math.min(time, MISSED), penalties, missed: false }, at);
 /** Started and not arrived. */
 export const miss = (c: Cup, at = browser()) => over(c, { time: MISSED, penalties: 0, missed: true }, at);
 
-/** Seconds of the best whole championship with a car. */
-export function bestCup(car: CarModel, at = browser()): number | null { const t = read(BEST, at)?.[car.id]; return Number.isFinite(t) && t > 0 ? t : null; }
+/** Totals can only be compared over the same stages: with a stage more in the game a new list of best ones begins. */
+const course = (car: CarModel, stages: readonly Stage[]) => `${car.id} ${stages.map(s => s.id).join()}`;
+/** Seconds of the best whole championship with a car over these stages. */
+export function bestCup(car: CarModel, at = browser(), stages: readonly Stage[] = STAGES): number | null { const t = read(BEST, at)?.[course(car, stages)]; return Number.isFinite(t) && t > 0 ? t : null; }
