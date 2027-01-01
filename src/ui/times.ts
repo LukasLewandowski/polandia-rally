@@ -6,7 +6,7 @@ import { h } from './dom';
 import type { Driver } from './driver';
 import { clock, delta, distance, speed, type Units } from './format';
 import type { StageMap } from './map';
-import { FULL } from './names';
+import { FULL_CAR } from './names';
 import { paper } from './paper';
 import { day, entries, type Entry } from './results';
 import { hint, type Nav } from './widgets';
@@ -50,7 +50,7 @@ export class TimesPage {
     if (world) {
       const known = this.lines.find(l => l.mine), time = known ? 0 : this.o.scores!.best(d.name), own = known ?? (b && time ? { ...this.here(time / 1000), place: placeOf(b, time) } : null); const e = own ? line(own, count(own.place), 'mark') : line(null, '–'); if (!own) e.children[1].append(h('bdi', '', d.entered ? d.name : tr('You', 'Ty')), h('small', '', b?.n ? tr('not in the table yet', 'jeszcze poza tabelą') : '')); this.own.replaceChildren(e);
     } else this.own.replaceChildren();
-    this.about.textContent = `${FULL}${m ? ', ' + distance(m.finish - m.start, this.o.units) : ''}${world && b?.n ? `, ${count(b.n)} ${b.n === 1 ? tr('driver', 'kierowca') : tr('drivers', 'kierowców')}` : ''}`;
+    this.about.textContent = `${FULL_CAR}${m ? ', ' + distance(m.finish - m.start, this.o.units) : ''}${world && b?.n ? `, ${count(b.n)} ${b.n === 1 ? tr('driver', 'kierowca') : tr('drivers', 'kierowców')}` : ''}`;
     const say = this.lines.length ? [] : !world ? [tr('No times yet.', 'Nie ma jeszcze żadnego czasu.'), tr('Your first finish will stand here.', 'Dojedź do mety, a pojawi się tutaj.')] : b ? [tr('Nobody stands here yet.', 'Nikogo tu jeszcze nie ma.'), tr('Be the first.', 'Pierwsze miejsce czeka.')] : this.asked ? [tr('The world table cannot be reached at the moment.', 'Tabela świata jest teraz niedostępna.'), tr('Your best run is kept and sent later.', 'Najlepszy przejazd wyślemy później.')] : [tr('Calling the timekeepers', 'Dzwonimy do sędziów czasu')]; this.note.replaceChildren(...say.map(s => h('span', '', s)));
     const i = this.lines.findIndex(l => l.mine); this.choose(Math.max(0, i), true); if (i > 0) { this.list.scrollTop = this.rows[Math.max(0, i - 4)].offsetTop - this.list.offsetTop; this.scrolled(); }
   }
