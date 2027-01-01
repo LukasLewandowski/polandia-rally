@@ -6,7 +6,7 @@
 
 | File | What it does |
 |---|---|
-| `app.ts` | life of the page: load, warm up, measure, menu, drive, pause, finish, replay, faults |
+| `app.ts` | life of the page: menu, load, warm up, measure, drive, pause, finish, replay, faults |
 | `scene.ts` | canvas, renderer and the parts that hook into it (`PARTS`); size of the picture |
 | `frame.ts` | state of the game → `FrameInput`: lens, sun, haze, wind, shutter, look, plane of the road |
 | `pace.ts` | how often a picture is drawn and how fine |
@@ -18,7 +18,11 @@
 
 ## Start
 
-1. WebGPU first, then the download. Without WebGPU, without a graphics card, with a missing file or a lost driver a page of the interface says so in plain words.
+**The menu comes first** (`App.front()`, `UI.front()`): it lies on the still picture of the stage, and nothing of the stage is downloaded until somebody starts. Then the loading screen comes, and the drive begins by itself. Back in the menu after a drive everything is there already and a start is immediate. Loaded at once, without this menu (`App.early`): a page with `go=1` of a player who has a name, the page of a race, everything with parameters for tests, and everything with `ONLINE`, because the search for an opponent needs the game.
+
+Before the start there is no `Game` and no `Scene`: whatever the menu can call has to work without them (`App.use()` only keeps the settings).
+
+1. WebGPU first, while the menu is open, then the download. Without WebGPU, without a graphics card, with a missing file or a lost driver a page of the interface says so in plain words.
 2. All files come side by side (8 at a time, first what is needed first). Every part of the picture is loaded and draws two small test pictures inside of error scopes. A broken part is taken out again with everything that it has hooked in, one line in the console names it (`<name> is broken and stays out`), the game goes on without it.
 3. Seven places of the stage are drawn behind the loading screen, so that no shader and no texture arrives while somebody drives. Until the measurement is over the picture has at most 1920 x 1080 pixels: the targets of a full Retina window would come on top of the peak of memory while loading.
 4. `App.calibrate()` measures three sizes of the picture and `Pace` learns the cost of this machine. As long as nobody has chosen graphics or sharpness, the preset follows from that too, anew at every visit.
@@ -48,7 +52,7 @@ Time of a picture = `fixed + output · size² + world · (size · scale)²`. `si
 |---|---|
 | `stage=ID`, `car=ID` | what is driven, see [content.md](content.md). The browser remembers it, but pages for tests do not look at that |
 | `lang=pl`, `lang=en` | language of the interface, see [ui.md](ui.md#language). Counts like the button in the menu and is remembered; without either it is English |
-| `go=1` | start by itself as soon as everything is loaded: the page *Stage and car* sends it. It is taken out of the address at once, so a reload shows the menu. A player without a name sees the entry form first |
+| `go=1` | start by itself as soon as everything is loaded: the page *Stage and car* sends it. It is taken out of the address at once, so a reload shows the menu. A player without a name sees the entry form first, and only then it loads |
 | `go=1&cup=1` | the same as the next stage of the [championship](ui.md#championship). It counts only when that is the stage and the car that come next |
 | `ground=tarmac,gravel,snow` | one of them, on any stage; without it the stage decides, see [grounds.md](grounds.md) |
 | `race=CODE` | the page of an [online race](race.md): wide stage, two cars, room with this code. Anything that is no code gives the wide stage without a connection, for tests: `race=test&test=1` |
@@ -66,7 +70,7 @@ Time of a picture = `fixed + output · size² + world · (size · scale)²`. `si
 | `w= h= scale= quality=` | fixed size, fixed scale, `low medium high ultra` |
 | `sun= rain= fog= lod= grain=` | instead of the values of the stage |
 | `ui=0 audio=0 stats=1` | without interface, without sound, small table of times |
-| `frames= live=1 step=60 hz=60` | pictures until ready; goes on afterwards; fixed time per picture; refresh rate of a display that does not exist |
+| `frames= live=1 step=60 hz=60` | pictures until ready; goes on afterwards; fixed time per picture; refresh rate of a display that does not exist (`hz` also loads the stage at once, without the menu before it) |
 | `no=ground,props,sun,outside,probes,rain,fx,ghost,plants,car,film` | leaves parts out |
 | `carfiles=FOLDER` | another folder in `public/assets` with the model of the car |
 
@@ -80,7 +84,7 @@ Unless it says otherwise, the tools need the development server (or `BASE=` addr
 
 * `node tools/bench.mjs [on=local] [hz=60] [s=10] [w= h= dpr=] [quality=] [scale=1]`: the computer drives, prints rate, 1 % low, late and longest pictures with their place, time of every pass. `hz=0` = as fast as possible. Times are only worth something when nobody else uses the graphics card. On Apple the passes overlap, there only `(gpu)` counts.
 * `node test/pace.test.ts` (no server, no browser): the speed control with a pretended graphics card, heavy places and other programs that take their share.
-* `node tools/drive.mjs [stage keys sizes tabs pad choice next pages memory]`: a robot with real key events plays from the menu to the finish and back, tries wild keys, sizes of the window, other tabs, a gamepad that is pulled out, missing WebGPU, missing files, a lost driver, five restarts. Pictures in `shots/app/`, exit code 1 when a check fails. `skip=1250` shortens the stage; `slow=6 "more=&step=40"` for a computer that draws only a few pictures a second.
+* `node tools/drive.mjs [stage keys sizes tabs pad choice next front pages memory]`: a robot with real key events plays from the menu to the finish and back, tries wild keys, sizes of the window, other tabs, a gamepad that is pulled out, missing WebGPU, missing files, a lost driver, five restarts. Pictures in `shots/app/`, exit code 1 when a check fails. `skip=1250` shortens the stage; `slow=6 "more=&step=40"` for a computer that draws only a few pictures a second.
 * `BUILD_DIR=… python tools/compare.py world 150 270`: film | game | difference with the same exposure and numbers per region.
 * `node tools/crash.mjs out=shots/crash what=cut,side net=100 look=own,chase`: accidents of two cars as contact sheets, see [race.md](race.md).
 * `node tools/manifest.mjs dist/assets`: part of the build, see below.

@@ -35,11 +35,13 @@ import { Mark, PLACES, agreed, changed, loadContact, means, saveContact } from '
 import { Arrival, Copy, FullList, Question, RaceCard, StartList, apart, begun, fitted, inLine, inside, keepName, mateOf, nameOf, orders, upper, type RaceDesk } from './race';
 import { keepRoad } from './roadmap';
 import { Rest, SearchPage, crowd, discs, seeks, waited } from './seek';
-import { addEntry, type Entry } from './results';
+import { addEntry, keyOf, type Entry } from './results';
+import { OverviewPage } from './overview';
+import { bestOf } from './pick';
 import { cut } from '../net/rules';
 import { Online } from '../net/online';
 import type { VoiceDesk } from '../net/voice';
-import { Scores, server, type Table } from '../net/scores';
+import { Scores, boardFor, server, type Table } from '../net/scores';
 import type { Seeker } from '../net/seek';
 import { isWheel } from '../game/wheel';
 import { wheelPage } from './wheel';
@@ -63,6 +65,9 @@ const FORM: Record<string, Nav> = { ArrowUp: 'up', ArrowDown: 'down', Enter: 'ok
 const STAND = 1600;
 const PAD: Record<number, Nav> = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 0: 'ok', 1: 'back', 2: 'del', 9: 'ok' };
 
+/** What the menu knows about the drive while the stage is not loaded yet. */
+const BEFORE: HudState = { phase: 'menu', countdown: 0, time: 0, penalties: 0, speed: 0, gear: 0, rpm: 0, progress: 0, toGo: 0, splits: [], best: null, note: null, wrongWay: false, offRoad: false, result: null, fps: 0 };
+
 /** What stands at the right end of an entry without words or a switch there. */
 const key = (it: Item) => (it.note === undefined ? enter() : null);
 const robot = () => navigator.webdriver || /Headless/.test(navigator.userAgent);
@@ -78,12 +83,13 @@ export class UI {
   /** Number of the physics and the stage, fingerprint() of src/game/record.ts: which table of the world belongs to this game. Asked for when the table is needed for the first time. */
   board: (() => number) | null = null;
 
+  /** the menu is open and nothing of the stage has been loaded (front) */ private waits = false;
   /** the championship, while one of its stages is driven here; null = a drive that does not count for it */ private cup: Cup | null = null;
 
   constructor(readonly root: HTMLElement, settings: Settings, private on: UIEvents, o: UIOptions = {}) {
     this.test = o.test ?? robot(); this.go = !!o.go; if (o.go && o.cup) this.cup = this.fits(loadCup()); this.race = o.race ?? null; this.net = o.online ?? (ONLINE || !!o.table || !!o.race); this.scored = o.table !== null && (WORLD || this.net); this.seek = this.race?.seek ?? o.seek ?? null; this.voice = this.hud.voice = o.voice ?? null; this.race?.called(this.driver.name); this.mate = this.race && new Arrival(this.race); this.load = loadPage(this.mate); this.scores = new Scores(o.table ?? server); this.s = { ...settings }; if (isHandheld()) this.el.dataset.input = 'touch'; this.el.append(this.hud.el, this.load.el); root.append(this.el); this.apply(); this.show('loading'); if (!this.test && this.net) this.online = new Online((n, race, looking) => { this.people(n ?? 0, looking); if (race) this.friends(); });
     this.resize(); addEventListener('resize', this.resize); addEventListener('keydown', this.keydown, true); addEventListener('keyup', this.keyup, true); addEventListener('pointermove', this.pointer, true); addEventListener('gamepadconnected', this.plugged); document.addEventListener('fullscreenchange', this.whole); if (this.race) { if (!this.test) tune(); addEventListener('pointerdown', tune, true); addEventListener('keydown', tune, true); }
-    const tick = () => { this.raf = this.isReady ? 0 : requestAnimationFrame(tick); this.load.tick(); if (this.race && !this.dead) { this.station(); for (const q of this.pages) q.live?.(this.last!); this.pad(); } }; tick();
+    const tick = () => { this.raf = this.isReady ? 0 : requestAnimationFrame(tick); this.load.tick(); if (this.waits && !this.dead) { for (const q of this.pages) q.live?.(this.last!); this.pad(); } else if (this.race && !this.dead) { this.station(); for (const q of this.pages) q.live?.(this.last!); this.pad(); } }; tick();
   }
 
   /** A page is open: the game must not react to keys, buttons and the mouse. */
@@ -105,6 +111,12 @@ export class UI {
   slowGpu(name: string) { if (this.gpu !== null) return; this.gpu = name; const p = this.pages[0]; if (p && (p.name === 'menu' || p.name === 'pause')) p.el.append(slowGpuNote(name)); }
   /** progress 0…1, step = what is being loaded or built, for example "Forest"; detail = a second line, for example "48 of 190 MB" */
   loading(progress: number, step: string, detail?: string) { if (this.isReady) return; this.load.set(progress, step, detail); this.race?.loads(progress); }
+  /** The menu before anything of the stage is there: it lies on the picture of the loading screen and works like the one of the game. Whoever starts from it asks for the start as always (on.start); the app then calls depart() and begins to load. */
+  front() {
+    this.waits = true; this.el.classList.add('front'); this.last = { ...BEFORE, best: this.test ? null : bestOf(STAGE, MODEL) }; this.open(this.menuPage(this.last)); if (this.go && !this.entered) this.open(this.entryPage(true)); this.go = false;
+  }
+  /** Somebody starts: the pages go, the loading screen appears below them. */
+  depart() { this.waits = false; for (const q of this.pages) q.el.remove(); this.pages = []; this.el.classList.remove('front'); this.show('loading'); }
   /** Everything is there: the loading screen goes away with the next update(). */
   ready() { this.loading(1, ''); this.isReady = true; }
 
@@ -160,7 +172,7 @@ export class UI {
   private toRace: Item = { label: tr('Race online', 'Wyścig online'), run: () => { const v = this.seek?.view; if (v && seeks(v)) this.look(); else if (this.test || this.driver.entered) this.open(this.onlinePage()); else this.open(this.entryPage(true, () => this.open(this.onlinePage()), tr('Race online', 'Wyścig online'))); } };
   private start() { this.cup = null; if (this.entered) this.on.start(); else this.open(this.entryPage(true)); }
   /** The entry for another stage or car, in the menu and after the finish; same = what Enter does there when nothing was changed. */
-  private other(same: () => void, note?: string): Item { return { label: tr('Stage and car', 'Odcinek i auto'), note, run: () => this.open(new PickPage({ units: this.s.units, go: (stage, car, is) => (is ? same() : this.on.choose(stage, car)), close: () => this.close() }, this.backHint())) }; }
+  private other(same: () => void, note?: string): Item { return { label: tr('Stage and car', 'Odcinek i auto'), note, run: () => this.open(new PickPage({ units: this.s.units, loaded: !this.waits, go: (stage, car, is) => (is ? same() : this.on.choose(stage, car)), close: () => this.close() }, this.backHint())) }; }
   /** The stage after this one in the list, with the same car; after the last one the first. */
   private following(): Item { const s = STAGES[(STAGES.indexOf(STAGE) + 1) % STAGES.length]; return { label: tr('Next stage', 'Następny odcinek'), note: s.texts.name, run: () => this.on.choose(s, MODEL) }; }
 
@@ -178,7 +190,7 @@ export class UI {
   private menuPage(s: HudState, at?: string | null): Page {
     const people = this.crowd(), list: List = new List([
       { label: tr('Start stage', 'Start'), note: this.way, run: () => this.start() }, this.other(() => this.start(), `${STAGE.texts.name}, ${MODEL.texts.name}`), ...(this.rooms ? [this.toRace] : []), this.cupItem(),
-      { label: tr('Best times', 'Najlepsze czasy'), note: s.best ? clock(s.best, 2, true) : '', run: () => this.open(this.timesPage()) }, { label: tr('Driver', 'Kierowca'), note: ' ', run: () => this.open(this.entryPage(!this.test && !this.driver.entered)) },
+      { label: tr('Best times', 'Najlepsze czasy'), note: s.best ? clock(s.best, 2, true) : '', run: () => this.open(this.bestPage()) }, { label: tr('Driver', 'Kierowca'), note: ' ', run: () => this.open(this.entryPage(!this.test && !this.driver.entered)) },
       { label: tr('Settings', 'Ustawienia'), run: () => this.open(this.settingsPage()) }, { label: tr('Controls', 'Sterowanie'), run: () => this.open(this.controls()) }], 640), credits = h('button', 'tocredits', tr('Credits', 'Twórcy')), data = h('button', 'toprivacy', tr('Your data', 'Twoje dane')), maker = makerLink(), origin = originLink(), coffee = supportLink(), other = languageButton(), k = list.items.findIndex(q => q.label === at); if (k > 0) list.select(k, false); credits.type = 'button'; credits.addEventListener('mousedown', e => e.preventDefault()); credits.addEventListener('click', () => this.open(this.plain('credits plate', creditsPage()))); data.type = 'button'; data.addEventListener('mousedown', e => e.preventDefault()); data.addEventListener('click', () => this.open(this.plain('privacy credits plate', privacyPage(this.scored))));
     const page = this.side('menu', h('header', '', h('div', 'where', h('h1', '', NAME), polishFlag()), h('p', '', ABOUT), h('p', 'touch', tr('Driving needs a keyboard or a gamepad.', 'Do jazdy potrzebna jest klawiatura albo pad.')), people.el), list, () => {}, [this.gpu ? slowGpuNote(this.gpu) : null], [credits, data, other, maker, origin, coffee, ...this.full()]), open = page.open; page.el.querySelector('.hints')!.append(credits, data, other); page.el.append(h('div', 'corner', maker, origin, coffee));
     page.open = () => { list.note(list.items.findIndex(q => q.label === tr('Driver', 'Kierowca')), this.driver.entered ? this.driver.name : ''); open(); }; page.live = () => { people.live(); if (this.rooms) list.note(list.items.indexOf(this.toRace), this.racers); }; page.live(s); return page;
@@ -248,13 +260,19 @@ export class UI {
       talk?.live(); c.update(); const [x, y] = c.words(), is = ask.update(this.driver.name); if (x !== said) { said = x; a.style.fontSize = ''; fitted(a, x, .86, this.el.classList.contains('narrow') ? 6.2 : 8.2, .4); } title.set(x); text.set(y); if (is !== was) { if (is === 'wants' || is === 'new') this.bell(); was = is; } if (ask.changed === 'he' || ask.talks) this.bell(); if (list.set(items()) && v.me === me) this.guard = performance.now() + 500; me = v.me; }; page.live(s); return page;
   }
 
-  private timesPage(mark: Entry | null = null): Page { this.table(); return new TimesPage({ map: this.map, units: this.s.units, mark, driver: this.driver, scores: this.scored ? this.scores : null, back: this.backHint(), close: () => this.close() }); }
-  private table() { if (this.scores.board < 0 && this.board) this.scores.board = this.board(); }
-  private get way() { const m = this.map; return m ? distance(m.finish - m.start, this.s.units) : ''; }
+  /** From the menu: all stages with all cars, and from there the table of each one. Without a table of the world only what this computer knows. */
+  private bestPage(): Page {
+    if (!this.scored) return this.timesPage(); this.table(); const o = { driver: this.driver, scores: this.scores, close: () => this.close() };
+    return new OverviewPage({ ...o, back: this.backHint(), open: (stage, car) => this.open(new TimesPage({ ...o, stage, car, board: boardFor(stage.id, car.id), key: keyOf(stage, car), units: this.s.units, mark: null, back: this.backHint() })) });
+  }
+  private timesPage(mark: Entry | null = null): Page { this.table(); return new TimesPage({ stage: STAGE, car: MODEL, board: this.scores.board, units: this.s.units, mark, driver: this.driver, scores: this.scored ? this.scores : null, back: this.backHint(), close: () => this.close() }); }
+  /** Before the stage is loaded its number comes out of the list (src/net/boards.ts). */
+  private table() { if (this.scores.board < 0) this.scores.board = this.board ? this.board() : GROUND === STAGE.ground ? boardFor(STAGE.id, MODEL.id) : -1; }
+  private get way() { return distance(STAGE.finish - STAGE.start, this.s.units); }
   /** first = in front of the first start, else somebody only changes the name */
   private entryPage(first: boolean, then?: () => void, text?: string): Page {
     if (first) this.guard = performance.now() + 500;                                                    // a second, impatient Enter must not open the page of the author
-    return new EntryForm(this.driver, first, [[tr('Car', 'Auto'), MODEL.texts.name], [tr('Stage', 'Odcinek'), this.way || STAGE.texts.name], [tr('Road', 'Droga'), surfaceOf(GROUND, STAGE)]], { text: text ?? (this.race ? tr('Ready', 'Gotowe') : undefined), save: name => { this.driver = { ...this.driver, name, entered: true }; if (!this.test) saveDriver(this.driver); this.race?.called(name); }, go: () => { if (then) { this.close(); then(); return; } if (first && !this.race) { this.on.start(); return; } this.close(); if (first) this.race!.ready(true); }, back: () => this.close() }, this.el.dataset.input !== 'touch', this.net, this.scored, this.scored && this.scores.any ? () => this.scores.remove(this.driver.id) : undefined);
+    return new EntryForm(this.driver, first, [[tr('Car', 'Auto'), MODEL.texts.name], [tr('Stage', 'Odcinek'), this.way], [tr('Road', 'Droga'), surfaceOf(GROUND, STAGE)]], { text: text ?? (this.race ? tr('Ready', 'Gotowe') : undefined), save: name => { this.driver = { ...this.driver, name, entered: true }; if (!this.test) saveDriver(this.driver); this.race?.called(name); }, go: () => { if (then) { this.close(); then(); return; } if (first && !this.race) { this.on.start(); return; } this.close(); if (first) this.race!.ready(true); }, back: () => this.close() }, this.el.dataset.input !== 'touch', this.net, this.scored, this.scored && this.scores.any ? () => this.scores.remove(this.driver.id) : undefined);
   }
   private pausePage(s: HudState): Page {
     const people = this.crowd(), items = (): Item[] => { const v = this.seek?.view, on = !!v && seeks(v); return [{ label: tr('Continue', 'Jedź dalej'), run: () => this.on.resume() }, ...(this.cup ? [] : [{ label: tr('Restart stage', 'Zacznij od nowa'), run: () => this.on.restart() }]), ...(on ? [{ label: tr('Stop looking', 'Przestań szukać'), note: waited(v.time), run: () => this.seek!.stop() }] : []), { label: tr('Settings', 'Ustawienia'), run: () => this.open(this.settingsPage()) }, { label: tr('Controls', 'Sterowanie'), run: () => this.open(this.controls()) }, { label: tr('Leave stage', 'Wyjdź do menu'), run: () => { if (this.cup) this.open(this.surePage(tr('Leave this stage?', 'Zostawić ten odcinek?'), tr(`It counts as not finished: ${MISSED_TEXT}. You cannot drive it again in this championship.`, `Będzie nieukończony: ${MISSED_TEXT}. W tych mistrzostwach nie da się go powtórzyć.`), tr('Leave stage', 'Wyjdź do menu'), () => this.on.menu())); else this.on.menu(); } }]; }, list = new List(items());
@@ -317,7 +335,7 @@ export class UI {
     }
     if (e.repeat && own && !top) return stop();                                                         // the key that closed a page is still down
     if (e.metaKey || e.altKey || (e.ctrlKey && top)) return;
-    if (!e.repeat && this.isReady && !this.dead) { if (e.code === 'KeyF') { stop(); this.mine.add(e.code); this.on.fullscreen(); return; } if (e.code === 'KeyH' && this.pages.length < 2) { stop(); this.mine.add(e.code); this.change({ ...this.s, hud: !this.s.hud }); return; } }
+    if (!e.repeat && (this.isReady || this.waits) && !this.dead) { if (e.code === 'KeyF') { stop(); this.mine.add(e.code); this.on.fullscreen(); return; } if (e.code === 'KeyH' && this.pages.length < 2) { stop(); this.mine.add(e.code); this.change({ ...this.s, hud: !this.s.hud }); return; } }
     if (!top && n && !this.isReady && !e.repeat && this.early(n)) { stop(); this.mine.add(e.code); return; }
     if (!top || !n) return; stop(); const link = document.activeElement; if (n === 'ok' && link instanceof HTMLAnchorElement) { if (!e.repeat) { this.mine.add(e.code); link.click(); } return; }
     if (e.repeat && (!own || n === 'ok' || n === 'back')) return;                                       // held down since the drive, or a key that must not repeat

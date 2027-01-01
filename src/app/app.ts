@@ -21,6 +21,7 @@ import { newCode } from '../net/code';
 import { STATE_SIZE, loadCar, newCarState, storeCar } from '../physics/state';
 import { fingerprint } from '../game/record';
 import { addressOf, sameChoice } from '../content/address';
+import { ONLINE } from '../content/features';
 import { STAGE, type Stage } from '../content/stages';
 import { loadSeat, saveSeat } from '../game/seat';
 import { FINISH, START } from '../game/stage';
@@ -96,7 +97,7 @@ export class App {
     if (p.go) { const u = new URL(location.href); u.searchParams.delete('go'); u.searchParams.delete('cup'); history.replaceState(null, '', u); }
     this.settings = p.ui && !p.test ? loadSettings() : { ...DEFAULT_SETTINGS }; if (p.quality) this.settings.quality = p.quality; if (p.grain !== null) this.settings.grain = p.grain;
     canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;outline:none';
-    if (p.ui) this.ui = new UI(document.body, this.settings, { start: () => this.go(() => this.game?.start()), restart: () => this.go(() => this.game?.restart()), resume: () => this.go(() => this.game?.resume()), menu: () => this.game?.toMenu(), replay: () => this.game?.replay(), settings: s => this.use(s), fullscreen: () => this.fullscreen(), choose: (stage, car, cup) => { location.assign(addressOf(cup ? 'go=1&cup=1' : 'go=1', stage, car)); }, friend: c => { const code = newCode(); void this.voice.takes(code).then(() => { this.change(addressOf('race=' + code + (c === 'auto' ? '' : '&contact=' + c))); }); } }, { test: p.test || undefined, go: p.go, cup: p.cup, race: p.race !== null && !p.test ? this.desk() : null, seek: this.seek, voice: p.test ? null : this.voice }); if (this.ui && !p.test) this.talk(this.ui);
+    if (p.ui) this.ui = new UI(document.body, this.settings, { start: () => { if (this.leaves) this.leaves(); else this.go(() => this.game?.start()); }, restart: () => this.go(() => this.game?.restart()), resume: () => this.go(() => this.game?.resume()), menu: () => this.game?.toMenu(), replay: () => this.game?.replay(), settings: s => this.use(s), fullscreen: () => this.fullscreen(), choose: (stage, car, cup) => { location.assign(addressOf(cup ? 'go=1&cup=1' : 'go=1', stage, car)); }, friend: c => { const code = newCode(); void this.voice.takes(code).then(() => { this.change(addressOf('race=' + code + (c === 'auto' ? '' : '&contact=' + c))); }); } }, { test: p.test || undefined, go: p.go, cup: p.cup, race: p.race !== null && !p.test ? this.desk() : null, seek: this.seek, voice: p.test ? null : this.voice }); if (this.ui && !p.test) this.talk(this.ui);
     if (p.ui && !p.test) this.search(); Online.where = () => { const G = this.game; return G && (G.phase === 'drive' || G.phase === 'countdown') ? (G.car.s - START) / (FINISH - START) : null; };
   }
 
@@ -129,8 +130,19 @@ export class App {
   }
 
   // ---------------------------------------------------------------- start
+  /** Start was pressed in the menu that stands there before anything is loaded; null = that menu is not there */
+  private leaves: (() => void) | null = null;
+  /** it was pressed there: the drive begins as soon as everything is loaded */ private starts = false;
+  /** Does the menu come before the download? Not for somebody who has just chosen stage and car on the page before (go), not in a race, whose room has to be there at once, and not for tests and tools (hz). The search for an opponent needs the game, so with ONLINE everything is loaded first. */
+  private get early() { const p = this.p; return !!this.ui && !ONLINE && !p.test && p.race === null && p.hz === null && !(p.go && this.ui.entered); }
+  /** The menu, and nothing of the stage is downloaded until somebody starts. Only the graphics card is asked for at once: who cannot play shall not hear it after the choice. */
+  private async front(ui: UI) {
+    const start = new Promise<void>(ok => { this.leaves = () => { this.leaves = null; this.starts = true; window.__ready = false; ui.depart(); ok(); }; });
+    ui.front(); await this.session.device(); if (this.leaves && !this.dead) window.__ready = true; await start;
+  }
   async start(saved?: Parked) {
     try {
+      if (!saved && this.early) await this.front(this.ui!);
       await this.load(saved); this.begin();
       if (!saved) setTimeout(() => this.files.tidy(), 3000);
     } catch (e) {
@@ -286,7 +298,7 @@ export class App {
     if (G) {
       G.input.attach(window, this.canvas); const unlock = () => this.sound.unlock(); for (const e of ['keydown', 'pointerdown', 'touchend']) addEventListener(e, unlock, { ...this.events, capture: true }); if (p.test) unlock();
       addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !this.ui?.modal) this.fullscreen(); }, this.events); document.addEventListener('visibilitychange', () => { this.sound.hide(document.hidden); this.pace.fresh(); this.last = 0; this.keepAwake(); }, this.events); addEventListener('blur', () => { if (!this.p.test && !G.input.analogSteer && !G.input.analogPedals) G.pause(); }, this.events); addEventListener('pointermove', () => { this.idleMouse = 0; }, this.events);
-      if (p.auto) G.demo(p.s ?? undefined); else if (p.s !== null) { G.demo(p.s); G.auto = false; if (p.ghost) { this.stand(p.s + p.ghost); const c = new Float32Array(STATE_SIZE); storeCar(G.car, c, 0); loadCar(c, 0, this.parked = newCarState()); } this.stand(p.s); if (p.dmg) G.strike(p.dmg); } else if (p.keys) G.start(); else if (p.go && !this.race && this.ui?.entered) this.go(() => G.start()); if (p.keys) this.robot = new Robot(p.keys); this.files.onProgress = () => {}; this.ui?.ready();
+      if (p.auto) G.demo(p.s ?? undefined); else if (p.s !== null) { G.demo(p.s); G.auto = false; if (p.ghost) { this.stand(p.s + p.ghost); const c = new Float32Array(STATE_SIZE); storeCar(G.car, c, 0); loadCar(c, 0, this.parked = newCarState()); } this.stand(p.s); if (p.dmg) G.strike(p.dmg); } else if (p.keys) G.start(); else if ((p.go || this.starts) && !this.race && this.ui?.entered) this.go(() => G.start()); if (p.keys) this.robot = new Robot(p.keys); this.files.onProgress = () => {}; this.ui?.ready();
       if (!this.restored) this.damaged = this.scene.R.car.loadDamage(this.files).catch(e => console.warn('damage will not be seen:', String(e))).finally(() => this.loaded());
     }
     this.raf = requestAnimationFrame(this.tick);
@@ -340,7 +352,7 @@ export class App {
   private go(f: () => void) { f(); this.canvas.focus?.(); this.sound.unlock(); this.keepAwake(); }
   private enter(ph: Phase) { const old = this.phase; this.phase = ph; if (ph === 'pause') this.settle = 0; if (old === 'pause') { this.pace.fresh(); this.lastDraw = 0; } else if (ph === 'countdown' || ph === 'replay' || ph === 'menu') this.scene.restart(this.game!); this.keepAwake(); }
   /** New settings, also while driving. */
-  use(s: Settings) { this.settings = { ...s }; if (this.p.grain !== null) this.settings.grain = this.p.grain; this.preset(); this.game?.setSettings(this.settings); this.sound.settings(this.settings); this.voice.settings(this.settings); this.settle = SETTLE; }
+  use(s: Settings) { this.settings = { ...s }; if (this.p.grain !== null) this.settings.grain = this.p.grain; if (!this.game) return; /* nothing is loaded yet, load() comes here again */ this.preset(); this.game?.setSettings(this.settings); this.sound.settings(this.settings); this.voice.settings(this.settings); this.settle = SETTLE; }
   private toggleHud() { const s = { ...this.settings, hud: !this.settings.hud }; this.settings = s; this.ui?.setSettings(s); saveSettings(s); this.game?.setSettings(s); }
   private fullscreen() { const d = document, nav = navigator as any; if (d.fullscreenElement) { nav.keyboard?.unlock?.(); d.exitFullscreen().catch(() => {}); } else d.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => nav.keyboard?.lock?.(['Escape'])).catch(() => {}); }
   /** The mouse pointer goes away while driving. */
