@@ -104,7 +104,7 @@ export class Hud {
   private corner(q: HudState['note']) {
     this.nOn.set(!!q); if (!q) return;
     if (q.text !== this.text) { this.text = q.text; const [now, next] = q.text.replace(/^\d\s+/, '').split(INTO); this.nText.set(upper(now)); this.nNext.set(next ? tr('into ', 'w ') + next : ''); }
-    if (q.grade !== this.drawn) { this.drawn = q.grade; this.arrow.innerHTML = bend(q.grade); this.nGrade.set(q.grade > 1 ? String(q.grade) : ''); this.nPlain.set(q.grade <= 1); this.nTight.set(q.grade === 1 || q.grade === 2); }
+    const look = q.hairpin ? 7 : q.grade; if (look !== this.drawn) { this.drawn = look; const plain = q.hairpin || q.grade < 1; this.arrow.innerHTML = bend(q.grade, q.hairpin); this.nGrade.set(plain ? '' : String(q.grade)); this.nPlain.set(plain); this.nTight.set(q.grade === 1 || q.grade === 2); }
     this.nLeft.set(q.side < 0); this.nDist.set(q.distance > 5 ? Math.round(q.distance / 10) * 10 + ' m' : '');
     const b = Math.round(Math.min(1, q.distance / WARN) * 160) / 160; if (b !== this.lastBar) { this.lastBar = b; this.bar.style.transform = `scaleX(${b})`; }
   }

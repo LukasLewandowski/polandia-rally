@@ -231,7 +231,7 @@ export class Game {
   /** The co-driver reads the corner that comes next; a corner stays until its second half. */
   private note(c: CarState, h: HudState) {
     const L = this.notes; while (this.noteAt > 0 && c.s < L[this.noteAt - 1].s0 - 5) this.noteAt--; while (this.noteAt < L.length && c.s > L[this.noteAt].s0 + (L[this.noteAt].s1 - L[this.noteAt].s0) * .55) this.noteAt++;
-    const n = L[this.noteAt], far = n ? n.s0 - c.s : 1e9; if (!n || far > clamp(Math.abs(c.speed) * 5.5, 90, 170)) { h.note = null; return; } if (!h.note) h.note = { distance: 0, grade: 0, side: 0, text: '' }; h.note.distance = Math.max(0, far); h.note.grade = n.grade; h.note.side = n.side; h.note.text = n.text;
+    const n = L[this.noteAt], far = n ? n.s0 - c.s : 1e9; if (!n || far > clamp(Math.abs(c.speed) * 5.5, 90, 170)) { h.note = null; return; } if (!h.note) h.note = { distance: 0, grade: 0, hairpin: false, side: 0, text: '' }; h.note.distance = Math.max(0, far); h.note.grade = n.grade; h.note.hairpin = n.hairpin; h.note.side = n.side; h.note.text = n.text;
   }
 
   private shake(dt: number) {

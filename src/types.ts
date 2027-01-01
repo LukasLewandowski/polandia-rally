@@ -144,8 +144,8 @@ export interface HudState {
   progress: number; toGo: number;
   splits: { at: number; time: number; delta: number | null }[];
   best: number | null;
-  /** next corner for the pace note: metres to it, 1 = hairpin … 6 = flat out, side −1 / +1 */
-  note: { distance: number; grade: number; side: number; text: string } | null;
+  /** next corner for the pace note: metres to it, 1 = tightest … 6 = flat out, 0 = jump, side −1 / +1 */
+  note: { distance: number; grade: number; hairpin: boolean; side: number; text: string } | null;
   wrongWay: boolean; offRoad: boolean;
   result: RunResult | null;
   fps: number;
