@@ -86,6 +86,10 @@ Without the board the folder can also be dropped into the dashboard by hand (at 
 5. The same with `--branch main`, better not in the busiest hour: whoever is loading data in that minute and gets a file of the new version has to load the page again. Players are not disturbed, and only files that changed are loaded anew. An older version comes back with *Deployments > Rollback*.
 6. Second address: itch.io takes `dist/` as a zip ("This file will be played in the browser"), a static Space takes the files themselves.
 
+## Visits
+
+Cloudflare Web Analytics is switched on for the project (dashboard, project `rally-one`, *Metrics*). Pages puts its script (`static.cloudflareinsights.com`) into `index.html` while delivering it, so the page on the web differs from `dist/index.html` by this one line and nothing of it is in the repository. It counts visits with country, browser and referring page, without cookies or storage in the browser ([Cloudflare](https://www.cloudflare.com/web-analytics/)). The page *Your data* (`privacyPage` in `src/ui/pages.ts`) tells the players: whoever switches it off, or adds another counter, changes that page too.
+
 ## Afterwards
 
 * `curl -sI https://ADDRESS/assets/manifest.json` must answer 200 and `cache-control: public, max-age=0, must-revalidate`, `/code/…` must say `immutable`, a wrong address 404.
