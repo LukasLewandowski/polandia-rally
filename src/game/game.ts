@@ -81,6 +81,7 @@ export class Game {
   /** Do the times count? false = nothing is read from the browser or kept there, no ghost (tests). */
   get counts() { return this.keep; }
   set counts(v: boolean) { this.keep = v; this.best = v ? loadBest() : null; this.hud.best = this.best?.time ?? null; if (!v) this.ghost = null; }
+  /** the replay is recorded: nobody winds or holds it */ filming = false;
   /** seconds of the replay; speed of the replay, 0 = stands */
   playT = 0; playRate = 1;
 
@@ -217,7 +218,7 @@ export class Game {
   }
 
   private play(dt: number) {
-    const T = this.tape, D = this.director, k = this.input.drive, old = this.playT, rate = k.steer > .3 ? 4 : k.steer < -.3 ? -4 : k.handbrake > .5 ? 0 : this.watch === 'trackside' ? D.rate(old) : 1, want = clamp(old + dt * rate, D.first, D.end), t = this.playT = clamp(D.skip(want, rate < 0), D.first, D.end); this.playRate = rate; T.at(t, this.car); this.lean(t); this.mate?.play(t, old); if (t !== want || T.jumped(old, t)) this.cams.jump(); if (rate < 0) { while (this.evAt > 0 && T.events[this.evAt - 1].t > this.playT) this.evAt--; while (this.brAt > 0 && T.broken[this.brAt - 1].t > this.playT) this.broken[T.broken[--this.brAt].index] = 0; }
+    const T = this.tape, D = this.director, k = this.input.drive, old = this.playT, rate = this.filming ? (this.watch === 'trackside' ? D.rate(old) : 1) : k.steer > .3 ? 4 : k.steer < -.3 ? -4 : k.handbrake > .5 ? 0 : this.watch === 'trackside' ? D.rate(old) : 1, want = clamp(old + dt * rate, D.first, D.end), t = this.playT = clamp(D.skip(want, rate < 0), D.first, D.end); this.playRate = rate; T.at(t, this.car); this.lean(t); this.mate?.play(t, old); if (t !== want || T.jumped(old, t)) this.cams.jump(); if (rate < 0) { while (this.evAt > 0 && T.events[this.evAt - 1].t > this.playT) this.evAt--; while (this.brAt > 0 && T.broken[this.brAt - 1].t > this.playT) this.broken[T.broken[--this.brAt].index] = 0; }
     while (this.evAt < T.events.length && T.events[this.evAt].t <= this.playT) { const q = T.events[this.evAt++]; if (rate > 0 && rate <= 1 && q.t > t - .1) this.events.push(q.e); } while (this.brAt < T.broken.length && T.broken[this.brAt].t <= this.playT) this.broken[T.broken[this.brAt++].index] = 1;
     if (t >= D.end && rate > 0) this.endReplay();
   }

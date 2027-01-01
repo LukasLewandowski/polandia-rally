@@ -20,6 +20,7 @@ if (dash.draw(car, hud)) upload(dash.canvas);
 * The pages follow `hud.phase`. `ui.modal` = a page is open: the interface reads keyboard, mouse and gamepad itself, keeps the keys away from the game, and also the release of a key that closed a page.
 * After the finish the instruments stand still for 1.6 s, as long as the game shows the car from inside; then the time card comes. Back from the replay it comes at once.
 * The second argument of `update()` only names the speed of the replay (`4×`, `Slow motion`, `Held`).
+* `ui.video` ([app.md](app.md#the-video-of-a-replay)): with it the time card of a solo drive has the entry *Save video*. While `video.on` the line of the replay stays and offers only the camera and the end; `video.note` stands beside the entry afterwards.
 * `F` (full screen) and `H` (instruments) are handled here, in every phase.
 * `ui.setSettings(s)`: settings that were changed somewhere else. The interface stores its own changes (`localStorage`: `trollvei84.settings`, `trollvei84.times`, `trollvei84.driver`, `trollvei84.world`) and reports them through `settings(s)`. Graphics and sharpness are stored only after somebody has chosen them; until then they follow from the measurement at the start.
 * `ui.unsupported(reason)`, `ui.deviceLost(reason)`, `ui.fatal(title, text)` end everything with a page. `ui.slowGpu(name)`: menu and pause say how to give the browser the faster graphics card.

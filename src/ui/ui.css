@@ -730,6 +730,8 @@
 
 .replay { left: 0; right: 0; bottom: 0; padding: 1rem 4.9rem .5rem .6rem; display: flex; align-items: center; gap: .34rem; font-size: .2rem; font-weight: 500; background: linear-gradient(0deg, rgba(6, 9, 8, .7), rgba(6, 9, 8, 0)); opacity: 0; transition: opacity .4s; }
 .replay.on { opacity: 1; }
+.replay.film .play, .replay:not(.film) .rec { display: none; }
+.replay.film b::before { content: ''; display: inline-block; width: .2rem; height: .2rem; margin-right: .14rem; border-radius: 50%; background: #e5322d; }
 .replay b, .replay .t { font-size: .4rem; line-height: 1; }
 .replay .t { width: 1.3rem; margin-left: -.16rem; }
 .replay .rate { margin-left: auto; font-size: .3rem; font-weight: 700; line-height: 1; white-space: nowrap; }

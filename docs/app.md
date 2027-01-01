@@ -14,6 +14,7 @@
 | `gate.ts` | pictures are decoded and compressed in turn, at most 67 million pixels at a time |
 | `guard.ts` | tries every part out before it stays |
 | `film.ts` | camera, car and weather of a frame of the film |
+| `video.ts` | the replay as a video file |
 | `loading.ts` `sound.ts` `machine.ts` `robot.ts` `params.ts` `stats.ts` `regions.ts` | progress, adapter for the audio, built-in graphics units, scripted keys, address, numbers, regions for `compare.py` |
 
 ## Start
@@ -26,6 +27,16 @@ Before the start there is no `Game` and no `Scene`: whatever the menu can call h
 2. All files come side by side (8 at a time, first what is needed first). Every part of the picture is loaded and draws two small test pictures inside of error scopes. A broken part is taken out again with everything that it has hooked in, one line in the console names it (`<name> is broken and stays out`), the game goes on without it.
 3. Seven places of the stage are drawn behind the loading screen, so that no shader and no texture arrives while somebody drives. Until the measurement is over the picture has at most 1920 x 1080 pixels: the targets of a full Retina window would come on top of the peak of memory while loading.
 4. `App.calibrate()` measures three sizes of the picture and `Pace` learns the cost of this machine. As long as nobody has chosen graphics or sharpness, the preset follows from that too, anew at every visit.
+
+## The video of a replay
+
+*Save video* on the time card runs the replay once from its beginning and records it (`video.ts`, `App.filmReplay()`): the canvas with `captureStream()`, the sound from a second output of the synthesiser (`GameAudio.tap()`), both into a `MediaRecorder`. So it takes as long as the replay, and nothing of the interface is in the picture. The file goes to the downloads of the browser, nothing is sent anywhere.
+
+* MP4 (H.264) where the browser can write it, else WebM. A browser without either does not show the entry.
+* A video cannot change its size: `Scene.hold()` keeps the canvas at no more than 1920 pixels on the long side, in even numbers. The speed control may still change the scale of the world picture behind it.
+* Nobody winds or holds the replay meanwhile (`game.filming`), the camera can be changed. Esc ends it, and the file holds what was seen up to there.
+* A hidden tab draws nothing: the recorder waits until it is seen again.
+* The volumes of the settings apply: a silent game makes a silent video.
 
 ## The loop
 

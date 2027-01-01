@@ -100,6 +100,11 @@ export class Scene {
     w = Math.max(16, Math.round(w * size)); h = Math.max(16, Math.round(h * size)); const changed = w !== this.width || h !== this.height; if (changed) { this.width = c.width = w; this.height = c.height = h; } if (changed || this.R.opt.scale !== scale) this.R.resize({ width: w, height: h, scale }); return changed;
   }
 
+  /** The canvas keeps this size, whatever the window does (a video cannot change its size); null = it follows the window again. */
+  hold(size: { w: number; h: number } | null) { this.free ??= this.fixed; this.fixed = size ?? this.free; if (!size) this.free = null; this.wantW = this.wantH = 0; }
+  private free: { w: number | null; h: number | null } | null = null;
+  /** the size is held */ get held() { return this.free !== null; }
+
   /** One picture. */
   draw(g: Moment, hud: HudState, st: Settings, time: number, dt: number, calm = false): FrameInput {
     if (this.dash.draw(g.car, hud) || this.stale) { this.R.car.setScreen(this.dash.canvas); this.stale = false; }

@@ -87,6 +87,10 @@ export class GameAudio {
   setPaused(paused: boolean) {
     this.paused = paused; clearTimeout(this.sleep); this.send({ pause: paused || this.held }); const c = this.context; if (!c || !this.wanted) return; if (paused) this.sleep = setTimeout(() => { if (this.paused) c.suspend().catch(() => {}); }, 250) as unknown as number; else c.resume().catch(() => {});
   }
+  /** What is heard, as a stream for a video; null = there is no sound. */
+  tap(): { stream: MediaStream; end(): void } | null {
+    const c = this.context, n = this.node; if (!c || !n || !this.wanted) return null; const to = new MediaStreamAudioDestinationNode(c, { channelCount: 2 }); n.connect(to); return { stream: to.stream, end: () => { try { n.disconnect(to); } catch { /* the sound has gone before */ } } };
+  }
   /** Signals of the time keeper. */
   beep(kind: BeepKind) { if (this.wanted) this.send({ beep: BEEPS[kind] }); }
   dispose() { clearTimeout(this.sleep); this.wanted = false; this.send({ end: true }); this.node?.disconnect(); this.context?.close().catch(() => {}); this.node = null; this.context = null; this.making = null; }

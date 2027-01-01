@@ -25,8 +25,9 @@ import { ONLINE } from '../content/features';
 import { STAGE, type Stage } from '../content/stages';
 import { loadSeat, saveSeat } from '../game/seat';
 import { FINISH, START } from '../game/stage';
-import { UI, chosen, loadSettings, saveSettings } from '../ui';
+import { UI, chosen, loadSettings, saveSettings, type VideoDesk } from '../ui';
 import { loadContact } from '../ui/contact';
+import { clock } from '../ui/format';
 import type { RaceDesk } from '../ui/race';
 import { VoiceWatch } from '../ui/voice';
 import { setMicrophones } from '../ui/voice_rows';
@@ -44,6 +45,7 @@ import { Robot } from './robot';
 import { preloadParts, Scene } from './scene';
 import { Sound } from './sound';
 import { Stats } from './stats';
+import { canFilm, saveFile, VideoRecorder, videoName, videoSize } from './video';
 import { tr } from '../content/lang';
 
 declare global { interface Window { __ready?: boolean; __fail?: string; __stats?: any; __frames?: any; __dump?: (which?: string) => Promise<{ w: number; h: number; data: string }>; __regions?: (w?: number) => Promise<{ w: number; h: number; names: string[]; data: string }>; __R?: any; __app?: any } }
@@ -157,7 +159,7 @@ export class App {
   private lost(reason: string) { if (this.dead) return; if (this.session.parked) { this.stop(); location.reload(); return; } window.__fail = 'device lost: ' + reason; this.stop(); this.ui?.deviceLost(reason); }
   private stop() {
     this.dead = true; cancelAnimationFrame(this.raf); this.life.abort(); this.game?.input.dispose();
-    this.sound.hide(true); this.link?.dispose(); this.seek.dispose(); this.voice.end(); this.watch?.dispose();
+    this.video?.drop(); this.sound.hide(true); this.link?.dispose(); this.seek.dispose(); this.voice.end(); this.watch?.dispose();
     this.wake?.release().catch(() => {}); if (this.title !== null) document.title = this.title;
   }
 
@@ -185,7 +187,7 @@ export class App {
       if (p.carfiles) this.scene.R.car.car.folder = p.carfiles;
     }
     const S = this.scene, track = this.track;
-    if (this.ui) { this.ui.setTrack(...track.centreLine); this.ui.board = () => fingerprint(track); }
+    if (this.ui) { this.ui.setTrack(...track.centreLine); this.ui.board = () => fingerprint(track); if (canFilm()) this.ui.video = this.videoDesk(); }
     this.stats = new Stats(S.R, this.pace); this.hooks();
     if (!saved) await Promise.all([S.load(loader, loading, p.no, session.textures, session.parked?.scene), p.audio ? loading.tryRun(tr('Sound', 'Dźwięk'), 1, () => this.sound.load(loader, WIDE, STAGE.sound === 'track' || !paved(GROUND) ? track : null)) : null]);
     if (session.parked && S.missing.length) throw Error('Incomplete stage after switching mode');
@@ -318,10 +320,10 @@ export class App {
   private drawGame(now: number) {
     const G = this.game!, S = this.scene, p = this.p, t0 = performance.now(), real = this.last ? now - this.last : 1000 / 60; this.last = now; const dt = p.step ? 1 / p.step : Math.min(this.pace.smooth(real), 100) / 1000; this.since += dt; this.robot?.update(this.since);
     G.input.enabled = !this.ui?.modal; G.once = !!this.ui?.once; const hudKey = G.input.actions; if (this.race) { this.race.update(dt); this.attend(); } else G.update(dt); if (hudKey.has('hud')) this.toggleHud(); const h: HudState = G.hud; if (h.phase !== this.phase) this.enter(h.phase); this.ui?.update(h, G.playRate); if (p.audio) this.sound.update(G, h, dt, G.flow === 0, S.wiperPhase, WIDE ? this.opponent() : null); this.sound.talk(this.voice.duck); G.input.talks = this.voice.view.talk === 'hold'; this.mouse(dt);
-    const sized = S.fit(this.settings.maxPixels, this.pace.size, this.pace.scale, now); if (sized) this.settle = SETTLE;
+    const sized = S.fit(this.settings.maxPixels, S.held ? 1 : this.pace.size, this.pace.scale, now); if (sized) this.settle = SETTLE;
     // in the pause the picture stays as it is; it is drawn again only when something has changed
     const paused = h.phase === 'pause'; if (paused && this.settle <= 0) { this.lastDraw = 0; if (p.stats) this.stats.show(now); return; } if (paused) this.settle--; const step = paused ? 0 : dt * G.flow; this.time += step; S.frame.flow = G.flow;
-    G.open = S.draw(this.moment(G), h, this.settings, this.time, step).tanY; this.sent(); const cpu = performance.now() - t0, ms = this.lastDraw ? now - this.lastDraw : real; this.lastDraw = now; const T = S.R.timer.ms, gpu = T['(gpu)'] ?? 0; this.stats.add(ms, cpu, gpu, G.car.s);
+    G.open = S.draw(this.moment(G), h, this.settings, this.time, step).tanY; this.sent(); if (this.filming && !this.video) this.record(); const cpu = performance.now() - t0, ms = this.lastDraw ? now - this.lastDraw : real; this.lastDraw = now; const T = S.R.timer.ms, gpu = T['(gpu)'] ?? 0; this.stats.add(ms, cpu, gpu, G.car.s);
     if (!paused) { this.pace.step(gpu, ms, now, h.phase === 'menu' || h.phase === 'finish' || h.phase === 'countdown' || G.view.cut, h.phase === 'replay' ? 'replay' : G.view.mode === 'cockpit' ? 'seat' : 'outside'); if (this.pace.relearn()) this.finer(); this.slow(ms); } if (p.stats) this.stats.show(now, `${h.phase} s ${G.car.s.toFixed(1)}  d ${G.car.d.toFixed(2)}  ${(G.car.speed * 3.6).toFixed(0)} km/h`); if (++this.pictures === p.frames) this.ready();
   }
 
@@ -350,11 +352,26 @@ export class App {
 
   // ---------------------------------------------------------------- changes
   private go(f: () => void) { f(); this.canvas.focus?.(); this.sound.unlock(); this.keepAwake(); }
-  private enter(ph: Phase) { const old = this.phase; this.phase = ph; if (ph === 'pause') this.settle = 0; if (old === 'pause') { this.pace.fresh(); this.lastDraw = 0; } else if (ph === 'countdown' || ph === 'replay' || ph === 'menu') this.scene.restart(this.game!); this.keepAwake(); }
+  private enter(ph: Phase) { const old = this.phase; this.phase = ph; if (this.filming && ph !== 'replay') this.cut(); if (ph === 'pause') this.settle = 0; if (old === 'pause') { this.pace.fresh(); this.lastDraw = 0; } else if (ph === 'countdown' || ph === 'replay' || ph === 'menu') this.scene.restart(this.game!); this.keepAwake(); }
   /** New settings, also while driving. */
   use(s: Settings) { this.settings = { ...s }; if (this.p.grain !== null) this.settings.grain = this.p.grain; if (!this.game) return; /* nothing is loaded yet, load() comes here again */ this.preset(); this.game?.setSettings(this.settings); this.sound.settings(this.settings); this.voice.settings(this.settings); this.settle = SETTLE; }
   private toggleHud() { const s = { ...this.settings, hud: !this.settings.hud }; this.settings = s; this.ui?.setSettings(s); saveSettings(s); this.game?.setSettings(s); }
   private fullscreen() { const d = document, nav = navigator as any; if (d.fullscreenElement) { nav.keyboard?.unlock?.(); d.exitFullscreen().catch(() => {}); } else d.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => nav.keyboard?.lock?.(['Escape'])).catch(() => {}); }
+  /** The replay is being recorded; the recorder starts after its first picture, when the canvas has its size. */
+  private filming = false; private video: VideoRecorder | null = null; private videoNote = ''; private noteEnd = 0;
+  /** The time card asks for the video of the run: the replay runs once from its beginning, then the browser saves the file. */
+  private filmReplay() {
+    const G = this.game, S = this.scene; if (!G || this.filming) return; this.sound.unlock(); G.replay(); if (G.phase !== 'replay') return;
+    this.filming = G.filming = true; this.videoNote = ''; S.hold(videoSize(S.width, S.height)); this.keepAwake();
+  }
+  private record() {
+    const G = this.game!, name = videoName(STAGE.texts.name, clock(G.hud.result?.time ?? 0, 2, true));
+    try { this.video = new VideoRecorder(this.canvas, this.p.audio ? this.sound.tap() : null, file => { if (file) saveFile(file, name); this.tellVideo(!!file); }); } catch (e) { console.warn('video:', String(e)); this.tellVideo(false); G.endReplay(); }
+  }
+  /** The replay is over, or somebody has ended it: what was recorded is saved. */
+  private cut() { this.video?.end(); this.video = null; this.filming = this.game!.filming = false; this.scene.hold(null); }
+  private tellVideo(saved: boolean) { this.videoNote = saved ? tr('Saved', 'Zapisano') : tr('Did not work', 'Nie udało się'); this.noteEnd = performance.now() + 6000; }
+  private videoDesk(): VideoDesk { const app = this; return { get on() { return app.filming; }, get note() { return performance.now() < app.noteEnd ? app.videoNote : ''; }, film: () => app.filmReplay() }; }
   /** The mouse pointer goes away while driving. */
   private mouse(dt: number) { const hide = !this.ui?.modal && (this.idleMouse += dt) > 1.5; const c = hide ? 'none' : ''; if (this.canvas.style.cursor !== c) this.canvas.style.cursor = c; }
   /** The screen must not go dark while somebody drives with a gamepad. */
