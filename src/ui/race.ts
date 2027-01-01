@@ -30,7 +30,7 @@ export interface RaceDesk {
   /** so many wait for a place in this room */ readonly waiting: number;
   /** no other race with him */ decline(): void; /** out of this room and look for the next opponent, without loading the page again */ next(): void; /** a new room of one's own for a friend */ fresh(contact?: Contact): void; /** contact between the cars in the race that comes; it takes back what both have said to the start */ touch(choice: Contact): void;
   /** code of the room and the address for the friend */ readonly code: string; readonly address: string;
-  /** side 0 = has opened the room and drives number 84 */ readonly link: LinkState; readonly side: number; readonly state: 'lobby' | 'go' | 'race' | 'over'; readonly view: RaceView;
+  /** side 0 = has opened the room and drives number 5 */ readonly link: LinkState; readonly side: number; readonly state: 'lobby' | 'go' | 'race' | 'over'; readonly view: RaceView;
   /** how far his page is with loading, 0 … 1, and who he is: known before both have the game */ readonly far: number; readonly name: string; /** the own page is so far */ loads(part: number): void;
   ready(on: boolean): void; /** out of the race, back to the room */ lobby(): void; /** out of the room, back to the game for one */ leave(): void; called(name: string): void;
 }

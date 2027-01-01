@@ -4,11 +4,11 @@ import { STAGE, type Stage } from '../content/stages';
 import { tr } from '../content/lang';
 
 const T = STAGE.texts, small = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-/** "Trollvei 84" */
+/** "Trollvei" */
 export const NAME = T.name;
-/** "Trollvei 84, special stage" */
+/** "Trollvei, special stage" */
 export const FULL = `${NAME}, ${small(T.title)}`;
-/** "Trollvei 84, VARG R4, special stage": every car has a table of times of its own */
+/** "Trollvei, WILK, special stage": every car has a table of times of its own */
 export const fullCar = (stage: Stage, car: CarModel) => `${stage.texts.name}, ${car.texts.name}, ${small(stage.texts.title)}`;
 /** "Special stage, wet tarmac"; the same for two cars */
 export const ABOUT = `${T.title}, ${small(T.surface)}`, ABOUT_TWO = `${ABOUT}, ${tr('widened for two cars', 'poszerzony na dwa auta')}`;

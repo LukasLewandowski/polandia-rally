@@ -1,6 +1,6 @@
 # Six more stages
 
-Stańczyki (`nordskog`), Jakuszyce (`vinterhei`), Sto Zakrętów (`skyggedal`), Salmopol (`salmopol`), Biebrza (`biebrza`) and Jura (`jura`) are Trollvei 84 (`trollvei`), taken apart and put together along other roads. Nothing was modelled or baked for them: nearly everything in `public/assets/stage` is keyed to (s, d), metres along and beside the centre line, so a new centre line and the old data give a new stage.
+Stańczyki (`nordskog`), Jakuszyce (`vinterhei`), Sto Zakrętów (`skyggedal`), Salmopol (`salmopol`), Biebrza (`biebrza`) and Jura (`jura`) are Trollvei (`trollvei`), taken apart and put together along other roads. Nothing was modelled or baked for them: nearly everything in `public/assets/stage` is keyed to (s, d), metres along and beside the centre line, so a new centre line and the old data give a new stage.
 
 | | | road | computer |
 | --- | --- | --- | --- |
@@ -11,7 +11,7 @@ Stańczyki (`nordskog`), Jakuszyce (`vinterhei`), Sto Zakrętów (`skyggedal`), 
 | `?stage=biebrza` | mud; a flat forest road through a marsh, drizzle, low fog | bends of 38 to 130 m, hardly a straight | 80 s |
 | `?stage=jura` | dry gravel; hills in the sun, pines and fields, five crests on the straights, dust | bends of 60 to 220 m | 58 s |
 
-Trollvei 84 takes the same driver 57 s. Two more stages are Trollvei 84 itself in another weather, `?stage=trollvei-dry` (dry tarmac, no rain) and `?stage=trollvei-winter` (snow). They have no files of their own and nothing on this page is about them, see [content.md](content.md#steps). In the rest of the docs and in the code the stages go by their ids. The grounds: [grounds.md](grounds.md). The pictures: [Stańczyki](pictures/gravel_mud.jpg), [Jakuszyce](pictures/snow_far.jpg), [Sto Zakrętów](pictures/skyggedal_hairpin.jpg).
+Trollvei takes the same driver 57 s. Two more stages are Trollvei itself in another weather, `?stage=trollvei-dry` (dry tarmac, no rain) and `?stage=trollvei-winter` (snow). They have no files of their own and nothing on this page is about them, see [content.md](content.md#steps). In the rest of the docs and in the code the stages go by their ids. The grounds: [grounds.md](grounds.md). The pictures: [Stańczyki](pictures/gravel_mud.jpg), [Jakuszyce](pictures/snow_far.jpg), [Sto Zakrętów](pictures/skyggedal_hairpin.jpg).
 
 ## Making them
 

@@ -5,7 +5,7 @@
 export type Kind = 'stage' | 'car';
 
 /** What somebody drives who has not chosen anything yet. Not the first entries of the lists: their place decides the names of the saved times (keys.ts), so they stay where they are. */
-export const FIRST: Record<Kind, string> = { stage: 'salmopol', car: 'jerv' };
+export const FIRST: Record<Kind, string> = { stage: 'salmopol', car: 'rev' };
 
 const KEY = 'trollvei84.last', store = () => { try { return typeof localStorage === 'object' ? localStorage : null; } catch { return null; } };
 /** Parameters of tests and pictures: such an address says everything itself, whatever was driven before. */

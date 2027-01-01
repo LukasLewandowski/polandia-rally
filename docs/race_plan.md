@@ -26,7 +26,7 @@ The numbers of races are estimates, nothing was measured. When a limit is reache
 * `Link` in `src/net/link.ts` asks the server every .6 s how quick it is, for as long as two are connected. That keeps a room awake, so it has to ask less often while the straight way is good.
 * The rate limiting rule covers `/api/scores` only, and the free plan has just one rule. For the race its path becomes `/api/`.
 
-**The other stages work.** `test/race.test.ts` always loads the road of Trollvei 84, also with another `RALLY_STAGE`. With the real roads, tried with JERV, the other car was seen within centimetres nearly all the time, and both arrived, with one exception: in the mud of Biebrza one car did not arrive within the 100 s of the test. The other three cars were not tried there.
+**The other stages work.** `test/race.test.ts` always loads the road of Trollvei, also with another `RALLY_STAGE`. With the real roads, tried with JERV, the other car was seen within centimetres nearly all the time, and both arrived, with one exception: in the mud of Biebrza one car did not arrive within the 100 s of the test. The other three cars were not tried there.
 
 **Privacy.** In a straight connection the two learn each other's IP address. Between friends that is acceptable, but the page has to say so before the link is sent, and *Your data* as well.
 

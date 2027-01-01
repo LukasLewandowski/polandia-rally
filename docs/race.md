@@ -24,7 +24,7 @@ The race is a page of its own: `?race=CODE`, six letters and figures, or `?race=
 
 ## The way of a race
 
-1. The first one in the room has number 84 and the clock: all times of the race are his. While the game loads, each page tells the other how far it is.
+1. The first one in the room has number 5 (with the WILK) and the clock: all times of the race are his. While the game loads, each page tells the other how far it is.
 2. Both say *Ready*. The page that has the clock names a moment, about a third of a second ahead, and both begin the countdown then. The two green lights are less than 25 ms apart.
 3. From there on `Game` makes as many steps of the physics as the common clock asks for. A page that has stood still for a moment catches up. So a race cannot be paused: `Esc` opens a page over it, and the car rolls on.
 4. Behind the finish the computer lets the car roll out. The card compares the two times, also at the three splits.
@@ -81,7 +81,7 @@ Seen from above a car is a rectangle with round corners, the one that also meets
 | *On* | always, also over a bad line. The room says that hits will feel late |
 | *Off* | they drive through each other, and the opponent fades when he is close |
 
-Whoever opens the room chooses, both can change it there, the last word wins, and it holds for the next race of the room too. The page with the number 84 keeps what counts. When it comes to something else than before, nobody is ready any more: nobody starts with something that he has not agreed to. With the start that page sends what holds for this race. Strangers can choose as well, but that never keeps two apart: one wants none, then there is none.
+Whoever opens the room chooses, both can change it there, the last word wins, and it holds for the next race of the room too. The page that opened the room keeps what counts. When it comes to something else than before, nobody is ready any more: nobody starts with something that he has not agreed to. With the start that page sends what holds for this race. Strangers can choose as well, but that never keeps two apart: one wants none, then there is none.
 
 How the limit was found (`node test/race.limit.ts`): two drivers who look for contact in twelve races for each ping, with 40 to 80 ms of jitter and 2.5 % of the words lost.
 

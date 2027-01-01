@@ -55,7 +55,7 @@ export interface Livery {
 export interface CarModel {
   /** ?car=ID, small letters, digits, "-". Best times are kept under it: never change it */
   id: string;
-  texts: { /** "VARG R4" */ name: string; /** what it is like to drive, one sentence of at most 70 letters, on its card in the menu */ about: string };
+  texts: { /** "WILK": a short word, it is also written on the car */ name: string; /** what it is like to drive, one sentence of at most 70 letters, on its card in the menu */ about: string };
   /** its picture on that card, path in public/assets; docs/content.md says how to take it. Without the file the card shows the colours and the number of the livery */ still: string;
   physics: CarParams;
   hands: HandParams;
@@ -229,20 +229,21 @@ const VARG_HANDS = {
 };
 export type HandParams = typeof VARG_HANDS;
 
+/** In the game it is called WILK, the wolf, and is red with number 5; in RallyBench it is the VARG R4, cream with number 84. */
 export const VARG_R4: CarModel = {
   id: 'varg-r4',
-  texts: { name: 'VARG R4', about: tr('Pulls out of every corner, and with the foot down the tail helps to turn.', 'Wyciąga z każdego zakrętu, a na gazie tył pomaga skręcać.') }, still: 'ui/car_varg-r4.jpg',
+  texts: { name: 'WILK', about: tr('Pulls out of every corner, and with the foot down the tail helps to turn.', 'Wyciąga z każdego zakrętu, a na gazie tył pomaga skręcać.') }, still: 'ui/car_varg-r4.jpg',
   physics: VARG, hands: VARG_HANDS,
   // firing order 1-2-4-5-3
   sound: { order: [0, 1, 3, 4, 2], trim: [1.00, .94, 1.06, .96, 1.04], shake: [[2, .9, .4], [4, .8, 1.9], [1, .35, 0], [3, .25, 2]], limiter: { cut: .028, beat: .046, hold: .11, from: 7800 }, teeth: [37, 34, 31, 29, 27, 25], reverse: 40, final: 4.89, whistle: 9300, spool: { from: 4200, to: 6200, full: 7600, lag: .22 }, tyreR: .325 },
   lights: { from: 5200, step: 260, bar: 2000 },
-  livery: { number: 84, paint: null, flakes: [[.50, .495, .475], [.014, .018, .060], [.27, .011, .013]] },
+  livery: { number: 5, paint: { body: '#b3161c', stripes: '#ece6d6', rear: '#1a1f33', roof: '#ece6d6' }, flakes: [[.451, .008, .0116], [.0103, .0137, .0331], [.838, .791, .672]] },
   rival: { number: 17, paint: { body: '#0f4a31', stripes: '#e8e2cf', rear: '#d9a51e', roof: '#0f4a31' }, flakes: [[.0036, .050, .0225], [.45, .245, .010], [.52, .49, .405]] },
   plate: 'CG 400',
   body: { folder: 'car' },
 };
 
-// ------------------------------------------------------------------------------------------------ REV 1600, the fox
+// ------------------------------------------------------------------------------------------------ REV, the fox: LIS
 /** Another car on gravel, mud and snow, out of the VARG's numbers: `grip` times its grip, its own balance (`rear`, as rearGrip) and what its computer driver dares there. Mud follows from gravel, but for what stands in `mud`. */
 type Dares = Partial<Loose['ai']>;
 const loose = (gravel: { grip: number; rear: number; ai: Dares } & Partial<Omit<Loose, 'ai'>>, snow: typeof gravel, mud: Dares = {}): Record<'gravel' | 'mud' | 'snow', Loose> => {
@@ -270,7 +271,7 @@ const REV: CarParams = {
 };
 const REV_1600: CarModel = {
   id: 'rev',
-  texts: { name: 'REV 1600', about: tr('Slow on the straight, quick in the narrow. Off the throttle it tucks in.', 'Wolny na prostej, szybki w ciasnym. Odpuść gaz, a zacieśni zakręt.') }, still: 'ui/car_rev.jpg',
+  texts: { name: 'LIS', about: tr('Slow on the straight, quick in the narrow. Off the throttle it tucks in.', 'Wolny na prostej, szybki w ciasnym. Odpuść gaz, a zacieśni zakręt.') }, still: 'ui/car_rev.jpg',
   physics: REV, hands: VARG_HANDS,
   // 1-3-4-2, a firing every half turn: the plain hard note of a four. It shakes twice per turn, as every four in line does
   sound: { order: [0, 2, 3, 1], trim: [1.00, .97, 1.03, .99], shake: [[4, 1.15, .4], [8, .45, 1.3], [2, .30, 0]], limiter: { cut: .030, beat: .054, hold: .11, from: 7650 }, teeth: [38, 35, 32, 29, 27], reverse: 41, final: 4.4, whistle: 0, spool: { from: 0, to: 1, full: 1, lag: 1 }, tyreR: .305 },
@@ -281,7 +282,7 @@ const REV_1600: CarModel = {
   body: { folder: 'car', shape: { nose: .02, deck: 0, scoop: .35, lip: [0, 0] }, without: ['spoiler', 'pod'] },
 };
 
-// ------------------------------------------------------------------------------------------------ ELG 28, the moose
+// ------------------------------------------------------------------------------------------------ ELG, the moose: ŁOŚ
 /** Rear-wheel drive, straight six, 2.8 litres without a turbo, about 230 hp, 1180 kg. Long and calm; the foot decides how far the tail hangs out, and it stays there. */
 const ELG: CarParams = {
   ...VARG,
@@ -299,7 +300,7 @@ const ELG: CarParams = {
 };
 const ELG_28: CarModel = {
   id: 'elg',
-  texts: { name: 'ELG 28', about: tr('Long and calm. The foot decides how far the tail hangs out.', 'Długi i spokojny. To noga decyduje, jak daleko wyjdzie tył.') }, still: 'ui/car_elg.jpg',
+  texts: { name: 'ŁOŚ', about: tr('Long and calm. The foot decides how far the tail hangs out.', 'Długi i spokojny. To noga decyduje, jak daleko wyjdzie tył.') }, still: 'ui/car_elg.jpg',
   physics: ELG, hands: { ...VARG_HANDS },
   // 1-5-3-6-2-4, a firing every third of a turn, and a block that hardly shakes: a six sings
   sound: { order: [0, 4, 2, 5, 1, 3], trim: [1.00, .985, 1.015, .99, 1.01, 1.00], shake: [[6, .30, .4], [3, .22, 1.1], [12, .12, 0]], limiter: { cut: .034, beat: .064, hold: .12, from: 6950 }, teeth: [36, 32, 29, 27, 25], reverse: 39, final: 3.9, whistle: 0, spool: { from: 0, to: 1, full: 1, lag: 1 }, tyreR: .325 },
@@ -310,7 +311,7 @@ const ELG_28: CarModel = {
   body: { folder: 'car', shape: { nose: .05, deck: .02, scoop: .35, lip: [0, 0] }, without: ['spoiler'] },
 };
 
-// ------------------------------------------------------------------------------------------------ JERV, the wolverine
+// ------------------------------------------------------------------------------------------------ JERV, the lynx: RYŚ
 /** Four driven wheels, a small engine with a huge turbo, about 480 hp, 960 kg, wings. Below 4000 rpm there is hardly an engine; then the turbo has caught up and everything comes at once. The wings press it down, the more the faster it goes. */
 const WOLVERINE: CarParams = {
   ...VARG,
@@ -328,7 +329,7 @@ const WOLVERINE: CarParams = {
 };
 const JERV: CarModel = {
   id: 'jerv',
-  texts: { name: 'JERV', about: tr('Hardly an engine below 4000 rpm, then everything at once.', 'Poniżej 4000 obrotów prawie nic, a potem wszystko naraz.') }, still: 'ui/car_jerv.jpg',
+  texts: { name: 'RYŚ', about: tr('Hardly an engine below 4000 rpm, then everything at once.', 'Poniżej 4000 obrotów prawie nic, a potem wszystko naraz.') }, still: 'ui/car_jerv.jpg',
   physics: WOLVERINE, hands: VARG_HANDS,
   // four cylinders again, but uneven, rough and choked by the turbo, which whistles lower than that of the VARG because its wheel is larger
   sound: { order: [0, 2, 3, 1], trim: [1.06, .93, 1.05, .96], shake: [[4, 1.35, .4], [2, .70, 1.6], [8, .5, .2], [1, .30, 2]], limiter: { cut: .040, beat: .066, hold: .12, from: 8050 }, teeth: [38, 35, 32, 30, 28, 26], reverse: 41, final: 5.1, whistle: 7400, spool: { from: 4000, to: 6000, full: 8000, lag: .38 }, tyreR: .33 },

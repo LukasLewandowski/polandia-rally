@@ -1,6 +1,6 @@
 /** The car: cabin, driver, steering wheel, outside. Baked materials, light from 24 directions measured in the live surroundings, sun with shadows. */
 import { WIDE } from '../world/wide';
-import { CARS, MODEL, type Livery } from '../content/cars';
+import { MODEL, type Livery } from '../content/cars';
 import { crew, label, repaint } from './paint';
 import type { Gpu } from '../core/gpu';
 import { bufferOf, shader, target } from '../core/gpu';
@@ -38,8 +38,8 @@ export interface CarView { sets: SetName[]; lod: number; hero: boolean; kinds: D
 /** The underbody as it is drawn into the shadow maps. */
 export const BELLY: CarView = { sets: ['floor'], lod: 1, hero: false, kinds: ['floor'], without: ['floor_lid', 'floor_open'] };
 
-/** The name on sills and mudflaps, for a car that is not the one in the pictures. */
-const NAME = MODEL.id === CARS[0].id ? null : MODEL.texts.name.split(' ')[0];
+/** The name on sills, mudflaps and tailgate: in the pictures stands VARG, which no car is called any more. */
+const NAME = MODEL.texts.name.split(' ')[0];
 /** Which switch of F.lamps a lamp belongs to (0 = always off). */
 const LAMP: Record<string, number> = { head: 1, aux: 2, brake: 3, rear: 4, indicator: 5, reverse: 6 };
 /** Which pipeline: only depth; triangles turned around; the car fades (that of the opponent, see tag() in car.wgsl). */
