@@ -2,7 +2,7 @@
 
 [English version](README.md)
 
-**Zagraj: <https://polandia-rally.devqa.space>** (na komputerze z klawiaturą albo padem; pierwsze wejście pobiera około 250 MB)
+**Zagraj: <https://polandia-rally.devqa.space>** (na komputerze z klawiaturą albo padem; menu jest od razu, pierwszy start pobiera około 250 MB)
 
 Rajd w przeglądarce: dziewięć odcinków po 1,5 km (asfalt, szuter, błoto i śnieg) i cztery samochody. Po angielsku i po polsku, bez instalacji i bez silnika gier, wszystko rysuje WebGPU (TypeScript i WGSL).
 
@@ -64,7 +64,7 @@ Co zmieniliśmy:
 * Trollvei 84 także na suchym asfalcie i zimą;
 * interfejs jest po angielsku i po polsku, a odcinki mają polskie nazwy;
 * najlepszy czas, duch i rekord są osobne dla każdego odcinka i samochodu;
-* światowa tabela czasów ma osobną listę dla każdego odcinka i samochodu; *Twoje dane* w menu mówią, co jest zapisywane i jak to usunąć;
+* *Najlepsze czasy* w menu pokazują na jednej kartce najszybszy przejazd każdego odcinka każdym samochodem, a stamtąd całą tabelę świata dla każdej takiej pary; *Twoje dane* w menu mówią, co jest zapisywane i jak to usunąć;
 * wyścig online i prośba o obserwowanie autora są ukryte (`src/content/features.ts`), a link do profilu autora zniknął z ekranu: grę i repozytorium oryginału podaje strona *Twórcy*.
 
 Poprzednia wersja gry, zbudowana na three.js, jest pod tagiem `v0-threejs`.

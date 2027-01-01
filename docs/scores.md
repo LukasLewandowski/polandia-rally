@@ -1,6 +1,6 @@
 # The leaderboard
 
-"Best times" has two tabs, and its heading names the stage and the car, because every pair has a table of its own. *This computer* are the ten best runs of this browser. *World* are the best 100 drivers of everybody, with the own place below them, also when that is number 4,212. The time card after the finish shows the place, the seconds to the first and to the next one. Without a server the game works the same, the world stays empty and the best run is sent another time.
+"Best times" in the menu shows the fastest run of every stage with every car. Behind each of these fields lies a table of its own with two tabs; its heading names the stage and the car. *This computer* are the ten best runs of this browser. *World* are the best 100 drivers of everybody, with the own place below them, also when that is number 4,212. The time card after the finish shows the place, the seconds to the first and to the next one. Without a server the game works the same, the world stays empty and the best run is sent another time.
 
 | File | Content |
 | --- | --- |
@@ -8,7 +8,7 @@
 | `schema.sql` | tables for D1 (Cloudflare) and every other SQLite |
 | `src/net/rules.ts`, `rude.ts`, `name.ts`, `table.ts` | shared by game, server and tests: what a run, a name and the table look like |
 | `src/net/scores.ts` | the game's side: sends the best run, asks for the table, keeps what could not be sent |
-| `src/ui/times.ts`, `entry.ts`, `driver.ts` | the page, the entry form with the name, what is stored about the driver |
+| `src/ui/overview.ts`, `times.ts`, `entry.ts`, `driver.ts` | the sheet of all tables, the page of one, the entry form with the name, what is stored about the driver |
 | `tools/scores_server.ts` | the same server inside of `npm run dev` and `npm run preview`, table in `.scores/` |
 | `src/net/boards.ts`, `tools/boards.ts` | the numbers of all tables, one for each stage with each car, and the program that writes them |
 | `tools/check_runs.mjs` | drives the best runs of all tables again and finds the forged ones |
@@ -63,4 +63,4 @@ The server keeps an answer for half a minute, so a line that was just written or
 
 ## Limits
 
-A look at the page is one call and one row read. A better run is one call, about ten queries and 5 or 6 rows written, so the 100,000 rows a day of the free plan are enough for some 17,000 better runs. After that the table rests until midnight UTC, the game says that it cannot be reached and sends the runs later.
+A look at one table is one call and one row read. The overview (`?all=1`) is one call for all tables together and reads one row for each of them, 36 now; the database cuts out the first three lines (`ALL` in `src/net/table.ts`). Never ask for the tables one by one: the rate limit in front of the site stops that after 20. A better run is one call, about ten queries and 5 or 6 rows written, so the 100,000 rows a day of the free plan are enough for some 17,000 better runs. After that the table rests until midnight UTC, the game says that it cannot be reached and sends the runs later.

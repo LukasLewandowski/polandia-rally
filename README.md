@@ -2,7 +2,7 @@
 
 [Polska wersja](README.pl.md)
 
-**Play: <https://polandia-rally.devqa.space>** (a computer with a keyboard or a gamepad; the first visit loads about 250 MB)
+**Play: <https://polandia-rally.devqa.space>** (a computer with a keyboard or a gamepad; the menu is there at once, the first start loads about 250 MB)
 
 A rally in your browser: nine stages of 1.5 km each (tarmac, gravel, mud and snow) and four cars. In English and Polish, with nothing to install and no game engine: WebGPU draws everything (TypeScript and WGSL).
 
@@ -64,7 +64,7 @@ What we changed:
 * Trollvei 84 also on dry tarmac and in winter;
 * the interface is in English and Polish, and the stages have Polish names;
 * best time, ghost and record are separate for every stage and car;
-* the world table of times has a list for every stage with each car; *Your data* in the menu says what is stored and how to remove it;
+* *Best times* in the menu shows the fastest run on every stage with each car on one sheet, and from there the whole world table of each pair; *Your data* in the menu says what is stored and how to remove it;
 * the online race and the request to follow the author are hidden (`src/content/features.ts`), and the link to the author's profile is gone from the screen: the *Credits* page names the original game and its repository.
 
 The previous version of the game, built on three.js, is under the tag `v0-threejs`.

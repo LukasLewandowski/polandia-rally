@@ -91,6 +91,12 @@
 .load > .quit.on { visibility: visible; pointer-events: auto; cursor: pointer; }
 /* a room without a place: the page says it, the game is loaded behind it */
 .ui[data-page=closed] .load > :is(header, .bigmap, .state, .hints) { visibility: hidden; }
+/* the menu before anything is loaded: of the loading screen only its picture, as dark on the left as behind the menu of the game */
+.front .load > :is(header, .bigmap, .state, .hints) { visibility: hidden; }
+.front .still { left: 0; top: 0; width: 100%; height: 100%; }
+.front .still img { object-fit: cover; }
+.front .load::before { background: linear-gradient(90deg, rgba(8, 11, 10, .88), rgba(8, 11, 10, .62) 26%, rgba(8, 11, 10, 0) 60%), linear-gradient(180deg, rgba(11, 14, 13, .3), rgba(11, 14, 13, .1) 40%, rgba(11, 14, 13, .55)); }
+.front[data-page=choice] .load::before { background: linear-gradient(180deg, rgba(8, 11, 10, .9), rgba(8, 11, 10, .8) 40%, rgba(8, 11, 10, .92)); }
 /* two players load at the same time: the road has two lanes, each point carries its start number */
 .number { width: .54rem; height: .54rem; flex: none; border-radius: 50%; text-align: center; font-size: .29rem; line-height: .54rem; color: var(--ink); background: var(--sign); }
 .mate .number { background: var(--bone); }
@@ -142,7 +148,7 @@
 
 /* ---------------------------------------------------------------- pages */
 .ui::before { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity .3s; background: linear-gradient(90deg, rgba(8, 11, 10, .88), rgba(8, 11, 10, .62) 26%, rgba(8, 11, 10, 0) 60%); }
-.ui:is([data-page=menu], [data-page=cup], [data-page=pause], [data-page=settings], [data-page=controls], [data-page=besttimes], [data-page=credits], [data-page=privacy], [data-page=finish], [data-page=entry], [data-page=online], [data-page=asked], [data-page=closed])::before { opacity: 1; }
+.ui:is([data-page=menu], [data-page=cup], [data-page=pause], [data-page=settings], [data-page=controls], [data-page=besttimes], [data-page=overview], [data-page=credits], [data-page=privacy], [data-page=finish], [data-page=entry], [data-page=online], [data-page=asked], [data-page=closed])::before { opacity: 1; }
 .page { position: absolute; pointer-events: auto; animation: page .16s ease-out both; }
 .page.under { display: none; }
 @keyframes page { from { opacity: 0; transform: translateX(-.1rem); } }
@@ -397,6 +403,22 @@
 .sheet .foot { grid-template-columns: repeat(5, 1.9rem) 1fr; margin-top: .16rem; padding-left: .84rem; }
 .sheet .ok { align-self: center; justify-self: end; padding: 0 .14rem; font-size: .24rem; line-height: .36rem; font-weight: 700; color: var(--stamp); border: .03rem solid; border-radius: .05rem; transform: rotate(-3deg); -webkit-mask: var(--wear, none); mask: var(--wear, none); }
 .sheet .ok:empty { display: none; }
+
+/* all stages with all cars: a line for each stage, a column for each car */
+.overview .line { grid-template-columns: 2.9rem repeat(var(--cars), 1fr); height: .68rem; }
+.overview .line > :first-child { padding: 0 0 0 .12rem; text-align: left; }
+.overview .line > :last-child { padding-right: 0; text-align: left; }
+.overview .line.th > * + * { padding-left: .28rem; }
+.overview .all { flex: 0 1 auto; min-height: 0; overflow: hidden auto; scrollbar-width: none; }
+.overview .stage { display: flex; flex-direction: column; justify-content: center; line-height: .26rem; }
+.overview .stage b { line-height: .32rem; }
+.overview .stage small { color: rgba(19, 22, 21, .72); }
+.overview .field { position: relative; display: block; min-width: 0; height: 100%; padding: .04rem .1rem 0 .28rem; line-height: .24rem; }
+.overview .field b { display: inline-block; margin-left: -.07rem; padding: 0 .07rem; font-size: .28rem; line-height: .32rem; border: .025rem solid transparent; border-radius: .05rem; }
+.overview .field.first b { border-color: currentColor; }
+.overview .field bdi { display: block; overflow: hidden; font-size: .19rem; text-overflow: ellipsis; }
+.overview .foot { flex: none; grid-template-columns: repeat(3, 2.6rem) 1.4rem 1fr; padding-left: .12rem; }
+.overview .foot small { overflow: hidden; padding-right: .16rem; white-space: nowrap; text-overflow: ellipsis; }
 
 .card { position: absolute; right: .52rem; top: 50%; width: 8rem; transform: translateY(-50%) rotate(-1.3deg); }
 .fresh .card { animation: card .5s .35s cubic-bezier(.2, .9, .3, 1) both; }
@@ -737,6 +759,7 @@
 .short .sheet .line { height: .46rem; line-height: .46rem; }
 .short .lines { flex-basis: 4.6rem; }
 .short .sheet .none { top: 1.36rem; line-height: .46rem; }
+.short .overview .line:not(.th) { height: .6rem; }
 .short .bigmap { left: 58%; top: 59%; transform: translate(-50%, -50%) scale(.68); }
 .short .load > .hints { display: none; }
 .short .load > .quit { display: flex; top: .99rem; }
@@ -855,6 +878,15 @@
 .narrow .sheet .line { grid-template-columns: .84rem 1fr 1.5rem 1.3rem; }
 .narrow .sheet .line > :nth-child(n + 5) { display: none; }
 .narrow .sheet .foot { grid-template-columns: repeat(3, 1fr); padding-left: 0; }
+/* four cars beside each other leave no room for the stage: its name stands above them */
+.narrow .overview .line { grid-template-columns: repeat(var(--cars), 1fr); grid-template-rows: .4rem .62rem; height: auto; }
+.narrow .overview .line.th { grid-template-rows: .44rem; }
+.narrow .overview .line.th > :first-child { display: none; }
+.narrow .overview .line.th > * { padding-left: .2rem; }
+.narrow .overview .line > :nth-child(n + 5) { display: block; }
+.narrow .overview .stage { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; align-items: baseline; gap: .2rem; padding-top: .08rem; }
+.narrow .overview .field { padding: 0 .06rem 0 .2rem; }
+.narrow .overview .foot { row-gap: .1rem; }
 .narrow .finish.side { justify-content: flex-end; padding-bottom: .5rem; }
 .narrow .finish > .hints { display: none; }
 .narrow .card { right: 0; left: 0; top: .3rem; width: auto; margin: 0 .2rem; transform: rotate(-.8deg); zoom: .77; }

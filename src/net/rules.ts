@@ -5,6 +5,8 @@ import { isRude } from './rude.ts';
 
 /** Lines of the table that everybody gets. */
 export const TOP = 100;
+/** Lines of every table in the overview of all of them. */
+export const PODIUM = 3;
 /** Largest body of a request, bytes: a quarter of an hour with a gamepad fits. */
 export const MAX_BODY = 170000;
 /** Metres: start line, the three splits, finish. */
@@ -20,6 +22,8 @@ export interface Post extends Run { board: number; id: string; record: string }
 export interface Line extends Run { tag: string; day: number; ok: boolean }
 /** The table: the best lines, how many drivers there are, and how many of them needed how many tenths of a second. */
 export interface Board { board: number; n: number; top: Line[]; hist: [tenth: number, n: number][] }
+/** What the overview shows of a table: its first lines (PODIUM) and how many drivers it has. */
+export type Best = Pick<Board, 'board' | 'n' | 'top'>;
 
 const whole = (v: unknown, a: number, b: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= a && v <= b;
 /** The run of a result: rounded like the time card, cut and not rounded up. */

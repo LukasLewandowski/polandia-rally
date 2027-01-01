@@ -2,15 +2,16 @@
  * The leaderboard: one address, runs as a Cloudflare Pages Function with a D1 database and, with the same code, in the local dev server (tools/scores_server.ts). docs/scores.md describes it.
  *
  *   GET    api/scores?board=N              the table (Board in src/net/rules.ts), one row of the database
+ *   GET    api/scores?all=1                the first three of every table and how many drivers it has, for the overview: { tables: Best[] }. Tables without a run are left out
  *   GET    api/scores?board=N&record=TAG   what the driver of a line did, to drive the run again (tools/check_runs.mjs)
  *   POST   api/scores                      a run (Post in src/net/rules.ts); only the best one of every driver is kept. Answer: the table
  *   DELETE api/scores  { id }              all runs of this browser
  */
 import { STAGE } from '../../src/content/stages.ts';
 import { BOARDS } from '../../src/net/boards.ts';
-import { MAX_BODY, TOP, checkPost, checkTimes, cut, tagOf, type Board, type Line, type Post } from '../../src/net/rules.ts';
+import { MAX_BODY, TOP, checkPost, checkTimes, cut, tagOf, type Best, type Board, type Line, type Post } from '../../src/net/rules.ts';
 import { read } from '../../src/game/record.ts';
-import { MAKE } from '../../src/net/table.ts';
+import { ALL, MAKE } from '../../src/net/table.ts';
 
 interface Statement { bind(...v: unknown[]): Statement; first<T = any>(): Promise<T | null>; all<T = any>(): Promise<{ results: T[] }>; run(): Promise<unknown> }
 interface Database { prepare(sql: string): Statement; batch(list: Statement[]): Promise<unknown[]> }
@@ -30,9 +31,11 @@ export async function onRequest({ request, env }: Context): Promise<Response> {
 }
 
 // ------------------------------------------------------------------ the table
+/** a line as the database keeps it */
+const lineOf = (l: any[]): Line => ({ tag: l[0], name: l[1], time: l[2], splits: [l[3], l[4], l[5]], pen: l[6], top: l[7], gear: l[8], help: l[9], day: l[10], ok: !!l[11] });
 async function load(db: Database, board: number): Promise<Board & { at: number }> {
   const r = await db.prepare('SELECT top, hist, at FROM boards WHERE board = ?1').bind(board).first<{ top: string; hist: string; at: number }>(), hist: Board['hist'] = r ? JSON.parse(r.hist) : [];
-  return { board, n: hist.reduce((k, b) => k + b[1], 0), top: r ? JSON.parse(r.top).map((l: any[]): Line => ({ tag: l[0], name: l[1], time: l[2], splits: [l[3], l[4], l[5]], pen: l[6], top: l[7], gear: l[8], help: l[9], day: l[10], ok: !!l[11] })) : [], hist, at: r?.at ?? 0 };
+  return { board, n: hist.reduce((k, b) => k + b[1], 0), top: r ? JSON.parse(r.top).map(lineOf) : [], hist, at: r?.at ?? 0 };
 }
 const show = ({ board, n, top, hist }: Board, more: Record<string, string> = {}) => answer({ board, n, top, hist }, 200, more);
 /** Only tables of this version of the game (tools/boards.ts): a page that is still open from before a change of the physics is refused, too. */
@@ -40,7 +43,8 @@ const exists = (board: number) => BOARDS.some(b => b[0] === board);
 const number = (s: string | null) => s !== null && /^\d{1,5}$/.test(s) && exists(Number(s)) ? Number(s) : null;
 
 async function get(request: Request, db: Database): Promise<Response> {
-  const q = new URL(request.url).searchParams, board = number(q.get('board')), tag = q.get('record'); if (board === null) return refuse('board'); const cache = (globalThis as any).caches?.default, hit = await cache?.match(request); if (hit) return hit;
+  const q = new URL(request.url).searchParams, all = q.get('all') === '1', board = number(q.get('board')), tag = q.get('record'); if (board === null && !all) return refuse('board'); const cache = (globalThis as any).caches?.default, hit = await cache?.match(request); if (hit) return hit;
+  if (board === null) { const tables = (await db.prepare(ALL(BOARDS.map(b => b[0]))).all<{ board: number; top: string; n: number }>()).results.map((r): Best => ({ board: r.board, n: r.n, top: JSON.parse(r.top).filter(Boolean).map(lineOf) })), r = answer({ tables }, 200, { 'Cache-Control': 'public, max-age=30' }); await cache?.put(request, r.clone()); return r; }
   if (tag !== null) { const r = /^\w{1,12}$/.test(tag) ? await db.prepare('SELECT record FROM records WHERE board = ?1 AND tag = ?2').bind(board, tag).first<{ record: string }>() : null; return r ? answer({ record: r.record }) : refuse('no such record', 404); }
   const r = show(await load(db, board), { 'Cache-Control': 'public, max-age=30' }); await cache?.put(request, r.clone()); return r;
 }

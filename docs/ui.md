@@ -16,6 +16,7 @@ game.input.enabled = !ui.modal; ui.update(game.hud, game.playRate);
 if (dash.draw(car, hud)) upload(dash.canvas);
 ```
 
+* `ui.front()` instead of waiting for `ui.ready()`: the menu before anything is loaded, on the picture of the loading screen. All its pages work; the best time comes from the browser's storage, the number of the table from `src/net/boards.ts`. When somebody starts, `start()` is called as always, and the app answers with `ui.depart()`: the pages go, the loading screen shows its progress.
 * The pages follow `hud.phase`. `ui.modal` = a page is open: the interface reads keyboard, mouse and gamepad itself, keeps the keys away from the game, and also the release of a key that closed a page.
 * After the finish the instruments stand still for 1.6 s, as long as the game shows the car from inside; then the time card comes. Back from the replay it comes at once.
 * The second argument of `update()` only names the speed of the replay (`4×`, `Slow motion`, `Held`).
@@ -48,6 +49,14 @@ The row *Stage and car* stands under *Start stage* and under *Drive again* after
 * The same choice starts at once. Another one calls `choose(stage, car)`, and the app loads another page with `go=1`.
 * The line of the road comes from `public/assets/ui/roads.json`, because `track.pack` of a stage is too large for a card. `node tools/roads.ts` writes it; `npm run stages` does that by itself.
 * A picture that is missing leaves the colours and the number of the car, or the road of the stage on a dark ground.
+
+## Best times
+
+*Best times* in the menu opens one sheet for everything (`overview.ts`): a line for each stage, a column for each car, in every field the time and the name of the fastest driver. The frame is around the quickest car of a stage, yellow is an own run. At the foot stand the first three of the chosen field, how many drivers it has, and the best time of this computer. Arrow keys choose, Enter or a click opens the whole table of that stage with that car (`times.ts`), with its tabs *World* and *This computer*. Esc leads back to the same field.
+
+* After the finish *Best times* opens the table of the stage that was just driven.
+* Without a table of the world (`WORLD`) there is no overview, only the list of this computer.
+* In an upright window the name of the stage stands above its four times.
 
 ## Championship
 
@@ -122,7 +131,7 @@ Menu, pause and *Race online* say under the title, in low windows in the corner,
 | --- | --- |
 | `ui.ts` | class `UI`: pages, keyboard, gamepad, scale |
 | `entry.ts`, `letters.ts`, `driver.ts`, `author.ts` | entry form, the name field, what is stored about the driver, who made it |
-| `times.ts` | best times: the world and this computer |
+| `overview.ts`, `times.ts` | best times: all stages with all cars on one sheet; one of them, the world and this computer |
 | `race.ts` | race for two: the other one on the loading screen, start list, line under the clock, result, *Race again?* |
 | `seek.ts`, `lights.ts`, `roadmap.ts` | the page of the search, the people and the headlights on the map, the big map itself (also on the loading screen) |
 | `cupsheet.ts` | the paper of the championship |

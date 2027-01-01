@@ -34,7 +34,7 @@ const colour = (c: readonly number[]) => `color(srgb-linear ${c.join(' ')})`;
 
 interface Card { el: HTMLButtonElement; sign: HTMLElement; /** room beside the sign, 1/100 rem */ less: number; best?: { box: HTMLElement; car: CarModel | null } }
 
-export interface PickEvents { units: Units; /** Enter; same = it is what this page drives */ go(stage: Stage, car: CarModel, same: boolean): void; close(): void }
+export interface PickEvents { units: Units; /** the stage of this page is there already, else it is loaded first, too */ loaded: boolean; /** Enter; same = it is what this page drives */ go(stage: Stage, car: CarModel, same: boolean): void; close(): void }
 
 export class PickPage {
   readonly name = 'choice'; readonly el: HTMLElement; private cards: Record<Row, Card[]>; private rows: Record<Row, HTMLElement>; private words = new Txt(); private list: HTMLElement; private across = 0; private high = 0;
@@ -64,7 +64,7 @@ export class PickPage {
   private show() {
     const p = this.pick; for (const kind of ['stage', 'car'] as const) { this.rows[kind].classList.toggle('on', p.row === kind); this.cards[kind].forEach((c, i) => { const is = p.index(kind) === i; c.el.classList.toggle('sel', is); c.el.setAttribute('aria-checked', String(is)); c.el.tabIndex = is ? 0 : -1; }); }
     for (const [i, { best }] of this.cards.stage.entries()) { if (!best || best.car === p.car) continue; best.car = p.car; const t = bestOf(p.stages[i], p.car); best.box.title = t === null ? '' : tr('Best time', 'Najlepszy czas'); best.box.replaceChildren(t === null ? h('span', '', tr('No time yet', 'Bez czasu')) : inked(h('b', '', clock(t, 2, true)), i)); }
-    const s = p.stage, far = distance(s.finish - s.start, this.on.units), what = tr(`${s.texts.name} with the ${p.car.texts.name}, ${far}`, `${s.texts.name}, ${p.car.texts.name}, ${far}`); this.words.set(what + (p.same ? tr(': ready to start', ': gotowe do startu') : tr(': loads first, then it starts by itself', ': wczyta się i od razu ruszy')));
+    const s = p.stage, far = distance(s.finish - s.start, this.on.units), what = tr(`${s.texts.name} with the ${p.car.texts.name}, ${far}`, `${s.texts.name}, ${p.car.texts.name}, ${far}`); this.words.set(what + (p.same && this.on.loaded ? tr(': ready to start', ': gotowe do startu') : tr(': loads first, then it starts by itself', ': wczyta się i od razu ruszy')));
   }
   /** Another size of the window: lines and width of the cards, and signs as wide as they. Where the page rolls anyway, the pictures may be higher (.rolls). */
   private fit() {
