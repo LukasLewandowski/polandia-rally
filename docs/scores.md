@@ -1,6 +1,6 @@
 # The leaderboard
 
-"Best times" has two tabs. *This computer* are the ten best runs of this browser. *World* are the best 100 drivers of everybody, with the own place below them, also when that is number 4,212. The time card after the finish shows the place, the seconds to the first and to the next one. Without a server the game works the same, the world stays empty and the best run is sent another time.
+"Best times" has two tabs, and its heading names the stage and the car, because every pair has a table of its own. *This computer* are the ten best runs of this browser. *World* are the best 100 drivers of everybody, with the own place below them, also when that is number 4,212. The time card after the finish shows the place, the seconds to the first and to the next one. Without a server the game works the same, the world stays empty and the best run is sent another time.
 
 | File | Content |
 | --- | --- |
