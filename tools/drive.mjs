@@ -75,7 +75,7 @@ const tests = {
   /** The page "Stage and car" with keys, with a gamepad and with the mouse, each time up to the car that stands at the start of another stage. */
   async choice(p) {
     const { said, tap, keys, arrives, leave, page } = await chooser(p);
-    await keys('ArrowDown', 'Enter'); await page('the row opens the page', 'choice'); await keys('ArrowRight'); const t = await said(); check('another stage is chosen', /^Stańczyki with the VARG R4/.test(t), t); await keys('Escape'); await page('Escape goes back', 'menu'); await keys('Enter'); const u = await said(); check('and has changed nothing', /^Trollvei 84 with the VARG R4/.test(u), u);
+    await keys('ArrowDown', 'Enter'); await page('the row opens the page', 'choice'); await keys('ArrowRight'); const t = await said(); check('another stage is chosen', /^Stańczyki with the WILK/.test(t), t); await keys('Escape'); await page('Escape goes back', 'menu'); await keys('Enter'); const u = await said(); check('and has changed nothing', /^Trollvei with the WILK/.test(u), u);
     await p.evaluate(() => { window.__same = true; }); await keys('Enter'); let q = await phase(p, 'countdown', 3); check('the same choice starts at once, on this page', q.phase === 'countdown' && await p.evaluate(() => window.__same === true)); await leave();
     await keys('ArrowDown', 'Enter', 'ArrowRight', 'ArrowDown', 'ArrowRight'); await arrives('keys', 'nordskog', 'rev', () => p.keyboard.press('Enter')); await leave();
     await p.evaluate(() => window.__plug()); await sleep(300); await tap(13); await tap(0); await page('gamepad: the page', 'choice'); await tap(15); await tap(13); await tap(15); await arrives('gamepad', 'vinterhei', 'elg', () => tap(0).catch(() => {})); await leave();

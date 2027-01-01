@@ -78,7 +78,7 @@ All stages in the order of `STAGES`, in one car, each of them once. The rules ar
 
 | Page | |
 | --- | --- |
-| *Race online* | two road signs with the start numbers of those who will drive, 84 and ? or 84 and 17, and the switches for [contact](#contact) and [voice chat](#voice-chat) |
+| *Race online* | two road signs with the start numbers of those who will drive, 5 and ? or 5 and 17, and the switches for [contact](#contact) and [voice chat](#voice-chat) |
 | search | the loading screen, but the picture of the menu stands behind it. Everybody who drives right now is a light on the big map, the others wait in line in front of the start, and headlights run along the road and look at one after the other (`lights.ts`). *Drive while you wait* takes the search along: one line at the instruments, an entry in menu and pause |
 | found | the light stops, he gets his number and drives to the start, his name is written in at the right. Whoever looks at the page has said yes with that. In the middle of a drive the game stands still and asks: *Race now* or *Not now*, with a line that runs out; the page then says what became of it when nobody answers |
 | loading | the map has a lane for each of the two, with their numbers. While nobody else is there: *Copy link* (`Enter`). A page without a room (`?race=any`) looks for an opponent in the same picture |
@@ -178,7 +178,7 @@ export FILM_DIR=... BUILD_DIR=...              # film project, folder for interm
 blender -b --factory-startup --python src/ui/build/dash_outlines.py                          # characters and layout of the display -> BUILD_DIR/ui/dash_outlines.json
 python src/ui/build/dash_font.py $BUILD_DIR/ui/dash_outlines.json src/ui/dashfont.ts
 uvx --from "fonttools[woff]" python src/ui/build/letters.py FOLDER src/ui/typeface.css        # cuts the two typefaces down and embeds them; the head of the file says which files FOLDER holds
-python src/ui/build/still.py FRAME.png public/assets/ui/still.avif 50                        # a graded frame of the film, 1920 x 1080
+python src/ui/build/still.py FRAME.png public/assets/ui/still.avif 50                        # 1920 x 1080; now `tools/look.mjs places` with s=900 views=out:165:15:8 drive=1 on Trollvei, the WILK from above
 ```
 
 * The family "Rally" is two typefaces from Poland: weight 700 is **Tektur** (titles, menu, signs, figures; 90 % wide, so that every entry stays on one line), weight 500 is **Lato** (everything that is read). So the weight in the style sheet chooses the letters. All figures are equally wide, so a clock does not tremble. They have the Latin letters with the accents of Europe; anything else comes from the fonts of the computer. The start numbers and names on the cars are written with them too (`src/render/paint.ts`).
