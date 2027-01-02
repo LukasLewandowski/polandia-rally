@@ -8,6 +8,7 @@ import { onRequest } from '../functions/api/scores.ts';
 import { openDatabase } from '../tools/scores_server.ts';
 import { Scores, boardFor, boardOf } from '../src/net/scores.ts';
 import { BOARDS } from '../src/net/boards.ts';
+import { CARS } from '../src/content/cars.ts';
 import { FINISH, SPLITS, START } from '../src/game/stage.ts';
 import { checkRun } from '../src/game/check.ts';
 import { loadTrack } from './physics.lib.ts';
@@ -27,6 +28,7 @@ const id = (k: number) => String(k).repeat(32).slice(0, 32), t0 = performance.no
 const number = (rec: string) => { const b = atob(rec.replace(/-/g, '+').replace(/_/g, '/')); return b.charCodeAt(1) + 256 * b.charCodeAt(2); }; for (const q of runs) q.post.board = number(q.post.record);
 console.log(`      ${runs.length} runs in ${((performance.now() - t0) / 1000).toFixed(1)} s: ${runs.map(q => (q.post.time / 1000).toFixed(2) + (q.post.pen ? ` (+${q.post.pen})` : '') + ` ${(q.post.record.length / 1000).toFixed(1)} kB`).join(', ')}`);
 for (const q of runs) test('a real run is plausible', 'run' in checkPost(q.post), checkPost(q.post)); const P = runs[0].post;
+for (const { id, physics: p } of CARS) { const top = Math.max(...p.top) * p.limiter / p.topRpm + 1; test(`as fast as the last gear goes, and a little downhill: ${id}`, 'run' in checkPost({ ...P, top }), top); }
 for (const [what, o] of [['no id', { id: 'x' }], ['no name', { name: '!' }], ['three seconds', { time: 3000, splits: [700, 1400, 2100], pen: 0 }], ['splits fall', { splits: [P.splits[1], P.splits[0], P.splits[2]] }], ['a split too fast', { splits: [5000, P.splits[1], P.splits[2]] }], ['time is text', { time: String(P.time) }], ['penalties of three seconds', { pen: 3 }], ['400 km/h', { top: 111 }], ['slower than its average', { top: 9 }], ['gearbox', { gear: 'x' }], ['record is none', { record: '<script>' }]]) test(`refused: ${what}`, 'error' in checkPost({ ...P, ...o }), o);
 
 // ------------------------------------------------------------------ the server
