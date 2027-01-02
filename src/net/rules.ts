@@ -11,8 +11,8 @@ export const PODIUM = 3;
 export const MAX_BODY = 170000;
 /** Metres: start line, the three splits, finish. */
 export const LINES = [STAGE.start, ...STAGE.splits.map(q => q * STAGE.length), STAGE.finish];
-/** The car is never faster than this, m/s, not even downhill; LAUNCH = seconds that every car loses while it gets going. */
-const VMAX = 44, LAUNCH = 2.2, LONGEST = 15 * 60e3 + 600e3;
+/** No car is ever faster than this, m/s, not even downhill (the RYŚ reaches 47 at the limiter in sixth gear; test/scores.test.ts compares all cars); LAUNCH = seconds that every car loses while it gets going. */
+const VMAX = 50, LAUNCH = 2.2, LONGEST = 15 * 60e3 + 600e3;
 
 /** A run as it goes over the wire. Times in milliseconds; splits without the penalties, time with them; pen in seconds, top in m/s, help in per cent. */
 export interface Run { name: string; time: number; splits: number[]; pen: number; top: number; gear: 'auto' | 'manual'; help: number }

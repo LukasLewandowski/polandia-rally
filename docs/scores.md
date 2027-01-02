@@ -41,7 +41,7 @@ Everybody can take the own runs back: menu, *Driver*, "Remove my times from the 
 
 Names: 2 to 16 Latin letters (accents are fine) or figures, space, dot, `_` and `-`; everything else is cut out, so no markup gets in, and the page writes names only as text. Rude names, English and Polish, become "Driver 4821".
 Tables that no stage has with any car.
-Runs: more than 170 kB; splits that do not rise; any part of the stage faster than the car can go (44 m/s); penalties that are not a multiple of 5 s; a top speed below the average; a record of another physics, of another length than the time says, or with more "back to the road" than penalties; more than 120 better runs an hour from one address.
+Runs: more than 170 kB; splits that do not rise; any part of the stage faster than any car can go (50 m/s), a top speed above that; penalties that are not a multiple of 5 s; a top speed below the average; a record of another physics, of another length than the time says, or with more "back to the road" than penalties; more than 120 better runs an hour from one address.
 With `CHECK` = "1" it also drives every run again and takes the time that comes out, whatever the sender says. That takes 0.1 to 0.5 s. It only knows the first stage in the first car (or `RALLY_STAGE` and `RALLY_CAR`): runs of the others are taken as without `CHECK` and are not marked as checked. The local server does it always, Cloudflare with the paid plan: `"vars": { "CHECK": "1" }` in `wrangler.jsonc`. The free plan allows 10 ms, so there it stays off.
 
 ## What a cheater can still do

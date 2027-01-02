@@ -459,7 +459,7 @@ A new model needs a new folder with the sets `exterior`, `cabin`, `wheel`, `driv
 
 `ONLINE` is `false`. It hides what needs a server of its own: the search for an opponent and the link for a friend, and the step "follow the author" before the first start. Nothing asks `/api/online` or `/api/race` then. The code stays, because the original goes on and will be merged again. New code for these parts belongs behind the same switch. The plan for the race with a friend: [race_plan.md](race_plan.md).
 
-A page `/?race=CODE` still works by its address, for tests. If you switch it on again: stage and car of a friend come from the link, but **search and server know only one stage and one car**: `src/net/rules.ts` counts with a highest speed of 44 m/s, and the server drives every run again with the first entries unless it is started with `RALLY_STAGE` and `RALLY_CAR`.
+A page `/?race=CODE` still works by its address, for tests. If you switch it on again: stage and car of a friend come from the link, but **search and server know only one stage and one car**: `src/net/rules.ts` counts with a highest speed of 50 m/s for all cars, and the server drives every run again with the first entries unless it is started with `RALLY_STAGE` and `RALLY_CAR`.
 
 # Checking
 
