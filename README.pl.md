@@ -2,7 +2,7 @@
 
 [English version](README.md)
 
-**Zagraj: <https://polandia-rally.devqa.space>** (na komputerze z klawiaturą albo padem; menu jest od razu, pierwszy start pobiera około 250 MB)
+**Zagraj: <https://polandia-rally.automatedpandastudio.online>** (na komputerze z klawiaturą albo padem; menu jest od razu, pierwszy start pobiera około 250 MB)
 
 Rajd w przeglądarce: dziewięć odcinków po 1,5 km (asfalt, szuter, błoto i śnieg) i cztery samochody. Po angielsku i po polsku, bez instalacji i bez silnika gier, wszystko rysuje WebGPU (TypeScript i WGSL).
 

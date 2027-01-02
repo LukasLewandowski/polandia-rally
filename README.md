@@ -2,7 +2,7 @@
 
 [Polska wersja](README.pl.md)
 
-**Play: <https://polandia-rally.devqa.space>** (a computer with a keyboard or a gamepad; the menu is there at once, the first start loads about 250 MB)
+**Play: <https://polandia-rally.automatedpandastudio.online>** (a computer with a keyboard or a gamepad; the menu is there at once, the first start loads about 250 MB)
 
 A rally in your browser: nine stages of 1.5 km each (tarmac, gravel, mud and snow) and four cars. In English and Polish, with nothing to install and no game engine: WebGPU draws everything (TypeScript and WGSL).
 
